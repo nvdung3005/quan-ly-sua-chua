@@ -1,0 +1,6 @@
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="100" height="100" rx="20" fill="#FAF5FF"/>
+  <path d="M 50 16 C 66 16 80 22 80 22 C 80 58 66 76 50 84 C 34 76 20 58 20 22 C 20 22 34 16 50 16 Z" fill="#7C3AED" stroke="#C4B5FD" stroke-width="2"/>
+  <text x="50" y="55" fill="#FFFFFF" font-size="16" font-family="system-ui, sans-serif" font-weight="900" text-anchor="middle">RMA</text>
+  <text x="50" y="68" fill="#FDE047" font-size="11" font-family="system-ui, sans-serif" font-weight="800" text-anchor="middle">0 ĐỒNG</text>
+</svg>

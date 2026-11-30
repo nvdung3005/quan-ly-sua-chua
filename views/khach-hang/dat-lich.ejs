@@ -1,0 +1,180 @@
+<%- include('../partials/header') %>
+
+<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 flex-1">
+    <!-- Banner hình ảnh minh họa đặt lịch -->
+    <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-blue-900 via-brand-900 to-indigo-900 text-white p-6 sm:p-8 mb-8 shadow-xl flex flex-col sm:flex-row items-center gap-6">
+        <div class="relative w-full sm:w-44 h-36 rounded-2xl overflow-hidden flex-shrink-0 border border-white/20 shadow-md bg-white">
+            <img src="/images/tools/tool-booking.svg" alt="Đặt lịch trực ca" class="w-full h-full object-cover">
+            <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-emerald-500 text-white font-bold text-[10px] shadow">Ưu tiên 1</span>
+        </div>
+        <div class="space-y-2 text-center sm:text-left flex-1">
+            <span class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold uppercase tracking-wider">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>Ưu Tiên Tiếp Nhận &amp; Khám Máy Miễn Phí</span>
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Đặt Lịch Hẹn Sửa Chữa</h1>
+            <p class="text-xs sm:text-sm text-slate-200 font-light">
+                Đặt trước khung giờ để được bố trí kỹ thuật viên chuyên trách, kiểm tra ngoại quan ngay tại quầy và giữ sẵn linh kiện thay thế chính hãng.
+            </p>
+        </div>
+    </div>
+
+    <%- include('../partials/alert') %>
+
+    <div class="bg-white rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 p-6 sm:p-10">
+        <form action="/dat-lich" method="POST" id="bookingForm" class="space-y-6">
+            <!-- Thông tin khách hàng & thiết bị -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label for="ten_khach" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Họ và tên khách hàng <span class="text-rose-500">*</span></label>
+                    <input type="text" id="ten_khach" name="ten_khach" required
+                        value="<%= typeof formData !== 'undefined' && formData.ten_khach ? formData.ten_khach : '' %>"
+                        placeholder="Nguyễn Văn A"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                </div>
+
+                <div>
+                    <label for="so_dien_thoai" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Số điện thoại liên hệ <span class="text-rose-500">*</span></label>
+                    <input type="tel" id="so_dien_thoai" name="so_dien_thoai" required pattern="[0-9]{10,11}"
+                        value="<%= typeof formData !== 'undefined' && formData.so_dien_thoai ? formData.so_dien_thoai : '' %>"
+                        placeholder="0912345678"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                    <span class="text-[11px] text-slate-400 mt-1 block">Lễ tân sẽ gọi điện thoại xác nhận lịch hẹn vào số này</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                <div>
+                    <label for="ten_thiet_bi" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Tên dòng máy thiết bị <span class="text-rose-500">*</span></label>
+                    <input type="text" id="ten_thiet_bi" name="ten_thiet_bi" required
+                        value="<%= typeof formData !== 'undefined' && formData.ten_thiet_bi ? formData.ten_thiet_bi : '' %>"
+                        placeholder="VD: iPhone 13 Pro Max, Dell XPS 13..."
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+                </div>
+
+                <div>
+                    <label for="ngay_hen" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Ngày hẹn mang máy đến <span class="text-rose-500">*</span></label>
+                    <input type="date" id="ngay_hen" name="ngay_hen" required min="<%= today %>"
+                        value="<%= typeof formData !== 'undefined' && formData.ngay_hen ? formData.ngay_hen : today %>"
+                        onchange="loadSlotAvailability(this.value)"
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm bg-white">
+                </div>
+            </div>
+
+            <div>
+                <label for="mo_ta_loi" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Mô tả tình trạng lỗi / nhu cầu sửa chữa <span class="text-rose-500">*</span></label>
+                <textarea id="mo_ta_loi" name="mo_ta_loi" rows="3" required
+                    placeholder="VD: Rơi nứt mặt kính ngoài, màn hình bên trong hiển thị bình thường; muốn thay pin dung lượng cao..."
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"><%= typeof formData !== 'undefined' && formData.mo_ta_loi ? formData.mo_ta_loi : '' %></textarea>
+            </div>
+
+            <!-- Lưới chọn khung giờ hẹn (chia ca 1 tiếng) -->
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Chọn khung giờ đến quầy <span class="text-rose-500">*</span></label>
+                    <span class="text-[11px] text-slate-400" id="slotInfo">Mỗi ca giờ giới hạn theo số thợ trực ca để tránh quá tải</span>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="slotsContainer">
+                    <% slots.forEach(slot => { %>
+                        <label class="relative flex flex-col p-3 rounded-2xl border text-center transition cursor-pointer select-none
+                            <%= slot.isFull 
+                                ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-60' 
+                                : 'bg-white border-slate-200 hover:border-brand-500 hover:bg-blue-50/30 text-slate-700' %>">
+                            <input type="radio" name="khung_gio" value="<%= slot.khung_gio %>"
+                                <%= slot.isFull ? 'disabled' : '' %>
+                                required
+                                class="sr-only peer">
+                            <span class="text-xs font-bold peer-checked:text-brand-600"><%= slot.khung_gio %></span>
+                            <span class="text-[10px] mt-1 font-medium
+                                <%= slot.isFull ? 'text-rose-500 font-bold' : 'text-slate-400' %>">
+                                <%= slot.isFull ? 'Đã kín lịch' : `Còn chỗ (${slot.booked}/${slot.max})` %>
+                            </span>
+                            <span class="absolute inset-0 rounded-2xl border-2 border-transparent peer-checked:border-brand-600 pointer-events-none"></span>
+                        </label>
+                    <% }) %>
+                </div>
+            </div>
+
+            <!-- Mã xác thực Captcha chống spam tự động -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Mã bảo mật Captcha</div>
+                        <div class="text-[11px] text-slate-500">Nhập các ký tự hiển thị trong hình ảnh bên phải để xác nhận không phải bot</div>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <div class="rounded-xl overflow-hidden border border-slate-300 shadow-inner bg-white">
+                            <img id="captchaImg" src="/api/captcha" alt="Captcha" class="h-10 w-28 object-contain">
+                        </div>
+                        <button type="button" onclick="refreshCaptcha()" title="Đổi mã khác"
+                            class="p-2.5 rounded-xl border border-slate-200 hover:bg-white text-slate-600 transition">
+                            <i class="fa-solid fa-arrows-rotate"></i>
+                        </button>
+                        <input type="text" name="captcha" required maxlength="6"
+                            placeholder="Mã..."
+                            class="w-24 px-3 py-2 text-center uppercase tracking-widest font-mono font-bold text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quy định chống spam -->
+            <div class="text-[11px] text-slate-400 bg-blue-50/40 p-3 rounded-xl border border-blue-100 flex items-start space-x-2">
+                <i class="fa-solid fa-circle-info text-brand-500 mt-0.5 text-xs"></i>
+                <div>
+                    <strong>Chính sách đặt lịch:</strong> Mỗi số điện thoại chỉ được lưu 1 lịch hẹn đang xử lý. Hệ thống giới hạn tần suất gửi yêu cầu để đảm bảo công bằng cho khách hàng. Sau khi gửi, nhân viên sẽ liên hệ xác nhận trong 15-30 phút.
+                </div>
+            </div>
+
+            <button type="submit"
+                class="w-full py-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-base shadow-xl shadow-brand-600/25 transition flex items-center justify-center space-x-2">
+                <i class="fa-solid fa-paper-plane text-sm"></i>
+                <span>Gửi Yêu Cầu Đặt Lịch Hẹn</span>
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    function refreshCaptcha() {
+        const img = document.getElementById('captchaImg');
+        img.src = '/api/captcha?t=' + Date.now();
+    }
+
+    async function loadSlotAvailability(selectedDate) {
+        try {
+            const res = await fetch(`/api/slot-status?date=${selectedDate}`);
+            const data = await res.json();
+            if (!data.success) return;
+
+            const container = document.getElementById('slotsContainer');
+            container.innerHTML = '';
+
+            data.slots.forEach(slot => {
+                const label = document.createElement('label');
+                label.className = `relative flex flex-col p-3 rounded-2xl border text-center transition cursor-pointer select-none ${
+                    slot.isFull 
+                        ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-60' 
+                        : 'bg-white border-slate-200 hover:border-brand-500 hover:bg-blue-50/30 text-slate-700'
+                }`;
+
+                label.innerHTML = `
+                    <input type="radio" name="khung_gio" value="${slot.khung_gio}"
+                        ${slot.isFull ? 'disabled' : ''}
+                        required
+                        class="sr-only peer">
+                    <span class="text-xs font-bold peer-checked:text-brand-600">${slot.khung_gio}</span>
+                    <span class="text-[10px] mt-1 font-medium ${slot.isFull ? 'text-rose-500 font-bold' : 'text-slate-400'}">
+                        ${slot.isFull ? 'Đã kín lịch' : `Còn chỗ (${slot.booked}/${slot.max})`}
+                    </span>
+                    <span class="absolute inset-0 rounded-2xl border-2 border-transparent peer-checked:border-brand-600 pointer-events-none"></span>
+                `;
+                container.appendChild(label);
+            });
+        } catch (e) {
+            console.error('Lỗi tải trạng thái slot:', e);
+        }
+    }
+</script>
+
+<%- include('../partials/footer') %>

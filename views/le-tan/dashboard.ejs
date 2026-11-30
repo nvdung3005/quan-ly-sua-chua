@@ -1,0 +1,489 @@
+<%- include('../partials/header') %>
+
+<div class="flex-1 flex flex-col md:flex-row min-h-screen">
+    <!-- Sidebar nhân viên -->
+    <%- include('../partials/sidebar', { activeTab: 'dashboard' }) %>
+
+    <!-- Nội dung chính Quầy Lễ Tân -->
+    <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
+        <!-- Tiêu đề trang & Thao tác nhanh -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 mb-6 gap-4">
+            <div>
+                <h1 class="text-2xl font-black text-slate-800 tracking-tight">Bàn Làm Việc Lễ Tân</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Tiếp nhận máy, điều phối kỹ thuật, theo dõi báo giá quá 24h và thu tiền trả khách</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button type="button" onclick="openRmaModal()"
+                    class="px-4 py-2.5 rounded-xl border border-purple-200 bg-purple-50 text-purple-700 hover:bg-purple-100 font-bold text-xs transition flex items-center space-x-2">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Tiếp nhận Bảo hành (RMA)</span>
+                </button>
+                <a href="/le-tan/tao-phieu"
+                    class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition flex items-center space-x-2">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                    <span>Tạo Phiếu Nhận Máy Mới</span>
+                </a>
+            </div>
+        </div>
+
+        <%- include('../partials/alert') %>
+
+        <!-- Thống kê thẻ chỉ số nhanh -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+            <a href="/le-tan/dashboard?tab=tat-ca" class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:border-brand-500 transition">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tổng phiếu đang xử lý</div>
+                <div class="text-2xl font-black text-slate-800 mt-1"><%= counts.tatCa %></div>
+            </a>
+            <a href="/le-tan/dashboard?tab=canh-bao-24h" class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:border-rose-500 transition <%= counts.canhBao24h > 0 ? 'ring-2 ring-rose-400 bg-rose-50/20' : '' %>">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-rose-500 flex items-center justify-between">
+                    <span>Quá 24h chưa duyệt</span>
+                    <% if (counts.canhBao24h > 0) { %><span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span><% } %>
+                </div>
+                <div class="text-2xl font-black text-rose-600 mt-1"><%= counts.canhBao24h %></div>
+            </a>
+            <a href="/le-tan/dashboard?tab=cho-tra-may" class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:border-emerald-500 transition">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Chờ thu tiền & trả máy</div>
+                <div class="text-2xl font-black text-emerald-600 mt-1"><%= counts.choTraMay %></div>
+            </a>
+            <a href="/le-tan/dashboard?tab=lich-hen" class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:border-blue-500 transition">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Lịch hẹn chờ gọi xác nhận</div>
+                <div class="text-2xl font-black text-brand-600 mt-1"><%= counts.lichHenCho %></div>
+            </a>
+        </div>
+
+        <!-- 5 Tabs điều hướng chức năng chính của Lễ tân -->
+        <div class="border-b border-slate-200 mb-6 flex overflow-x-auto gap-2">
+            <a href="/le-tan/dashboard?tab=tat-ca"
+                class="px-4 py-3 text-xs font-bold border-b-2 whitespace-nowrap transition <%= tab === 'tat-ca' ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-800' %>">
+                <i class="fa-solid fa-list mr-1"></i> Danh sách Phiếu Toàn Cửa Hàng
+            </a>
+            <a href="/le-tan/dashboard?tab=canh-bao-24h"
+                class="px-4 py-3 text-xs font-bold border-b-2 whitespace-nowrap transition flex items-center space-x-1 <%= tab === 'canh-bao-24h' ? 'border-rose-600 text-rose-600' : 'border-transparent text-slate-500 hover:text-rose-600' %>">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                <span>Cảnh báo quá 24h</span>
+                <% if (counts.canhBao24h > 0) { %>
+                    <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-600 text-white font-extrabold"><%= counts.canhBao24h %></span>
+                <% } %>
+            </a>
+            <a href="/le-tan/dashboard?tab=cho-tra-may"
+                class="px-4 py-3 text-xs font-bold border-b-2 whitespace-nowrap transition <%= tab === 'cho-tra-may' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-800' %>">
+                <i class="fa-solid fa-hand-holding-dollar mr-1"></i> Bàn giao máy & Thu tiền (<%= counts.choTraMay %>)
+            </a>
+            <a href="/le-tan/dashboard?tab=lich-hen"
+                class="px-4 py-3 text-xs font-bold border-b-2 whitespace-nowrap transition <%= tab === 'lich-hen' ? 'border-purple-600 text-purple-600' : 'border-transparent text-slate-500 hover:text-slate-800' %>">
+                <i class="fa-solid fa-calendar-days mr-1"></i> Lịch hẹn trực tuyến (<%= appointments.length %>)
+            </a>
+        </div>
+
+        <% if (tab === 'lich-hen') { %>
+            <!-- TAB: QUẢN LÝ LỊCH HẸN TRỰC TUYẾN -->
+            <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                    <h3 class="font-bold text-slate-800 text-sm">Danh sách lịch hẹn từ Website</h3>
+                    <span class="text-xs text-slate-400">Gọi điện xác nhận để chính thức giữ suất kỹ thuật trực ca</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 uppercase text-[11px] text-slate-500 font-bold border-b border-slate-100">
+                            <tr>
+                                <th class="py-3 px-4">Mã Lịch Hẹn</th>
+                                <th class="py-3 px-4">Khách Hàng</th>
+                                <th class="py-3 px-4">Thiết Bị & Lỗi</th>
+                                <th class="py-3 px-4">Khung Giờ Hẹn</th>
+                                <th class="py-3 px-4 text-center">Trạng Thái</th>
+                                <th class="py-3 px-4 text-right">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <% if (appointments.length === 0) { %>
+                                <tr>
+                                    <td colspan="6" class="py-8 text-center text-slate-400">Không có lịch hẹn nào</td>
+                                </tr>
+                            <% } %>
+                            <% appointments.forEach(app => { %>
+                                <tr class="hover:bg-slate-50/80">
+                                    <td class="py-3.5 px-4 font-mono font-bold text-brand-600"><%= app.ma_lich_hen %></td>
+                                    <td class="py-3.5 px-4">
+                                        <div class="font-bold text-slate-800"><%= app.ten_khach %></div>
+                                        <div class="text-slate-500 font-mono"><%= app.so_dien_thoai %></div>
+                                    </td>
+                                    <td class="py-3.5 px-4">
+                                        <div class="font-medium text-slate-800"><%= app.ten_thiet_bi %></div>
+                                        <div class="text-slate-400 truncate max-w-xs"><%= app.mo_ta_loi %></div>
+                                    </td>
+                                    <td class="py-3.5 px-4 font-semibold text-slate-700">
+                                        <%= app.khung_gio %> ngày <%= app.ngay_hen ? (app.ngay_hen.toISOString ? app.ngay_hen.toISOString().slice(0, 10) : app.ngay_hen) : '' %>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-center">
+                                        <% if (app.trang_thai === 'CHO_XAC_NHAN') { %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">Chờ gọi xác nhận</span>
+                                        <% } else if (app.trang_thai === 'DA_XAC_NHAN') { %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800">Đã xác nhận</span>
+                                        <% } else if (app.trang_thai === 'DA_LAP_PHIEU') { %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Đã lập phiếu</span>
+                                        <% } else { %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">Đã hủy</span>
+                                        <% } %>
+                                    </td>
+                                    <td class="py-3.5 px-4 text-right space-x-1">
+                                        <% if (app.trang_thai === 'CHO_XAC_NHAN') { %>
+                                            <form action="/le-tan/lich-hen/<%= app.id %>/xac-nhan" method="POST" class="inline">
+                                                <input type="hidden" name="action" value="DA_XAC_NHAN">
+                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-700">
+                                                    Xác nhận
+                                                </button>
+                                            </form>
+                                            <form action="/le-tan/lich-hen/<%= app.id %>/xac-nhan" method="POST" class="inline">
+                                                <input type="hidden" name="action" value="DA_HUY">
+                                                <button type="submit" onclick="return confirm('Hủy lịch hẹn này? Khung giờ sẽ được nhả trống.');"
+                                                    class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 text-[11px] hover:bg-slate-100">
+                                                    Hủy
+                                                </button>
+                                            </form>
+                                        <% } else if (app.trang_thai === 'DA_XAC_NHAN') { %>
+                                            <a href="/le-tan/tao-phieu?lich_hen_id=<%= app.id %>"
+                                                class="px-3 py-1 rounded-lg bg-brand-600 text-white font-bold text-[11px] hover:bg-brand-700 inline-block shadow-sm">
+                                                Lập phiếu từ lịch hẹn
+                                            </a>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <% } else { %>
+            <!-- TAB: DANH SÁCH PHIẾU SỬA CHỮA (Bao gồm cảnh báo 24h & Chờ trả máy) -->
+            <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+                <!-- Thanh tìm kiếm & lọc phiếu -->
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <form method="GET" action="/le-tan/dashboard" class="flex-1 flex items-center space-x-2 max-w-md">
+                        <input type="hidden" name="tab" value="<%= tab %>">
+                        <div class="relative flex-1">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text" name="search" value="<%= search %>"
+                                placeholder="Tìm theo mã phiếu, SĐT, tên khách, thiết bị..."
+                                class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                        </div>
+                        <button type="submit" class="px-4 py-2 bg-slate-800 text-white font-bold text-xs rounded-xl hover:bg-slate-900 transition">
+                            Tìm
+                        </button>
+                    </form>
+                    <div class="text-xs text-slate-400">
+                        Hiển thị <strong><%= tickets.length %></strong> phiếu
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 uppercase text-[11px] text-slate-500 font-bold border-b border-slate-100">
+                            <tr>
+                                <th class="py-3.5 px-4">Mã Phiếu</th>
+                                <th class="py-3.5 px-4">Khách Hàng & Thiết Bị</th>
+                                <th class="py-3.5 px-4">Kỹ Thuật Viên</th>
+                                <th class="py-3.5 px-4">Trạng Thái Xử Lý</th>
+                                <th class="py-3.5 px-4 text-right">Tổng Tiền</th>
+                                <th class="py-3.5 px-4 text-center">In Biên Nhận</th>
+                                <th class="py-3.5 px-4 text-right">Thao Tác</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <% if (tickets.length === 0) { %>
+                                <tr>
+                                    <td colspan="7" class="py-12 text-center text-slate-400">
+                                        <i class="fa-solid fa-folder-open text-3xl mb-2 block"></i>
+                                        Không tìm thấy phiếu nào trong danh mục này
+                                    </td>
+                                </tr>
+                            <% } %>
+                            <% tickets.forEach(p => { 
+                                const is24hOver = p.trang_thai === 'CHO_KHACH_DUYET' && p.so_gio_cho_duyet >= 24;
+                            %>
+                                <tr class="hover:bg-slate-50/80 transition <%= is24hOver ? 'bg-rose-50/40' : '' %>">
+                                    <td class="py-4 px-4 font-mono font-black text-brand-600">
+                                        <a href="/tra-cuu/<%= p.ma_phieu %>" target="_blank" class="hover:underline flex items-center space-x-1">
+                                            <span><%= p.ma_phieu %></span>
+                                            <i class="fa-solid fa-arrow-up-right-from-square text-[9px] text-slate-400"></i>
+                                        </a>
+                                        <span class="block text-[10px] text-slate-400 font-sans font-normal mt-0.5">
+                                            <%= new Date(p.ngay_tao).toLocaleDateString('vi-VN') %>
+                                        </span>
+                                    </td>
+
+                                    <td class="py-4 px-4">
+                                        <div class="font-bold text-slate-800"><%= p.ten_khach %> - <%= p.so_dien_thoai %></div>
+                                        <div class="text-slate-500 font-medium"><%= p.ten_thiet_bi %></div>
+                                    </td>
+
+                                    <td class="py-4 px-4">
+                                        <div class="text-slate-700">KT kiểm tra: <strong><%= p.ten_nv_kiem_tra || 'Chưa gán' %></strong></div>
+                                        <% if (p.ten_nv_sua_chua) { %>
+                                            <div class="text-slate-500 text-[11px]">KT sửa: <strong><%= p.ten_nv_sua_chua %></strong></div>
+                                        <% } %>
+                                    </td>
+
+                                    <td class="py-4 px-4">
+                                        <% if (is24hOver) { %>
+                                            <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200 pulse-fast">
+                                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                                <span>Quá 24h (<%= p.so_gio_cho_duyet %>h)</span>
+                                            </span>
+                                        <% } else if (p.trang_thai === 'CHO_KHACH_DUYET') { %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                                Chờ khách duyệt (<%= p.so_gio_cho_duyet || 0 %>h)
+                                            </span>
+                                        <% } else if (['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA'].includes(p.trang_thai)) { %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                                Chờ bàn giao máy
+                                            </span>
+                                        <% } else if (p.trang_thai === 'DA_BAN_GIAO') { %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
+                                                Đã bàn giao
+                                            </span>
+                                        <% } else { %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-medium bg-blue-50 text-brand-700 border border-blue-100">
+                                                <%= p.trang_thai %>
+                                            </span>
+                                        <% } %>
+                                    </td>
+
+                                    <td class="py-4 px-4 text-right font-black text-slate-800">
+                                        <%= Number(p.tong_thanh_toan || 0).toLocaleString('vi-VN') %>đ
+                                    </td>
+
+                                    <td class="py-4 px-4 text-center">
+                                        <a href="/le-tan/in-phieu/<%= p.id %>" target="_blank"
+                                            class="p-2 rounded-xl text-slate-500 hover:text-brand-600 hover:bg-slate-100 transition inline-block" title="In phiếu kèm QR">
+                                            <i class="fa-solid fa-print text-sm"></i>
+                                        </a>
+                                    </td>
+
+                                    <td class="py-4 px-4 text-right space-y-1">
+                                        <!-- Thao tác tùy theo trạng thái -->
+                                        <% if (p.trang_thai === 'CHO_KHACH_DUYET') { %>
+                                            <!-- Nếu đã có khách duyệt hoặc quá 24h lễ tân gọi xác nhận -->
+                                            <div class="flex items-center justify-end space-x-1">
+                                                <button type="button" onclick="openAssignRepairModal(<%= p.id %>, '<%= p.nhan_vien_kiem_tra_id %>')"
+                                                    class="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shadow-sm">
+                                                    Giao sửa chữa
+                                                </button>
+                                                <% if (is24hOver) { %>
+                                                    <button type="button" onclick="openCall24hModal(<%= p.id %>)"
+                                                        class="px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px]" title="Xử lý gọi điện cho khách">
+                                                        <i class="fa-solid fa-phone"></i>
+                                                    </button>
+                                                <% } %>
+                                            </div>
+                                        <% } else if (['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA'].includes(p.trang_thai)) { %>
+                                            <form action="/le-tan/phieu/<%= p.id %>/ban-giao" method="POST" onsubmit='return confirm("Xác nhận đã thu tiền <%= Number(p.tong_thanh_toan).toLocaleString("vi-VN") %>đ và bàn giao máy cho khách?");'>
+                                                <button type="submit"
+                                                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-sm">
+                                                    Thu tiền & Bàn giao
+                                                </button>
+                                            </form>
+                                        <% } else { %>
+                                            <span class="text-[11px] text-slate-400">Đang theo dõi</span>
+                                        <% } %>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <% } %>
+    </main>
+</div>
+
+<!-- Modal Giao sửa chữa (Gợi ý thợ cũ nếu < 5 máy hoặc điều phối thợ khác) -->
+<div id="assignRepairModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <h3 class="font-bold text-slate-800 text-sm">Giao Phiếu Sửa Chữa</h3>
+            <button onclick="closeAssignRepairModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <form id="assignRepairForm" method="POST" action="">
+            <div class="mb-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Chọn kỹ thuật viên thực hiện sửa chữa</label>
+                <div class="space-y-2" id="techSelectList">
+                    <% technicians.forEach(tech => { %>
+                        <label class="flex items-center justify-between p-3 rounded-xl border text-xs cursor-pointer transition
+                            <%= tech.is_full ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-60 cursor-not-allowed' : 'bg-white border-slate-200 hover:border-brand-500 hover:bg-blue-50/30 text-slate-800' %>">
+                            <div class="flex items-center space-x-2">
+                                <input type="radio" name="tho_id" value="<%= tech.id %>" <%= tech.is_full ? 'disabled' : '' %> required class="text-brand-600">
+                                <span class="font-bold"><%= tech.ho_ten %></span>
+                            </div>
+                            <span class="font-mono text-[11px] <%= tech.is_full ? 'text-rose-500 font-bold' : 'text-slate-500' %>">
+                                <%= tech.active_count %> / <%= tech.max_load %> máy
+                            </span>
+                        </label>
+                    <% }) %>
+                </div>
+            </div>
+            <p class="text-[11px] text-slate-400 mb-4">Khi bàn giao sửa chữa, hệ thống sẽ tự động giữ chỗ linh kiện trong kho.</p>
+            <div class="flex items-center justify-end space-x-2">
+                <button type="button" onclick="closeAssignRepairModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">
+                    Hủy
+                </button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm">
+                    Xác nhận giao sửa
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Tiếp nhận Bảo hành RMA -->
+<div id="rmaModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="flex items-center space-x-2 text-purple-700 font-bold text-sm">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>Tiếp Nhận Bảo Hành (RMA)</span>
+            </div>
+            <button onclick="closeRmaModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Bước 1: Tra cứu phiếu cũ -->
+        <div class="mb-4">
+            <label class="block text-xs font-bold text-slate-600 uppercase mb-1">Mã phiếu sửa cũ (in QR):</label>
+            <div class="flex items-center space-x-2">
+                <input type="text" id="rmaOldTicketInput" placeholder="VD: SC2026-020"
+                    class="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs uppercase font-mono font-bold">
+                <button type="button" onclick="checkOldTicketWarranty()"
+                    class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-xl transition">
+                    Kiểm tra hạn
+                </button>
+            </div>
+        </div>
+
+        <div id="rmaSearchResult" class="hidden mb-4 p-4 rounded-2xl bg-purple-50/50 border border-purple-100 text-xs">
+            <!-- Render kết quả phiếu cũ và danh sách linh kiện bảo hành -->
+        </div>
+
+        <!-- Form tạo phiếu RMA chuyển sang Kỹ thuật -->
+        <form id="rmaForm" action="/le-tan/bao-hanh/tao-phieu" method="POST" enctype="multipart/form-data" class="space-y-4">
+            <input type="hidden" name="phieu_goc_id" id="rma_phieu_goc_id">
+            <input type="hidden" name="ten_khach" id="rma_ten_khach">
+            <input type="hidden" name="so_dien_thoai" id="rma_so_dien_thoai">
+            <input type="hidden" name="ten_thiet_bi" id="rma_ten_thiet_bi">
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Mô tả tình trạng lỗi khách khiếu nại <span class="text-rose-500">*</span></label>
+                <textarea name="mo_ta_loi_ban_dau" required rows="2" placeholder="VD: Màn hình bị sọc ngang sau khi dùng 2 tuần..."
+                    class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-1 focus:ring-purple-500"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Ảnh chụp hiện trạng máy tại quầy (tối đa 5 ảnh)</label>
+                <input type="file" name="anh_tiep_nhan" multiple accept="image/*"
+                    class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100">
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Hạn trả máy dự kiến</label>
+                    <input type="datetime-local" name="hen_tra_du_kien" required
+                        class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Giao thợ kiểm tra RMA</label>
+                    <select name="nhan_vien_kiem_tra_id" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+                        <% technicians.filter(t => !t.is_full).forEach(t => { %>
+                            <option value="<%= t.id %>"><%= t.ho_ten %> (<%= t.active_count %>/5)</option>
+                        <% }) %>
+                    </select>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
+                <button type="button" onclick="closeRmaModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">Đóng</button>
+                <button type="submit" class="px-5 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold shadow-sm">
+                    Tạo Phiếu Kiểm Tra RMA
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAssignRepairModal(ticketId, initialTechId) {
+        const modal = document.getElementById('assignRepairModal');
+        const form = document.getElementById('assignRepairForm');
+        form.action = `/le-tan/phieu/${ticketId}/giao-sua`;
+
+        // Tự động chọn thợ cũ nếu còn suất
+        const radios = form.querySelectorAll('input[name="tho_id"]');
+        radios.forEach(r => {
+            if (r.value === String(initialTechId) && !r.disabled) {
+                r.checked = true;
+            }
+        });
+
+        modal.classList.remove('hidden');
+    }
+    function closeAssignRepairModal() {
+        document.getElementById('assignRepairModal').classList.add('hidden');
+    }
+
+    function openRmaModal() {
+        document.getElementById('rmaModal').classList.remove('hidden');
+    }
+    function closeRmaModal() {
+        document.getElementById('rmaModal').classList.add('hidden');
+    }
+
+    async function checkOldTicketWarranty() {
+        const code = document.getElementById('rmaOldTicketInput').value.trim();
+        if (!code) return alert('Vui lòng nhập mã phiếu');
+
+        try {
+            const res = await fetch(`/le-tan/api/tra-cuu-bao-hanh?ma_phieu=${encodeURIComponent(code)}`);
+            const data = await res.json();
+            const resultBox = document.getElementById('rmaSearchResult');
+            resultBox.classList.remove('hidden');
+
+            if (!data.success) {
+                resultBox.innerHTML = `<span class="text-rose-600 font-bold">${data.message}</span>`;
+                return;
+            }
+
+            const t = data.ticket;
+            document.getElementById('rma_phieu_goc_id').value = t.id;
+            document.getElementById('rma_ten_khach').value = t.ten_khach;
+            document.getElementById('rma_so_dien_thoai').value = t.so_dien_thoai;
+            document.getElementById('rma_ten_thiet_bi').value = t.ten_thiet_bi;
+
+            let itemsHtml = '';
+            t.warranty_items.forEach(it => {
+                itemsHtml += `
+                    <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-purple-200 mt-1">
+                        <div>
+                            <strong>${it.ten_linh_kien}</strong> (Serial: ${it.ma_serial || 'Theo phiếu'})
+                        </div>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold ${it.con_bao_hanh ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            ${it.con_bao_hanh ? 'Còn bảo hành' : 'Hết hạn bảo hành'}
+                        </span>
+                    </div>
+                `;
+            });
+
+            resultBox.innerHTML = `
+                <div class="font-bold text-slate-800 mb-1">Khách: ${t.ten_khach} - ${t.so_dien_thoai} (${t.ten_thiet_bi})</div>
+                <div class="text-[11px] text-slate-500 mb-2">Các linh kiện đã thay ở phiếu trước:</div>
+                ${itemsHtml}
+            `;
+        } catch (e) {
+            console.error(e);
+        }
+    }
+</script>
+
+<%- include('../partials/footer') %>

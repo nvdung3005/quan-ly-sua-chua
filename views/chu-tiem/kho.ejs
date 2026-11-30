@@ -1,0 +1,422 @@
+<%- include('../partials/header') %>
+
+<div class="flex-1 flex flex-col md:flex-row min-h-screen">
+    <%- include('../partials/sidebar', { activeTab: 'kho' }) %>
+
+    <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
+        <!-- Tiêu đề & Nút Thao tác -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 mb-6 gap-4">
+            <div>
+                <h1 class="text-2xl font-black text-slate-800 tracking-tight">Quản Lý Kho Linh Kiện & Dịch Vụ</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Theo dõi tồn kho 3 lớp (Thực tế, Giữ chỗ, Khả dụng), nhập hàng và quản lý mã Serial</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button type="button" onclick="openNhapKhoModal()"
+                    class="px-4 py-2.5 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 font-bold text-xs transition flex items-center space-x-2">
+                    <i class="fa-solid fa-dolly"></i>
+                    <span>Tạo Phiếu Nhập Hàng</span>
+                </button>
+                <button type="button" onclick="openCreateItemModal()"
+                    class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-md shadow-purple-600/20 transition flex items-center space-x-2">
+                    <i class="fa-solid fa-plus text-xs"></i>
+                    <span>Thêm Linh Kiện / Dịch Vụ</span>
+                </button>
+            </div>
+        </div>
+
+        <%- include('../partials/alert') %>
+
+        <!-- Bộ lọc tìm kiếm kho -->
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm mb-6">
+            <form method="GET" action="/chu-tiem/kho" class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                <input type="text" name="search" value="<%= search %>"
+                    placeholder="Tìm theo tên linh kiện, mã kho, dòng máy..."
+                    class="px-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-1 focus:ring-purple-500">
+
+                <select name="nhom" class="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white">
+                    <option value="">-- Tất cả nhóm --</option>
+                    <option value="Thay màn hình" <%= nhom === 'Thay màn hình' ? 'selected' : '' %>>Thay màn hình</option>
+                    <option value="Thay pin" <%= nhom === 'Thay pin' ? 'selected' : '' %>>Thay pin</option>
+                    <option value="Ép kính" <%= nhom === 'Ép kính' ? 'selected' : '' %>>Ép kính</option>
+                    <option value="Sửa Mainboard" <%= nhom === 'Sửa Mainboard' ? 'selected' : '' %>>Sửa Mainboard</option>
+                    <option value="Nâng cấp" <%= nhom === 'Nâng cấp' ? 'selected' : '' %>>Nâng cấp</option>
+                    <option value="Vệ sinh máy" <%= nhom === 'Vệ sinh máy' ? 'selected' : '' %>>Vệ sinh máy</option>
+                    <option value="Cứu dữ liệu" <%= nhom === 'Cứu dữ liệu' ? 'selected' : '' %>>Cứu dữ liệu</option>
+                </select>
+
+                <label class="flex items-center space-x-2 px-3 py-2 rounded-xl border border-slate-200 text-xs cursor-pointer select-none">
+                    <input type="checkbox" name="canh_bao" value="1" <%= canh_bao ? 'checked' : '' %> class="rounded text-purple-600">
+                    <span class="font-bold text-rose-600">Chỉ mục dưới định mức</span>
+                </label>
+
+                <div class="flex items-center space-x-2">
+                    <button type="submit" class="flex-1 py-2 bg-purple-700 text-white font-bold text-xs rounded-xl hover:bg-purple-800 transition">
+                        Lọc kho
+                    </button>
+                    <a href="/chu-tiem/kho" class="px-3 py-2 border rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-50">
+                        Xóa lọc
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- BẢNG DANH MỤC LINH KIỆN VỚI TỒN KHO 3 LỚP -->
+        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden mb-8">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">Danh Mục Vật Tư & Tồn Kho 3 Lớp</h3>
+                <span class="text-xs text-slate-400">Hiển thị <strong><%= items.length %></strong> mục</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 uppercase text-[11px] text-slate-500 font-bold border-b border-slate-100">
+                        <tr>
+                            <th class="py-3.5 px-4">Mã & Tên Linh Kiện</th>
+                            <th class="py-3.5 px-4">Dòng Tương Thích</th>
+                            <th class="py-3.5 px-4 text-right">Giá Nhập (Vốn)</th>
+                            <th class="py-3.5 px-4 text-right">Giá Bán LK</th>
+                            <th class="py-3.5 px-4 text-right">Tiền Công</th>
+                            <th class="py-3.5 px-4 text-center">Tồn Thực Tế</th>
+                            <th class="py-3.5 px-4 text-center">Đang Giữ Chỗ</th>
+                            <th class="py-3.5 px-4 text-center">Khả Dụng</th>
+                            <th class="py-3.5 px-4 text-center">Bảo Hành</th>
+                            <th class="py-3.5 px-4 text-right">Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-700">
+                        <% items.forEach(item => { 
+                            const isLow = !item.la_dich_vu_khong_vat_tu && item.kha_dung <= item.muc_canh_bao_het;
+                        %>
+                            <tr class="hover:bg-slate-50/80 transition <%= isLow ? 'bg-rose-50/30' : '' %>">
+                                <td class="py-3.5 px-4">
+                                    <div class="font-bold text-slate-800"><%= item.ten_linh_kien %></div>
+                                    <div class="flex items-center space-x-2 text-[10px] text-slate-400 font-mono mt-0.5">
+                                        <span><%= item.ma_linh_kien %></span>
+                                        <span>•</span>
+                                        <span class="text-purple-600 font-sans font-semibold"><%= item.nhom_dich_vu %></span>
+                                    </div>
+                                </td>
+
+                                <td class="py-3.5 px-4 text-slate-600">
+                                    <%= item.dong_may_tuong_thich || 'Đa dòng máy' %>
+                                </td>
+
+                                <td class="py-3.5 px-4 text-right font-medium text-slate-500">
+                                    <%= item.la_dich_vu_khong_vat_tu ? '-' : Number(item.gia_nhap).toLocaleString('vi-VN') + 'đ' %>
+                                </td>
+
+                                <td class="py-3.5 px-4 text-right font-semibold text-slate-700">
+                                    <%= item.la_dich_vu_khong_vat_tu ? '-' : Number(item.gia_ban_linh_kien).toLocaleString('vi-VN') + 'đ' %>
+                                </td>
+
+                                <td class="py-3.5 px-4 text-right font-bold text-brand-600">
+                                    <%= Number(item.tien_cong).toLocaleString('vi-VN') %>đ
+                                </td>
+
+                                <!-- 3 CỘT TỒN KHO -->
+                                <td class="py-3.5 px-4 text-center font-bold text-slate-800">
+                                    <%= item.la_dich_vu_khong_vat_tu ? '∞' : item.ton_thuc_te %>
+                                </td>
+
+                                <td class="py-3.5 px-4 text-center font-bold text-amber-600">
+                                    <%= item.la_dich_vu_khong_vat_tu ? '-' : item.dang_giu_cho %>
+                                </td>
+
+                                <td class="py-3.5 px-4 text-center">
+                                    <% if (item.la_dich_vu_khong_vat_tu) { %>
+                                        <span class="text-slate-400">Dịch vụ</span>
+                                    <% } else { %>
+                                        <span class="px-2.5 py-1 rounded-full font-black text-xs
+                                            <%= isLow ? 'bg-rose-100 text-rose-700 border border-rose-300' : 'bg-emerald-100 text-emerald-800' %>">
+                                            <%= item.kha_dung %>
+                                        </span>
+                                    <% } %>
+                                </td>
+
+                                <td class="py-3.5 px-4 text-center">
+                                    <%= item.thoi_han_bao_hanh_thang %>T
+                                </td>
+
+                                <td class="py-3.5 px-4 text-right space-x-1">
+                                    <button type="button" onclick="openEditItemModal(<%= JSON.stringify(item).replace(/"/g, '&quot;') %>)"
+                                        class="p-1.5 rounded-lg border text-slate-500 hover:text-purple-600 hover:border-purple-300">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 2 KHỐI DƯỚI: LỊCH SỬ NHẬP KHO & QUẢN LÝ MÃ SERIAL -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Lịch sử nhập kho -->
+            <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
+                <h3 class="font-bold text-slate-800 text-sm mb-4 flex items-center space-x-2">
+                    <i class="fa-solid fa-truck-ramp-box text-blue-600"></i>
+                    <span>Lịch Sử Nhập Hàng Gần Đây</span>
+                </h3>
+                <div class="space-y-3 max-h-80 overflow-y-auto text-xs">
+                    <% receiptHistory.forEach(rc => { %>
+                        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex items-center justify-between">
+                            <div>
+                                <div class="font-bold text-slate-800"><%= rc.ten_linh_kien %> (+<%= rc.so_luong_nhap %>)</div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">
+                                    <%= rc.nha_cung_cap || 'Nhà cung cấp' %> • <%= new Date(rc.ngay_nhap).toLocaleString('vi-VN') %>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <div class="font-black text-slate-700"><%= Number(rc.gia_nhap_don_vi).toLocaleString('vi-VN') %>đ</div>
+                                <span class="text-[10px] text-slate-400">Người nhập: <%= rc.nguoi_nhap %></span>
+                            </div>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
+
+            <!-- Quản lý mã Serial linh kiện -->
+            <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center space-x-2">
+                        <i class="fa-solid fa-barcode text-purple-600"></i>
+                        <span>Tra Cứu Mã Serial Linh Kiện (<%= serials.length %>)</span>
+                    </h3>
+                    <button type="button" onclick="openAddSerialModal()" class="text-xs font-bold text-purple-600 hover:underline">
+                        + Thêm mã Serial lẻ
+                    </button>
+                </div>
+                <div class="space-y-2 max-h-80 overflow-y-auto text-xs">
+                    <% serials.slice(0, 30).forEach(s => { %>
+                        <div class="p-2.5 rounded-xl border border-slate-100 flex items-center justify-between hover:bg-slate-50">
+                            <div>
+                                <span class="font-mono font-bold text-slate-800"><%= s.ma_serial %></span>
+                                <div class="text-[10px] text-slate-400"><%= s.ten_linh_kien %></div>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold
+                                <%= s.trang_thai === 'TRONG_KHO' ? 'bg-emerald-100 text-emerald-800' : '' %>
+                                <%= s.trang_thai === 'DA_SU_DUNG' ? 'bg-slate-200 text-slate-700' : '' %>
+                                <%= s.trang_thai === 'LOI_NSX' ? 'bg-rose-100 text-rose-800' : '' %>">
+                                <%= s.trang_thai %>
+                            </span>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal Thêm / Sửa Linh Kiện -->
+<div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <h3 class="font-bold text-slate-800 text-sm" id="itemModalTitle">Thêm Linh Kiện / Dịch Vụ Mới</h3>
+            <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <form id="itemForm" method="POST" action="/chu-tiem/kho/linh-kien" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Mã quản lý kho <span class="text-rose-500">*</span></label>
+                    <input type="text" name="ma_linh_kien" id="im_ma" required placeholder="VD: LK-IP15-MAN"
+                        class="w-full px-3 py-2 border rounded-xl text-xs uppercase font-mono font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Nhóm dịch vụ <span class="text-rose-500">*</span></label>
+                    <input type="text" name="nhom_dich_vu" id="im_nhom" required placeholder="VD: Thay màn hình, Thay pin..."
+                        class="w-full px-3 py-2 border rounded-xl text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Tên linh kiện / dịch vụ <span class="text-rose-500">*</span></label>
+                <input type="text" name="ten_linh_kien" id="im_ten" required placeholder="VD: Màn hình Zin iPhone 15 Pro Max"
+                    class="w-full px-3 py-2 border rounded-xl text-xs font-bold">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Dòng máy tương thích</label>
+                <input type="text" name="dong_may_tuong_thich" id="im_dong" placeholder="VD: iPhone 15 Pro Max"
+                    class="w-full px-3 py-2 border rounded-xl text-xs">
+            </div>
+
+            <div class="flex items-center space-x-2 py-1">
+                <input type="checkbox" name="la_dich_vu_khong_vat_tu" id="im_la_dv" value="1" class="rounded text-purple-600">
+                <label for="im_la_dv" class="text-xs text-slate-700 font-medium">Là dịch vụ không dùng vật tư (vệ sinh, cứu dữ liệu, ép cáp... không trừ kho)</label>
+            </div>
+
+            <!-- 3 Mức Giá Tách Bạch Nội Bộ -->
+            <div class="p-4 rounded-2xl bg-purple-50/50 border border-purple-100 space-y-3">
+                <div class="text-[11px] font-bold text-purple-900 uppercase">3 Mức Giá Tách Bạch Nội Bộ:</div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div>
+                        <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Giá Nhập (Vốn)</label>
+                        <input type="number" name="gia_nhap" id="im_gianhap" value="0" min="0"
+                            class="w-full px-2.5 py-1.5 border rounded-xl text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase font-bold text-slate-500 mb-1">Giá Bán Linh Kiện</label>
+                        <input type="number" name="gia_ban_linh_kien" id="im_giaban" value="0" min="0"
+                            class="w-full px-2.5 py-1.5 border rounded-xl text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] uppercase font-bold text-brand-600 mb-1">Tiền Công Thay</label>
+                        <input type="number" name="tien_cong" id="im_tiencong" value="0" min="0"
+                            class="w-full px-2.5 py-1.5 border rounded-xl text-xs font-bold text-brand-600">
+                    </div>
+                </div>
+                <div class="text-[10px] text-slate-400 italic">Khi báo giá cho khách hàng sẽ cộng gộp = Giá bán linh kiện + Tiền công thay thế.</div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Thời hạn bảo hành (Tháng)</label>
+                    <input type="number" name="thoi_han_bao_hanh_thang" id="im_bh" value="12" min="0"
+                        class="w-full px-3 py-2 border rounded-xl text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Ngưỡng cảnh báo hết</label>
+                    <input type="number" name="muc_canh_bao_het" id="im_cb" value="3" min="0"
+                        class="w-full px-3 py-2 border rounded-xl text-xs">
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
+                <button type="button" onclick="closeItemModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">Hủy</button>
+                <button type="submit" class="px-5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-bold shadow-sm">
+                    Lưu Thông Tin
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Nhập Kho Hàng -->
+<div id="nhapKhoModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <h3 class="font-bold text-slate-800 text-sm">Tạo Phiếu Nhập Hàng Vào Kho</h3>
+            <button onclick="closeNhapKhoModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <form method="POST" action="/chu-tiem/kho/nhap" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Chọn linh kiện cần nhập kho <span class="text-rose-500">*</span></label>
+                <select name="linh_kien_id" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+                    <% items.filter(i => !i.la_dich_vu_khong_vat_tu).forEach(i => { %>
+                        <option value="<%= i.id %>"><%= i.ten_linh_kien %> (Hiện tồn: <%= i.ton_thuc_te %>)</option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Số lượng nhập thêm <span class="text-rose-500">*</span></label>
+                    <input type="number" name="so_luong_nhap" required min="1" value="1"
+                        class="w-full px-3 py-2 border rounded-xl text-xs font-bold">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Đơn giá nhập lô này (VNĐ) <span class="text-rose-500">*</span></label>
+                    <input type="number" name="gia_nhap_don_vi" required min="0" value="0"
+                        class="w-full px-3 py-2 border rounded-xl text-xs font-bold">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Nhà cung cấp / Đại lý</label>
+                <input type="text" name="nha_cung_cap" placeholder="VD: Công ty Linh Kiện Minh Phát"
+                    class="w-full px-3 py-2 border rounded-xl text-xs">
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Danh sách mã Serial đi kèm (nếu có, mỗi dòng 1 mã):</label>
+                <textarea name="danh_sach_serial" rows="3" placeholder="SN-IP15M-2026001&#10;SN-IP15M-2026002"
+                    class="w-full px-3 py-2 border rounded-xl text-xs font-mono"></textarea>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
+                <button type="button" onclick="closeNhapKhoModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">Hủy</button>
+                <button type="submit" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm">
+                    Xác Nhận Nhập Hàng
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Thêm Serial Lẻ -->
+<div id="addSerialModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+        <h3 class="font-bold text-slate-800 text-sm mb-3">Thêm mã Serial đơn chiếc</h3>
+        <form method="POST" action="/chu-tiem/kho/serial" class="space-y-3">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Linh kiện:</label>
+                <select name="linh_kien_id" required class="w-full px-3 py-2 border rounded-xl text-xs bg-white">
+                    <% items.filter(i => !i.la_dich_vu_khong_vat_tu).forEach(i => { %>
+                        <option value="<%= i.id %>"><%= i.ten_linh_kien %></option>
+                    <% }) %>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Mã Serial:</label>
+                <input type="text" name="ma_serial" required placeholder="VD: SN-2026-XXXX"
+                    class="w-full px-3 py-2 border rounded-xl text-xs font-mono font-bold uppercase">
+            </div>
+            <div class="pt-2 flex justify-end space-x-2">
+                <button type="button" onclick="closeAddSerialModal()" class="px-3 py-1.5 border rounded-xl text-xs text-slate-600">Hủy</button>
+                <button type="submit" class="px-4 py-1.5 bg-purple-700 text-white rounded-xl text-xs font-bold">Thêm</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openCreateItemModal() {
+        document.getElementById('itemModalTitle').innerText = 'Thêm Linh Kiện / Dịch Vụ Mới';
+        document.getElementById('itemForm').action = '/chu-tiem/kho/linh-kien';
+        document.getElementById('itemForm').reset();
+        document.getElementById('itemModal').classList.remove('hidden');
+    }
+
+    function openEditItemModal(item) {
+        document.getElementById('itemModalTitle').innerText = 'Chỉnh Sửa Linh Kiện: ' + item.ten_linh_kien;
+        document.getElementById('itemForm').action = `/chu-tiem/kho/linh-kien/${item.id}`;
+        document.getElementById('im_ma').value = item.ma_linh_kien;
+        document.getElementById('im_ten').value = item.ten_linh_kien;
+        document.getElementById('im_nhom').value = item.nhom_dich_vu;
+        document.getElementById('im_dong').value = item.dong_may_tuong_thich || '';
+        document.getElementById('im_la_dv').checked = item.la_dich_vu_khong_vat_tu === 1;
+        document.getElementById('im_gianhap').value = item.gia_nhap;
+        document.getElementById('im_giaban').value = item.gia_ban_linh_kien;
+        document.getElementById('im_tiencong').value = item.tien_cong;
+        document.getElementById('im_bh').value = item.thoi_han_bao_hanh_thang;
+        document.getElementById('im_cb').value = item.muc_canh_bao_het;
+        document.getElementById('itemModal').classList.remove('hidden');
+    }
+
+    function closeItemModal() {
+        document.getElementById('itemModal').classList.add('hidden');
+    }
+
+    function openNhapKhoModal() {
+        document.getElementById('nhapKhoModal').classList.remove('hidden');
+    }
+    function closeNhapKhoModal() {
+        document.getElementById('nhapKhoModal').classList.add('hidden');
+    }
+
+    function openAddSerialModal() {
+        document.getElementById('addSerialModal').classList.remove('hidden');
+    }
+    function closeAddSerialModal() {
+        document.getElementById('addSerialModal').classList.add('hidden');
+    }
+</script>
+
+<%- include('../partials/footer') %>

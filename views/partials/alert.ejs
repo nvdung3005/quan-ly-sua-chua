@@ -1,0 +1,13 @@
+<% if (typeof success !== 'undefined' && success) { %>
+    <div class="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-start space-x-3 shadow-sm">
+        <i class="fa-solid fa-circle-check text-emerald-500 mt-0.5 text-base"></i>
+        <div class="text-sm font-medium"><%= success %></div>
+    </div>
+<% } %>
+
+<% if (typeof error !== 'undefined' && error) { %>
+    <div class="mb-6 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 flex items-start space-x-3 shadow-sm">
+        <i class="fa-solid fa-circle-exclamation text-rose-500 mt-0.5 text-base"></i>
+        <div class="text-sm font-medium"><%= error %></div>
+    </div>
+<% } %>

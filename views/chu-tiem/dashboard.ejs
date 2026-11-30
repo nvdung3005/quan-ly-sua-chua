@@ -1,0 +1,186 @@
+<%- include('../partials/header') %>
+
+<div class="flex-1 flex flex-col md:flex-row min-h-screen">
+    <%- include('../partials/sidebar', { activeTab: 'dashboard' }) %>
+
+    <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
+        <!-- Tiêu đề & Chọn Tháng Báo Cáo -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 mb-6 gap-4">
+            <div>
+                <h1 class="text-2xl font-black text-slate-800 tracking-tight">Dashboard Báo Cáo Tài Chính</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Tổng quan doanh thu, giá vốn, chi phí bảo hành RMA, quỹ lương và lợi nhuận ròng</p>
+            </div>
+
+            <!-- Bộ lọc tháng / năm -->
+            <form method="GET" action="/chu-tiem/dashboard" class="flex items-center space-x-2">
+                <select name="month" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white text-slate-700">
+                    <% for (let m = 1; m <= 12; m++) { %>
+                        <option value="<%= m %>" <%= selectedMonth === m ? 'selected' : '' %>>Tháng <%= m %></option>
+                    <% } %>
+                </select>
+                <select name="year" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold bg-white text-slate-700">
+                    <% for (let y = 2025; y <= 2027; y++) { %>
+                        <option value="<%= y %>" <%= selectedYear === y ? 'selected' : '' %>>Năm <%= y %></option>
+                    <% } %>
+                </select>
+                <button type="submit" class="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs rounded-xl shadow-sm transition">
+                    Xem
+                </button>
+            </form>
+        </div>
+
+        <%- include('../partials/alert') %>
+
+        <!-- Thẻ 5 Chỉ số Tài chính cốt lõi -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-8">
+            <!-- 1. Doanh thu -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center justify-between">
+                    <span>Tổng Doanh Thu</span>
+                    <i class="fa-solid fa-arrow-trend-up text-emerald-500"></i>
+                </div>
+                <div class="text-xl font-black text-slate-900">
+                    <%= report.tongDoanhThu.toLocaleString('vi-VN') %>đ
+                </div>
+                <div class="text-[11px] text-slate-400 mt-2">
+                    Từ <strong><%= report.tongDonBanGiao %></strong> đơn bàn giao thành công
+                </div>
+            </div>
+
+            <!-- 2. Giá vốn linh kiện -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center justify-between">
+                    <span>Giá Vốn Linh Kiện</span>
+                    <i class="fa-solid fa-boxes-packing text-blue-500"></i>
+                </div>
+                <div class="text-xl font-black text-slate-900">
+                    <%= report.tongGiaVon.toLocaleString('vi-VN') %>đ
+                </div>
+                <div class="text-[11px] text-slate-400 mt-2">Chi phí nhập linh kiện đã xuất</div>
+            </div>
+
+            <!-- 3. Chi phí lỗ Bảo hành 0đ -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-rose-500 mb-1 flex items-center justify-between">
+                    <span>Chi Phí Lỗ RMA 0đ</span>
+                    <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+                </div>
+                <div class="text-xl font-black text-rose-600">
+                    <%= report.chiPhiRMA.toLocaleString('vi-VN') %>đ
+                </div>
+                <div class="text-[11px] text-slate-400 mt-2">Giá vốn vật tư đổi mới 0đ cho khách</div>
+            </div>
+
+            <!-- 4. Quỹ lương nhân viên -->
+            <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1 flex items-center justify-between">
+                    <span>Tổng Quỹ Lương</span>
+                    <i class="fa-solid fa-users text-amber-500"></i>
+                </div>
+                <div class="text-xl font-black text-slate-900">
+                    <%= report.tongQuyLuong.toLocaleString('vi-VN') %>đ
+                </div>
+                <div class="text-[11px] text-slate-400 mt-2">Lương cứng + hoa hồng + thưởng đơn</div>
+            </div>
+
+            <!-- 5. Lợi nhuận ròng -->
+            <div class="bg-gradient-to-tr from-purple-700 to-indigo-700 text-white rounded-3xl p-5 shadow-lg shadow-purple-600/20">
+                <div class="text-[11px] font-bold uppercase tracking-wider text-purple-200 mb-1 flex items-center justify-between">
+                    <span>Lợi Nhuận Ròng</span>
+                    <i class="fa-solid fa-coins text-amber-300"></i>
+                </div>
+                <div class="text-xl font-black text-white">
+                    <%= report.loiNhuanRong.toLocaleString('vi-VN') %>đ
+                </div>
+                <div class="text-[11px] text-purple-200 mt-2">Sau khi trừ giá vốn, RMA & lương</div>
+            </div>
+        </div>
+
+        <!-- Biểu đồ Doanh thu & Chi phí 6 tháng -->
+        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm mb-8">
+            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="font-extrabold text-slate-800 text-base">Biểu Đồ Xu Hướng Tài Chính (6 Tháng Gần Nhất)</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">So sánh tổng doanh thu thực thu và giá vốn vật tư xuất kho</p>
+                </div>
+                <div class="flex items-center space-x-4 text-xs font-semibold">
+                    <span class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded-full bg-purple-600"></span><span>Doanh thu</span></span>
+                    <span class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded-full bg-slate-300"></span><span>Giá vốn</span></span>
+                </div>
+            </div>
+
+            <div class="h-72 w-full">
+                <canvas id="financeChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Cảnh báo linh kiện sắp hết -->
+        <% if (lowStockCount > 0) { %>
+            <div class="p-5 rounded-3xl bg-amber-50 border border-amber-200 text-amber-900 flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-200/80 text-amber-800 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-box-open"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm">Cảnh báo: Có <%= lowStockCount %> linh kiện chạm ngưỡng tối thiểu!</div>
+                        <div class="text-xs text-amber-800/80">Số lượng khả dụng (tồn thực tế - đang giữ chỗ) đang dưới mức định mức an toàn.</div>
+                    </div>
+                </div>
+                <a href="/chu-tiem/kho?canh_bao=1" class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs rounded-xl shadow-sm transition">
+                    Kiểm tra kho ngay
+                </a>
+            </div>
+        <% } %>
+    </main>
+</div>
+
+<script>
+    // Dữ liệu chart từ server
+    const chartData = <%- JSON.stringify(report.chartData) %>;
+    const labels = chartData.map(d => d.thang);
+    const revs = chartData.map(d => d.doanhThu);
+    const costs = chartData.map(d => d.chiPhi);
+
+    const ctx = document.getElementById('financeChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Doanh thu (VNĐ)',
+                    data: revs,
+                    backgroundColor: '#7e22ce',
+                    borderRadius: 8,
+                    barPercentage: 0.6
+                },
+                {
+                    label: 'Giá vốn (VNĐ)',
+                    data: costs,
+                    backgroundColor: '#cbd5e1',
+                    borderRadius: 8,
+                    barPercentage: 0.6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        callback: function(val) {
+                            return (val / 1000000).toLocaleString('vi-VN') + ' tr';
+                        }
+                    }
+                }
+            }
+        }
+    });
+</script>
+
+<%- include('../partials/footer') %>

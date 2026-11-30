@@ -1,0 +1,105 @@
+<%- include('../partials/header') %>
+
+<div class="flex-1 flex items-center justify-center p-4 sm:p-6 my-6">
+    <div class="max-w-3xl w-full bg-white dark:bg-slate-900 rounded-3xl shadow-2xl shadow-slate-200/50 dark:shadow-black/50 border border-slate-100 dark:border-slate-800 overflow-hidden grid grid-cols-1 md:grid-cols-2">
+        <!-- Cột ảnh minh họa bên trái -->
+        <div class="relative hidden md:block bg-slate-900 p-8 text-white flex flex-col justify-between overflow-hidden">
+            <img src="/images/banners/cleanroom-lab.svg" alt="Trung tâm kỹ thuật" class="absolute inset-0 w-full h-full object-cover opacity-60">
+            <div class="relative z-10">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/30 text-sky-300 text-[11px] font-bold uppercase tracking-wider backdrop-blur-sm border border-brand-400/30">
+                    <i class="fa-solid fa-shield-halved"></i> Bảo mật phân quyền
+                </span>
+                <h2 class="text-2xl font-black text-white tracking-tight mt-3 leading-snug">
+                    Hệ Thống Quản Trị FASTFIX Core
+                </h2>
+                <p class="text-xs text-slate-300 mt-2 font-light leading-relaxed">
+                    Nền tảng kiểm soát quy trình sửa chữa theo thời gian thực, quản lý kho linh kiện 3 tầng và định danh Serial chống thất thoát.
+                </p>
+            </div>
+            <div class="relative z-10 pt-6 border-t border-white/10 text-[11px] text-slate-400 space-y-1.5">
+                <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Phân quyền 3 vai trò chuẩn SRS</div>
+                <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Khóa tải tối đa 5 máy / kỹ thuật</div>
+            </div>
+        </div>
+
+        <!-- Cột form đăng nhập bên phải -->
+        <div class="p-6 sm:p-8 flex flex-col justify-between">
+            <div>
+                <div class="text-center md:text-left mb-6">
+                    <div class="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-sky-400 flex items-center justify-center text-xl mb-3 shadow-inner">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <h1 class="text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tight">Cổng Nội Bộ</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Đăng nhập tài khoản để vào bàn làm việc theo vai trò</p>
+                </div>
+
+                <%- include('../partials/alert') %>
+
+                <form action="/dang-nhap" method="POST" class="space-y-4">
+                    <div>
+                        <label for="ten_dang_nhap" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Tên đăng nhập</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-user text-sm"></i>
+                            </span>
+                            <input type="text" id="ten_dang_nhap" name="ten_dang_nhap" required
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"
+                                placeholder="Nhập tên đăng nhập">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="mat_khau" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Mật khẩu</label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400">
+                                <i class="fa-solid fa-key text-sm"></i>
+                            </span>
+                            <input type="password" id="mat_khau" name="mat_khau" required
+                                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"
+                                placeholder="Nhập mật khẩu">
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md shadow-brand-500/25 transition flex items-center justify-center space-x-2">
+                        <span>Đăng nhập hệ thống</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </form>
+            </div>
+
+        <!-- Hướng dẫn tài khoản demo phục vụ chấm bài / kiểm thử -->
+        <div class="mt-8 pt-6 border-t border-slate-100 text-xs">
+            <div class="font-bold text-slate-700 mb-2 flex items-center justify-between">
+                <span>Tài khoản mẫu thử nghiệm:</span>
+                <span class="text-[11px] font-normal text-slate-400">Mật khẩu chung: <code class="bg-slate-100 px-1 py-0.5 rounded text-brand-600 font-mono font-bold">password</code></span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <button type="button" onclick="fillAccount('chutiem1', 'password')"
+                    class="p-2 rounded-xl border border-purple-200 bg-purple-50/60 hover:bg-purple-100 text-purple-700 transition">
+                    <div class="font-bold text-[11px]">Chủ tiệm</div>
+                    <div class="text-[10px] text-purple-600 font-mono">chutiem1</div>
+                </button>
+                <button type="button" onclick="fillAccount('letan1', 'password')"
+                    class="p-2 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-blue-700 transition">
+                    <div class="font-bold text-[11px]">Lễ tân</div>
+                    <div class="text-[10px] text-blue-600 font-mono">letan1</div>
+                </button>
+                <button type="button" onclick="fillAccount('kythuat1', 'password')"
+                    class="p-2 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100 text-amber-700 transition">
+                    <div class="font-bold text-[11px]">Kỹ thuật</div>
+                    <div class="text-[10px] text-amber-600 font-mono">kythuat1</div>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function fillAccount(username, pass) {
+        document.getElementById('ten_dang_nhap').value = username;
+        document.getElementById('mat_khau').value = pass;
+    }
+</script>
+
+<%- include('../partials/footer') %>

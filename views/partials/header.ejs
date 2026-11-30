@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();</script>
+    <title><%= typeof title !== 'undefined' ? title : 'Quản Lý Sửa Chữa & Bảo Hành' %></title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', '"Be Vietnam Pro"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Font Awesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- QR Code Scanner Library -->
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <!-- Chart.js for Dashboards -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html {
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: clip;
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+        body {
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: clip;
+            font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+            line-height: 1.55;
+            letter-spacing: -0.012em;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
+            letter-spacing: -0.02em;
+        }
+        .nav-text {
+            font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
+            letter-spacing: -0.015em;
+        }
+        .font-mono, code { font-family: 'JetBrains Mono', ui-monospace, monospace !important; }
+        input::placeholder, textarea::placeholder { text-transform: none !important; letter-spacing: normal; font-weight: 400; }
+        .pulse-fast { animation: pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+
+        /* Nút bấm chuyển giao diện Sáng / Tối tinh gọn (icon-only button) */
+        .theme-btn {
+            position: relative;
+            cursor: pointer;
+            outline: none;
+            user-select: none;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .theme-btn:hover {
+            transform: translateY(-1px);
+        }
+        .theme-btn:active {
+            transform: scale(0.92);
+        }
+        html.theme-anim, html.theme-anim * {
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease !important;
+        }
+
+        /* Giao diện tối: ánh xạ lại các lớp Tailwind phổ biến */
+        html.dark{color-scheme:dark}
+        html.dark body{background:#0b1220;color:#e2e8f0}
+        html.dark .bg-white{background-color:#111a2e}
+        html.dark .bg-white\/95{background-color:rgba(11,18,32,.95)}
+        html.dark .bg-slate-50,html.dark .bg-slate-100{background-color:#0f172a}
+        html.dark .bg-slate-50\/40,html.dark .bg-slate-50\/50,html.dark .bg-slate-50\/60,html.dark .bg-slate-50\/80,html.dark .bg-slate-100\/70,html.dark .bg-slate-100\/80{background-color:rgba(30,41,59,.55)}
+        html.dark .bg-slate-200{background-color:#273449}
+        html.dark .bg-blue-50,html.dark .bg-brand-50,html.dark .bg-blue-50\/60,html.dark .bg-blue-50\/70,html.dark .bg-blue-50\/40{background-color:rgba(37,99,235,.18)}
+        html.dark .bg-emerald-50,html.dark .bg-emerald-50\/50{background-color:rgba(16,185,129,.16)}
+        html.dark .bg-amber-50,html.dark .bg-amber-50\/50{background-color:rgba(245,158,11,.16)}
+        html.dark .bg-rose-50,html.dark .bg-rose-50\/30,html.dark .bg-rose-50\/20,html.dark .bg-rose-50\/40{background-color:rgba(244,63,94,.16)}
+        html.dark .bg-purple-50,html.dark .bg-purple-50\/50,html.dark .bg-purple-50\/60{background-color:rgba(168,85,247,.18)}
+        html.dark .bg-indigo-50,html.dark .bg-indigo-50\/50{background-color:rgba(99,102,241,.18)}
+        html.dark .bg-cyan-50{background-color:rgba(6,182,212,.16)}
+        html.dark .bg-blue-100,html.dark .bg-purple-100,html.dark .bg-indigo-100{background-color:rgba(59,130,246,.25)}
+        html.dark .bg-emerald-100{background-color:rgba(16,185,129,.25)}
+        html.dark .bg-amber-100{background-color:rgba(245,158,11,.25)}
+        html.dark .bg-rose-100{background-color:rgba(244,63,94,.25)}
+        html.dark .text-slate-900,html.dark .text-slate-800{color:#f1f5f9}
+        html.dark .text-slate-700,html.dark .text-slate-600{color:#cbd5e1}
+        html.dark .text-slate-500{color:#94a3b8}
+        html.dark .text-slate-400{color:#7c8aa0}
+        html.dark .text-brand-700,html.dark .text-brand-800,html.dark .text-brand-900{color:#93c5fd}
+        html.dark .text-brand-600{color:#60a5fa}
+        html.dark .text-emerald-700,html.dark .text-emerald-800{color:#6ee7b7}
+        html.dark .text-amber-700,html.dark .text-amber-800,html.dark .text-amber-900{color:#fcd34d}
+        html.dark .text-rose-600,html.dark .text-rose-700,html.dark .text-rose-800,html.dark .text-rose-900{color:#fda4af}
+        html.dark .text-purple-700,html.dark .text-purple-900,html.dark .text-indigo-600{color:#c4b5fd}
+        html.dark .border-slate-100,html.dark .border-slate-200,html.dark .border-slate-200\/80,html.dark .border-slate-200\/60{border-color:#1f2b42}
+        html.dark .border-slate-300{border-color:#334155}
+        html.dark .border-blue-100,html.dark .border-blue-200,html.dark .border-purple-100,html.dark .border-purple-200,html.dark .border-emerald-200,html.dark .border-amber-200,html.dark .border-rose-200{border-color:rgba(148,163,184,.3)}
+        html.dark .divide-slate-100>:not([hidden])~:not([hidden]){border-color:#1f2b42}
+        html.dark .ring-white{--tw-ring-color:#111a2e}
+        html.dark .hover\:bg-slate-50:hover,html.dark .hover\:bg-slate-100:hover,html.dark .hover\:bg-slate-100\/80:hover,html.dark .hover\:bg-slate-200:hover{background-color:#1a2640}
+        html.dark .hover\:bg-brand-50:hover,html.dark .hover\:bg-blue-50\/30:hover,html.dark .hover\:bg-brand-50\/40:hover{background-color:rgba(37,99,235,.22)}
+        html.dark .hover\:bg-rose-50:hover{background-color:rgba(244,63,94,.2)}
+        html.dark .hover\:text-slate-800:hover{color:#f8fafc}
+        html.dark input,html.dark textarea,html.dark select{background-color:#0f172a;color:#e2e8f0;border-color:#334155}
+        html.dark input::placeholder,html.dark textarea::placeholder{color:#64748b}
+        html.dark input[type=checkbox],html.dark input[type=radio]{background-color:#0f172a}
+        html.dark .shadow-sm,html.dark .shadow-xl,html.dark .shadow-2xl{--tw-shadow-color:rgba(0,0,0,.5)}
+        html.dark thead{background-color:#0f172a}
+        html.dark ::-webkit-scrollbar{width:8px;height:8px}
+        html.dark ::-webkit-scrollbar-thumb{background:#334155;border-radius:10px}
+        html.dark ::-webkit-scrollbar-track{background:#0b1220}
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+    <%
+        const cp = (typeof currentPath !== 'undefined' && currentPath) ? currentPath : '/';
+        const navLink = (active) => active
+            ? 'text-brand-600 dark:text-sky-400 bg-brand-500/10 dark:bg-sky-500/15 font-bold shadow-xs border border-brand-500/25 dark:border-sky-500/30'
+            : 'text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80 font-semibold border border-transparent';
+    %>
+
+    <!-- 1. Topbar siêu mỏng đầy đủ chi tiết (sắc nét, form chữ đẹp, tương phản cao) -->
+    <div class="hidden md:block bg-gradient-to-r from-slate-950 via-[#0B1528] to-slate-950 text-slate-300 text-xs h-9 overflow-hidden w-full border-b border-slate-800/90 shadow-xs">
+        <div class="w-full px-3 sm:px-5 lg:px-6 h-full flex items-center justify-between text-xs tracking-tight">
+            <!-- Cụm trái: Hotline + Giờ phục vụ + Trực ban -->
+            <div class="flex items-center gap-3 sm:gap-4 truncate">
+                <a href="tel:19006868" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-sky-300 transition group font-semibold text-[11px]">
+                    <i class="fa-solid fa-phone-volume text-[10px] text-sky-400 group-hover:rotate-12 transition"></i>
+                    <span class="text-slate-300 font-medium">Tổng đài 24/7:</span>
+                    <span class="font-extrabold text-white tracking-wide font-mono">1900 6868</span>
+                </a>
+                <span class="h-3.5 w-px bg-slate-800"></span>
+                <span class="hidden sm:inline-flex items-center gap-1.5 text-slate-300 font-medium text-[11px]">
+                    <i class="fa-regular fa-clock text-amber-400 text-[11px]"></i>
+                    <span>08:00 - 21:00</span>
+                    <span class="text-slate-500 font-normal">(Cả Thứ 7, CN &amp; Lễ)</span>
+                </span>
+                <span class="h-3.5 w-px bg-slate-800 hidden sm:block"></span>
+                <span class="hidden lg:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-semibold text-[11px]">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-400"></span>
+                    </span>
+                    <span>Kỹ thuật trực ban sẵn sàng tiếp nhận</span>
+                </span>
+            </div>
+
+            <!-- Cụm phải: Cam kết dịch vụ + Chi nhánh -->
+            <div class="flex items-center gap-2.5 sm:gap-3 text-[11px] truncate">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-300 font-semibold">
+                    <i class="fa-solid fa-gift text-amber-400 text-[10px]"></i>
+                    <span>Miễn phí kiểm tra 100%</span>
+                </span>
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-400/10 border border-sky-400/20 text-sky-300 font-semibold">
+                    <i class="fa-solid fa-shield-halved text-sky-400 text-[10px]"></i>
+                    <span>Bảo hành đổi mới tới 24T</span>
+                </span>
+                <span class="h-3.5 w-px bg-slate-800 hidden xl:block"></span>
+                <span class="hidden xl:inline-flex items-center gap-1.5 text-slate-400 font-medium">
+                    <i class="fa-solid fa-location-dot text-rose-400 text-[10px]"></i>
+                    <span>12 Chi nhánh toàn quốc</span>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Header chính: Bố cục thanh thoát, chữ đẹp sắc nét, phân bố đều & cân đối -->
+    <header class="sticky top-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 w-full shadow-xs">
+        <div class="w-full px-3 sm:px-5 lg:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 lg:gap-4">
+
+            <!-- CỤM TRÁI: LOGO + THANH ĐIỀU HƯỚNG CHÍNH -->
+            <div class="flex items-center gap-2.5 lg:gap-4 min-w-0">
+                <!-- Logo FASTFIX - Tinh tế, sắc nét -->
+                <a href="/" class="group flex items-center gap-2.5 flex-shrink-0" aria-label="FastFix - Repair &amp; Care">
+                    <span class="relative block w-10 h-10 sm:w-11 sm:h-11 transition-all duration-300 group-hover:-rotate-6 group-hover:scale-105">
+                        <span class="absolute inset-0.5 rounded-2xl bg-gradient-to-tr from-brand-600 via-sky-500 to-indigo-600 blur-sm opacity-60 group-hover:opacity-90 transition"></span>
+                        <svg class="relative w-full h-full drop-shadow-sm" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="ffBg" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#38BDF8"/>
+                                    <stop offset="45%" stop-color="#2563EB"/>
+                                    <stop offset="100%" stop-color="#4338CA"/>
+                                </linearGradient>
+                                <linearGradient id="ffHl" x1="24" y1="4" x2="24" y2="28" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#fff" stop-opacity=".55"/>
+                                    <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+                                </linearGradient>
+                                <linearGradient id="ffBolt" x1="20" y1="8" x2="30" y2="40" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#FFFFFF"/>
+                                    <stop offset="100%" stop-color="#BAE6FD"/>
+                                </linearGradient>
+                                <filter id="ffShadow" x="-20%" y="-20%" width="140%" height="140%">
+                                    <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#1e3a8a" flood-opacity=".5"/>
+                                </filter>
+                            </defs>
+                            <path d="M24 4.5 41 14.2v19.6L24 43.5 7 33.8V14.2L24 4.5Z" fill="url(#ffBg)" stroke="#38BDF8" stroke-width="1.5" stroke-linejoin="round"/>
+                            <path d="M24 4.5 41 14.2V24c-5.5 2.8-11 4-17 4s-11.5-1.2-17-4v-9.8L24 4.5Z" fill="url(#ffHl)"/>
+                            <circle cx="24" cy="24" r="12" stroke="#fff" stroke-opacity=".3" stroke-width="1.3" stroke-dasharray="2.5 3"/>
+                            <path filter="url(#ffShadow)" d="M26.5 9.8 15.2 26.5h7.2l-2 11.8 12.8-17h-7.4l1.4-11.5Z" fill="url(#ffBolt)"/>
+                            <circle cx="38" cy="15" r="1.5" fill="#fff"/>
+                            <circle cx="10" cy="33" r="1.5" fill="#fff"/>
+                        </svg>
+                    </span>
+                    <div class="leading-none select-none">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-xl sm:text-[22px] font-black tracking-tight text-slate-900 dark:text-white font-display">
+                                FAST<span class="bg-gradient-to-r from-sky-500 via-brand-600 to-indigo-600 bg-clip-text text-transparent">FIX</span>
+                            </span>
+                            <span class="px-1.5 py-0.5 rounded-md bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-[8.5px] uppercase tracking-wider shadow-2xs">PRO</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span class="text-[8.5px] sm:text-[9px] font-extrabold tracking-[0.22em] text-slate-400 dark:text-slate-400 group-hover:text-brand-600 transition-colors uppercase">REPAIR &amp; CARE</span>
+                            <span class="hidden sm:inline-block h-1 w-1 rounded-full bg-sky-500"></span>
+                        </div>
+                    </div>
+                </a>
+
+                <!-- Vạch ngăn cách dọc nhẹ -->
+                <span class="h-6 w-px bg-slate-200 dark:bg-slate-700/80 hidden lg:block flex-shrink-0 ml-1"></span>
+
+                <!-- Menu điều hướng chính: font chữ rõ nét, icon sinh động, hover mượt -->
+                <nav class="hidden lg:flex items-center gap-1 xl:gap-1.5 text-[13px] xl:text-[13.5px] whitespace-nowrap nav-text">
+                    <!-- Trang chủ -->
+                    <a href="/" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp === '/') %>">
+                        <i class="fa-solid fa-house text-xs text-brand-500"></i>
+                        <span>Trang chủ</span>
+                    </a>
+
+                    <!-- Dropdown Dịch vụ (Mega-menu phong phú) -->
+                    <div class="relative group">
+                        <button type="button" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-slate-700 dark:text-slate-200 group-hover:text-brand-600 dark:group-hover:text-white group-hover:bg-slate-100/80 dark:group-hover:bg-slate-800/80 transition-all duration-200 font-semibold border border-transparent">
+                            <i class="fa-solid fa-screwdriver-wrench text-xs text-blue-500"></i>
+                            <span>Dịch vụ</span>
+                            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 group-hover:rotate-180 transition-transform duration-200"></i>
+                        </button>
+                        <div class="absolute left-0 top-full pt-2 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-200 z-50">
+                            <div class="w-[450px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-slate-900/20 border border-slate-100 dark:border-slate-800 p-3.5 backdrop-blur-xl">
+                                <div class="px-2 py-1.5 mb-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                                    <span>Hạng mục sửa chữa &amp; linh kiện</span>
+                                    <span class="text-emerald-500 font-semibold normal-case flex items-center gap-1">
+                                        <i class="fa-solid fa-bolt text-[10px]"></i> Lấy ngay 15-30p
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <a href="/uoc-tinh-chi-phi?device=iPhone" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-brand-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/40 text-brand-600 dark:text-sky-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-mobile-screen"></i></span>
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1">
+                                                <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-brand-600 truncate">Sửa Điện thoại</span>
+                                            </div>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">iPhone, Samsung, Xiaomi</span>
+                                        </div>
+                                    </a>
+                                    <a href="/uoc-tinh-chi-phi?device=Laptop" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-indigo-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-laptop"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-indigo-600 truncate">Sửa Laptop &amp; PC</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">MacBook, Dell, ThinkPad</span>
+                                        </div>
+                                    </a>
+                                    <a href="/uoc-tinh-chi-phi?category=Thay+pin" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-emerald-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-battery-full"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-emerald-600 truncate">Thay Pin Chính Hãng</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">Dung lượng chuẩn • BH 12T</span>
+                                        </div>
+                                    </a>
+                                    <a href="/uoc-tinh-chi-phi?category=%C3%89p+k%C3%ADnh" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-cyan-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-cyan-50 dark:bg-cyan-900/40 text-cyan-600 dark:text-cyan-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-clone"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-cyan-600 truncate">Ép Kính &amp; Cảm Ứng</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">Ép chân không • Giữ màn zin</span>
+                                        </div>
+                                    </a>
+                                    <a href="/uoc-tinh-chi-phi?category=S%E1%BB%ADa+Mainboard" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-purple-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-microchip"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-purple-600 truncate">Sửa Chữa Mainboard</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">Sửa IC nguồn, mất sóng vi mạch</span>
+                                        </div>
+                                    </a>
+                                    <a href="/uoc-tinh-chi-phi?category=V%E1%BB%87+sinh+m%C3%A1y" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-amber-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-spray-can-sparkles"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-amber-600 truncate">Vệ Sinh &amp; Tra Keo</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">Keo kim cương • Mát máy êm ru</span>
+                                        </div>
+                                    </a>
+                                </div>
+                                <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs px-2">
+                                    <span class="text-slate-500 text-[11px]"><i class="fa-solid fa-headset text-sky-500 mr-1"></i> Hotline: <b class="text-slate-700 dark:text-slate-200">1900 6868</b></span>
+                                    <a href="/uoc-tinh-chi-phi" class="text-brand-600 dark:text-sky-400 hover:underline font-bold text-[11px] inline-flex items-center gap-1">
+                                        <span>Xem tất cả bảng giá</span>
+                                        <i class="fa-solid fa-arrow-right text-[9px]"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng giá dịch vụ -->
+                    <a href="/uoc-tinh-chi-phi" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/uoc-tinh-chi-phi')) %>">
+                        <i class="fa-solid fa-tags text-xs text-amber-500"></i>
+                        <span>Bảng giá dịch vụ</span>
+                        <span class="hidden 2xl:inline-block px-1.5 py-0.2 rounded text-[9.5px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border border-amber-200/60 dark:border-amber-800/60">Trọn gói</span>
+                    </a>
+
+                    <!-- Tra cứu bảo hành -->
+                    <a href="/#tra-cuu" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/tra-cuu')) %>">
+                        <i class="fa-solid fa-shield-halved text-xs text-indigo-500"></i>
+                        <span>Tra cứu bảo hành</span>
+                    </a>
+
+                    <!-- Đặt lịch hẹn -->
+                    <a href="/dat-lich" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/dat-lich')) %>">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        <i class="fa-regular fa-calendar-check text-xs text-emerald-500"></i>
+                        <span>Đặt lịch hẹn</span>
+                        <span class="px-1.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[9px] font-bold leading-none shadow-2xs">Ưu tiên</span>
+                    </a>
+
+                    <!-- Chi nhánh -->
+                    <a href="#lien-he" class="hidden xl:flex px-2.5 xl:px-3 py-1.5 rounded-xl items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-all duration-200 font-semibold border border-transparent">
+                        <i class="fa-solid fa-location-dot text-xs text-rose-500"></i>
+                        <span>Chi nhánh</span>
+                        <span class="hidden 2xl:inline-block px-1.5 py-0.2 rounded text-[9.5px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 border border-rose-200/60 dark:border-rose-800/60">12 điểm</span>
+                    </a>
+                </nav>
+            </div>
+
+            <!-- CỤM GIỮA: THANH TÌM KIẾM NHANH (QUICK LOOKUP TRIGGER) ĐIỀN ĐẦY KHOẢNG TRỐNG -->
+            <div class="hidden xl:flex items-center flex-1 max-w-[220px] 2xl:max-w-[260px] mx-2">
+                <button type="button" onclick="focusQuickSearch()" class="w-full h-9 px-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:border-brand-400/70 hover:bg-white dark:hover:bg-slate-800 transition flex items-center justify-between text-xs group cursor-pointer shadow-2xs">
+                    <span class="flex items-center gap-2 truncate">
+                        <i class="fa-solid fa-magnifying-glass text-[11px] text-slate-400 group-hover:text-brand-500 transition"></i>
+                        <span class="truncate font-medium text-[11.5px]">Tra cứu mã phiếu...</span>
+                    </span>
+                    <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 text-[10px] font-mono font-bold text-slate-400 dark:text-slate-300 border border-slate-200 dark:border-slate-600 shadow-2xs">Ctrl K</kbd>
+                </button>
+            </div>
+
+            <!-- CỤM PHẢI: GIAO DIỆN SÁNG/TỐI + TÀI KHOẢN & LIÊN HỆ -->
+            <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+                <!-- Nút ấn Sáng / Tối: Thiết kế Squircle tinh tế, 1 chạm chuyển đổi -->
+                <button type="button" class="js-theme-toggle theme-btn w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-700/80 shadow-xs hover:shadow-sm transition" title="Chuyển chế độ Sáng / Tối (Ctrl + Shift + L)" aria-label="Chuyển chế độ Sáng / Tối">
+                    <!-- Biểu tượng mặt trăng (chế độ Sáng -> bấm chuyển sang Tối) -->
+                    <i class="fa-solid fa-moon text-sm inline dark:hidden text-slate-600"></i>
+                    <!-- Biểu tượng mặt trời (chế độ Tối -> bấm chuyển sang Sáng) -->
+                    <i class="fa-solid fa-sun text-sm hidden dark:inline text-amber-400"></i>
+                </button>
+
+                <% if (typeof user !== 'undefined' && user) {
+                    const roleLabel = user.vai_tro === 'CHU_CUA_HANG' ? 'Chủ Cửa Hàng' : (user.vai_tro === 'LE_TAN' ? 'Lễ Tân Quầy' : 'Kỹ Thuật Viên');
+                    const dashHref = user.vai_tro === 'CHU_CUA_HANG' ? '/chu-tiem/dashboard' : (user.vai_tro === 'LE_TAN' ? '/le-tan/dashboard' : '/ky-thuat/dashboard');
+                    const dashText = user.vai_tro === 'CHU_CUA_HANG' ? 'Quản lý' : (user.vai_tro === 'LE_TAN' ? 'Bàn làm việc' : 'Bàn thợ');
+                %>
+                    <!-- Chuông thông báo -->
+                    <button type="button" class="relative w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Thông báo hệ thống" aria-label="Thông báo">
+                        <i class="fa-regular fa-bell text-sm"></i>
+                        <span class="absolute top-1 right-1.5 flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                        </span>
+                    </button>
+
+                    <!-- Thẻ profile rút gọn đẹp mắt với chấm online -->
+                    <div class="flex items-center gap-1.5 pl-1.5 pr-1.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs">
+                        <div class="relative">
+                            <div class="w-6 h-6 rounded-full bg-gradient-to-br from-sky-500 to-brand-700 text-white flex items-center justify-center font-bold text-[11px] uppercase shadow-xs" title="<%= user.ho_ten %> (<%= roleLabel %>)">
+                                <%= user.ho_ten.trim().charAt(0) %>
+                            </div>
+                            <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 border border-white dark:border-slate-800"></span>
+                        </div>
+                        <span class="hidden xl:inline-block text-xs font-bold text-slate-800 dark:text-slate-200 max-w-[85px] truncate"><%= user.ho_ten %></span>
+                        <a href="<%= dashHref %>" class="px-2.5 py-1 rounded-full bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white text-[11px] font-bold shadow-xs transition whitespace-nowrap"><%= dashText %></a>
+                    </div>
+
+                    <!-- Đăng xuất -->
+                    <a href="/dang-xuat" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800 transition" aria-label="Đăng xuất" title="Đăng xuất">
+                        <i class="fa-solid fa-right-from-bracket text-xs"></i>
+                    </a>
+                <% } else { %>
+                    <a href="/dang-nhap" class="inline-flex items-center gap-1.5 whitespace-nowrap text-xs sm:text-[13px] font-bold px-3.5 py-2 sm:px-4 sm:py-2.2 rounded-xl bg-gradient-to-r from-brand-600 via-blue-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white shadow-md shadow-brand-600/20 hover:shadow-lg hover:shadow-brand-600/30 border border-white/20 transition-all duration-200 hover:-translate-y-0.5">
+                        <i class="fa-solid fa-user-shield text-xs"></i>
+                        <span>Đăng nhập</span>
+                    </a>
+                <% } %>
+
+                <!-- Nút Hamburger Menu khi màn hình nhỏ (< 1024px) -->
+                <button type="button" id="mobileMenuBtn" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Mở menu" aria-expanded="false">
+                    <i class="fa-solid fa-bars text-base" id="mobileMenuIcon"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Menu Mobile / Tablet dạng Dropdown kéo xuống -->
+        <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 max-h-[calc(100vh-5rem)] overflow-y-auto">
+            <div class="w-full px-4 sm:px-6 py-4 space-y-1 text-sm font-medium text-slate-700 dark:text-slate-200">
+                <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-house w-5 text-brand-600"></i> Trang chủ</a>
+                <div class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Dịch vụ sửa chữa</div>
+                <a href="/uoc-tinh-chi-phi?device=iPhone" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-mobile-screen w-5 text-brand-600"></i> Sửa chữa Điện thoại</a>
+                <a href="/uoc-tinh-chi-phi?device=Laptop" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-laptop w-5 text-indigo-600"></i> Sửa chữa Laptop/PC</a>
+                <a href="/uoc-tinh-chi-phi?category=Thay+pin" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-battery-full w-5 text-emerald-600"></i> Thay pin lấy ngay</a>
+                <a href="/uoc-tinh-chi-phi?category=%C3%89p+k%C3%ADnh" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-clone w-5 text-cyan-600"></i> Ép kính &amp; Màn hình</a>
+                <a href="/uoc-tinh-chi-phi?category=V%E1%BB%87+sinh+m%C3%A1y" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-spray-can-sparkles w-5 text-amber-600"></i> Bảo dưỡng định kỳ</a>
+                <div class="border-t border-slate-100 dark:border-slate-800 my-2"></div>
+                <a href="/uoc-tinh-chi-phi" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-tags w-5 text-brand-600"></i> Bảng giá dịch vụ</a>
+                <a href="/#tra-cuu" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-shield-halved w-5 text-brand-600"></i> Tra cứu bảo hành</a>
+                <a href="/dat-lich" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-regular fa-calendar-check w-5 text-brand-600"></i> Đặt lịch hẹn <span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold">Nhanh</span></a>
+                <a href="#lien-he" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-location-dot w-5 text-brand-600"></i> Liên hệ</a>
+            </div>
+        </div>
+    </header>
+
+    <script>
+        function focusQuickSearch() {
+            const input = document.getElementById('maPhieuInput') || document.getElementById('ma_phieu_input') || document.querySelector('input[name="ma_phieu"]') || document.querySelector('input[type="text"]');
+            if (input && window.location.pathname === '/') {
+                input.focus();
+                input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+                window.location.href = '/#tra-cuu';
+            }
+        }
+
+        (function () {
+            // Phím tắt Ctrl+K để tra cứu nhanh
+            window.addEventListener('keydown', function (e) {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    focusQuickSearch();
+                }
+            });
+
+            // Menu mobile
+            const btn = document.getElementById('mobileMenuBtn');
+            const menu = document.getElementById('mobileMenu');
+            const icon = document.getElementById('mobileMenuIcon');
+            if (btn) btn.addEventListener('click', function () {
+                const open = menu.classList.toggle('hidden') === false;
+                btn.setAttribute('aria-expanded', open);
+                icon.className = open ? 'fa-solid fa-xmark text-base' : 'fa-solid fa-bars text-base';
+            });
+            // Chế độ Sáng / Tối (lưu vào localStorage)
+            document.querySelectorAll('.js-theme-toggle').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    const root = document.documentElement;
+                    root.classList.add('theme-anim');
+                    const dark = root.classList.toggle('dark');
+                    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+                    setTimeout(function () { root.classList.remove('theme-anim'); }, 400);
+                });
+            });
+        })();
+    </script>

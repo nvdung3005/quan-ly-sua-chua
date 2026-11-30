@@ -1,0 +1,12 @@
+<svg viewBox="0 0 200 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="140" rx="14" fill="#0F172A"/>
+  <circle cx="100" cy="70" r="50" fill="#38BDF8" fill-opacity="0.15"/>
+  <!-- Microscope -->
+  <path d="M 80 115 H 120 M 100 115 V 90" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 85 90 H 115" stroke="#38BDF8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M 100 90 L 130 50" stroke="#64748B" stroke-width="6" stroke-linecap="round"/>
+  <rect x="110" y="35" width="20" height="35" rx="4" transform="rotate(35 110 35)" fill="#38BDF8" stroke="#FFFFFF" stroke-width="2"/>
+  <!-- Target Sparkle -->
+  <circle cx="100" cy="85" r="5" fill="#F59E0B"/>
+  <circle cx="100" cy="85" r="10" stroke="#F59E0B" stroke-width="1.5" stroke-dasharray="2 2"/>
+</svg>

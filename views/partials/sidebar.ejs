@@ -1,0 +1,81 @@
+<!-- Sidebar dành cho nhân viên nội bộ -->
+<aside class="w-64 bg-slate-900 text-slate-300 flex-shrink-0 flex flex-col min-h-[calc(100vh-4rem)] border-r border-slate-800">
+    <div class="p-5 border-b border-slate-800">
+        <div class="flex items-center space-x-3">
+            <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center font-bold text-base shadow">
+                <%= user ? user.ho_ten.charAt(0) : 'U' %>
+            </div>
+            <div class="overflow-hidden">
+                <div class="font-bold text-sm text-white truncate"><%= user ? user.ho_ten : 'Nhân sự' %></div>
+                <div class="text-xs text-brand-400 font-medium">
+                    <% if (user && user.vai_tro === 'CHU_CUA_HANG') { %>Chủ Cửa Hàng<% } %>
+                    <% if (user && user.vai_tro === 'LE_TAN') { %>Lễ Tân Tiếp Nhận<% } %>
+                    <% if (user && user.vai_tro === 'KY_THUAT') { %>Kỹ Thuật Viên<% } %>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="flex-1 p-4 space-y-1.5 text-sm">
+        <% if (user && user.vai_tro === 'LE_TAN') { %>
+            <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Nghiệp vụ Quầy</div>
+            <a href="/le-tan/dashboard" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition <%= typeof activeTab !== 'undefined' && activeTab === 'dashboard' ? 'bg-brand-600 text-white' : '' %>">
+                <i class="fa-solid fa-table-columns w-5 text-center text-slate-400"></i>
+                <span>Bàn làm việc Lễ tân</span>
+            </a>
+            <a href="/le-tan/tao-phieu" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition <%= typeof activeTab !== 'undefined' && activeTab === 'tao-phieu' ? 'bg-brand-600 text-white' : '' %>">
+                <i class="fa-solid fa-plus-circle w-5 text-center text-emerald-400"></i>
+                <span>Tiếp nhận máy mới</span>
+            </a>
+        <% } %>
+
+        <% if (user && user.vai_tro === 'KY_THUAT') { %>
+            <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Nghiệp vụ Kỹ thuật</div>
+            <a href="/ky-thuat/dashboard" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition <%= typeof activeTab !== 'undefined' && activeTab === 'dashboard' ? 'bg-amber-600 text-white' : '' %>">
+                <i class="fa-solid fa-screwdriver-wrench w-5 text-center text-amber-400"></i>
+                <span>Bàn làm việc thợ (5 máy)</span>
+            </a>
+        <% } %>
+
+        <% if (user && user.vai_tro === 'CHU_CUA_HANG') { %>
+            <div class="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Quản trị Cửa hàng</div>
+            <a href="/chu-tiem/dashboard" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition <%= typeof activeTab !== 'undefined' && activeTab === 'dashboard' ? 'bg-purple-600 text-white' : '' %>">
+                <i class="fa-solid fa-chart-pie w-5 text-center text-purple-400"></i>
+                <span>Dashboard Tài chính</span>
+            </a>
+            <a href="/chu-tiem/kho" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition <%= typeof activeTab !== 'undefined' && activeTab === 'kho' ? 'bg-purple-600 text-white' : '' %>">
+                <i class="fa-solid fa-boxes-stacked w-5 text-center text-blue-400"></i>
+                <span>Kho Linh kiện & Serial</span>
+            </a>
+            <a href="/chu-tiem/nhan-su" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition <%= typeof activeTab !== 'undefined' && activeTab === 'nhan-su' ? 'bg-purple-600 text-white' : '' %>">
+                <i class="fa-solid fa-users-gear w-5 text-center text-emerald-400"></i>
+                <span>Nhân sự & Định mức ca</span>
+            </a>
+            <a href="/chu-tiem/bang-luong" class="flex items-center space-x-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition <%= typeof activeTab !== 'undefined' && activeTab === 'bang-luong' ? 'bg-purple-600 text-white' : '' %>">
+                <i class="fa-solid fa-money-check-dollar w-5 text-center text-amber-400"></i>
+                <span>Bảng lương & Hoa hồng</span>
+            </a>
+
+            <div class="pt-4 border-t border-slate-800 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">Xem phân hệ khác</div>
+            <a href="/le-tan/dashboard" class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs hover:bg-slate-800 transition">
+                <i class="fa-solid fa-desktop w-4 text-slate-500"></i>
+                <span>Màn hình Lễ tân</span>
+            </a>
+            <a href="/ky-thuat/dashboard" class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs hover:bg-slate-800 transition">
+                <i class="fa-solid fa-wrench w-4 text-slate-500"></i>
+                <span>Màn hình Kỹ thuật</span>
+            </a>
+        <% } %>
+
+        <div class="pt-6 border-t border-slate-800">
+            <a href="/" target="_blank" class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs text-slate-400 hover:bg-slate-800 hover:text-white transition">
+                <i class="fa-solid fa-arrow-up-right-from-square w-4"></i>
+                <span>Xem Trang chủ Khách</span>
+            </a>
+            <a href="/dang-xuat" class="flex items-center space-x-3 px-3 py-2 rounded-xl text-xs text-rose-400 hover:bg-slate-800 hover:text-rose-300 transition mt-1">
+                <i class="fa-solid fa-right-from-bracket w-4"></i>
+                <span>Đăng xuất tài khoản</span>
+            </a>
+        </div>
+    </nav>
+</aside>

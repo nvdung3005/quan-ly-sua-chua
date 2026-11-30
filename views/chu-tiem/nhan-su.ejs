@@ -1,0 +1,312 @@
+<%- include('../partials/header') %>
+
+<div class="flex-1 flex flex-col md:flex-row min-h-screen">
+    <%- include('../partials/sidebar', { activeTab: 'nhan-su' }) %>
+
+    <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
+        <!-- Tiêu đề & Nút Thao tác -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 mb-6 gap-4">
+            <div>
+                <h1 class="text-2xl font-black text-slate-800 tracking-tight">Quản Lý Nhân Sự & Cấu Hình Định Mức</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Quản lý tài khoản Lễ tân, Kỹ thuật viên, thiết lập ca trực và định mức tối đa 5 máy</p>
+            </div>
+            <button type="button" onclick="openCreateUserModal()"
+                class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-md shadow-purple-600/20 transition flex items-center space-x-2">
+                <i class="fa-solid fa-user-plus text-xs"></i>
+                <span>Thêm Tài Khoản Nhân Viên</span>
+            </button>
+        </div>
+
+        <%- include('../partials/alert') %>
+
+        <!-- CẤU HÌNH VẬN HÀNH HỆ THỐNG (ĐỊNH MỨC CA & GIỚI HẠN MÁY) -->
+        <div class="bg-white rounded-3xl p-6 border border-slate-100 shadow-sm mb-8">
+            <h3 class="font-extrabold text-slate-800 text-sm uppercase tracking-wider mb-4 flex items-center space-x-2">
+                <i class="fa-solid fa-sliders text-purple-600"></i>
+                <span>Cấu Hình Vận Hành & Chia Ca Trực</span>
+            </h3>
+
+            <form action="/chu-tiem/cau-hinh" method="POST" class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <div class="p-4 rounded-2xl bg-purple-50/50 border border-purple-100">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Số máy tối đa mỗi thợ được giữ:</label>
+                    <div class="flex items-center space-x-2">
+                        <input type="number" name="so_may_toi_da_moi_tho" value="<%= config.so_may_toi_da_moi_tho %>" min="1" max="15" required
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-black text-purple-700 text-center bg-white">
+                        <span class="text-xs text-slate-500 whitespace-nowrap">máy / thợ</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 mt-1.5 block">Mặc định 5 máy. Khi đủ máy thợ sẽ bị khóa không thể gán thêm</span>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-blue-50/50 border border-blue-100">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Số thợ trực ca đặt lịch hẹn lấy ngay:</label>
+                    <div class="flex items-center space-x-2">
+                        <input type="number" name="so_tho_truc_lich_hen" value="<%= config.so_tho_truc_lich_hen %>" min="1" max="10" required
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-black text-brand-700 text-center bg-white">
+                        <span class="text-xs text-slate-500 whitespace-nowrap">suất / ca 1h</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 mt-1.5 block">Số suất đặt tối đa mỗi khung giờ 1 tiếng. Khi đủ suất sẽ tự động khóa ca kín lịch</span>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-amber-50/50 border border-amber-100">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Phí kiểm tra thu nếu khách từ chối sửa:</label>
+                    <div class="flex items-center space-x-2">
+                        <input type="number" name="phi_kiem_tra_tu_choi" value="<%= config.phi_kiem_tra_tu_choi %>" min="0" step="10000" required
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-black text-amber-700 text-center bg-white">
+                        <span class="text-xs text-slate-500 whitespace-nowrap">VNĐ</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 mt-1.5 block">Phí công đo đạc chẩn đoán thu khi khách không đồng ý báo giá</span>
+                </div>
+
+                <div class="sm:col-span-3 flex justify-end">
+                    <button type="submit" class="px-6 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-xl transition shadow-sm">
+                        Lưu Cấu Hình Vận Hành
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- DANH SÁCH TÀI KHOẢN NHÂN SỰ -->
+        <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">Danh Sách Tài Khoản Nhân Viên (<%= users.length %>)</h3>
+                <span class="text-xs text-slate-400">Thiết lập lương cơ bản và tỷ lệ hoa hồng từng vị trí</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-50 uppercase text-[11px] text-slate-500 font-bold border-b border-slate-100">
+                        <tr>
+                            <th class="py-3.5 px-4">Tài Khoản & Tên</th>
+                            <th class="py-3.5 px-4">Số Điện Thoại</th>
+                            <th class="py-3.5 px-4">Vai Trò</th>
+                            <th class="py-3.5 px-4 text-right">Lương Cơ Bản</th>
+                            <th class="py-3.5 px-4 text-center">Hoa Hồng / Thưởng Đơn</th>
+                            <th class="py-3.5 px-4 text-center">Trạng Thái</th>
+                            <th class="py-3.5 px-4 text-right">Thao Tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-slate-700">
+                        <% users.forEach(u => { %>
+                            <tr class="hover:bg-slate-50/80 transition">
+                                <td class="py-3.5 px-4">
+                                    <div class="font-bold text-slate-900"><%= u.ho_ten %></div>
+                                    <span class="font-mono text-[11px] text-slate-400"><%= u.ten_dang_nhap %></span>
+                                </td>
+
+                                <td class="py-3.5 px-4 font-mono text-slate-600">
+                                    <%= u.so_dien_thoai %>
+                                </td>
+
+                                <td class="py-3.5 px-4">
+                                    <% if (u.vai_tro === 'CHU_CUA_HANG') { %>
+                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700">Chủ Cửa Hàng</span>
+                                    <% } else if (u.vai_tro === 'LE_TAN') { %>
+                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Lễ Tân Quầy</span>
+                                    <% } else if (u.vai_tro === 'KY_THUAT') { %>
+                                        <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">Kỹ Thuật Viên</span>
+                                    <% } %>
+                                </td>
+
+                                <td class="py-3.5 px-4 text-right font-bold text-slate-800">
+                                    <%= Number(u.luong_co_ban).toLocaleString('vi-VN') %>đ
+                                </td>
+
+                                <td class="py-3.5 px-4 text-center">
+                                    <% if (u.vai_tro === 'KY_THUAT') { %>
+                                        <span class="font-bold text-brand-600"><%= u.phan_tram_hoa_hong %>% tiền công</span>
+                                    <% } else if (u.vai_tro === 'LE_TAN') { %>
+                                        <span class="font-bold text-emerald-600">+<%= Number(u.thuong_moi_don).toLocaleString('vi-VN') %>đ / đơn</span>
+                                    <% } else { %>
+                                        <span class="text-slate-400">-</span>
+                                    <% } %>
+                                </td>
+
+                                <td class="py-3.5 px-4 text-center">
+                                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold
+                                        <%= u.trang_thai === 'HOAT_DONG' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' %>">
+                                        <%= u.trang_thai === 'HOAT_DONG' ? 'Hoạt động' : 'Tạm khóa' %>
+                                    </span>
+                                </td>
+
+                                <td class="py-3.5 px-4 text-right space-x-1">
+                                    <button type="button" onclick="openEditUserModal(<%= JSON.stringify(u).replace(/"/g, '&quot;') %>)"
+                                        class="p-1.5 rounded-lg border text-slate-500 hover:text-purple-600 hover:border-purple-300">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+                                    <form action="/chu-tiem/nhan-su/<%= u.id %>/toggle" method="POST" class="inline">
+                                        <button type="submit" title="<%= u.trang_thai === 'HOAT_DONG' ? 'Khóa tài khoản' : 'Kích hoạt lại' %>"
+                                            class="p-1.5 rounded-lg border text-slate-500 hover:text-rose-600 hover:border-rose-300">
+                                            <i class="fa-solid <%= u.trang_thai === 'HOAT_DONG' ? 'fa-lock' : 'fa-lock-open' %>"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        <% }) %>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Modal Thêm Tài Khoản Nhân Viên -->
+<div id="createUserModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <h3 class="font-bold text-slate-800 text-sm">Thêm Tài Khoản Nhân Viên Mới</h3>
+            <button onclick="closeCreateUserModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <form action="/chu-tiem/nhan-su" method="POST" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Tên đăng nhập <span class="text-rose-500">*</span></label>
+                    <input type="text" name="ten_dang_nhap" required placeholder="VD: letan5"
+                        class="w-full px-3 py-2 border rounded-xl text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu ban đầu <span class="text-rose-500">*</span></label>
+                    <input type="password" name="mat_khau" required placeholder="••••••••"
+                        class="w-full px-3 py-2 border rounded-xl text-xs">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Họ và tên <span class="text-rose-500">*</span></label>
+                    <input type="text" name="ho_ten" required placeholder="Nguyễn Văn A"
+                        class="w-full px-3 py-2 border rounded-xl text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Số điện thoại <span class="text-rose-500">*</span></label>
+                    <input type="tel" name="so_dien_thoai" required placeholder="0901234567"
+                        class="w-full px-3 py-2 border rounded-xl text-xs">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Vai trò nhân sự <span class="text-rose-500">*</span></label>
+                <select name="vai_tro" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+                    <option value="LE_TAN">Lễ Tân Quầy Tiếp Nhận</option>
+                    <option value="KY_THUAT">Kỹ Thuật Viên Sửa Chữa</option>
+                    <option value="CHU_CUA_HANG">Chủ Cửa Hàng (Quản Lý)</option>
+                </select>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lương Cơ Bản</label>
+                    <input type="number" name="luong_co_ban" value="7000000" min="0" step="500000"
+                        class="w-full px-2 py-1.5 border rounded-xl text-xs">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-brand-600 mb-1">% Hoa Hồng KT</label>
+                    <input type="number" name="phan_tram_hoa_hong" value="20" min="0" max="100" step="1"
+                        class="w-full px-2 py-1.5 border rounded-xl text-xs">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-emerald-600 mb-1">Thưởng Đơn Lễ Tân</label>
+                    <input type="number" name="thuong_moi_don" value="15000" min="0" step="5000"
+                        class="w-full px-2 py-1.5 border rounded-xl text-xs">
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
+                <button type="button" onclick="closeCreateUserModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">Hủy</button>
+                <button type="submit" class="px-6 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-bold shadow-sm">
+                    Tạo Tài Khoản
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Sửa Tài Khoản Nhân Viên -->
+<div id="editUserModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <h3 class="font-bold text-slate-800 text-sm" id="editModalTitle">Chỉnh Sửa Nhân Viên</h3>
+            <button onclick="closeEditUserModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <form id="editUserForm" method="POST" action="" class="space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Họ và tên <span class="text-rose-500">*</span></label>
+                    <input type="text" name="ho_ten" id="eu_ho_ten" required class="w-full px-3 py-2 border rounded-xl text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Số điện thoại <span class="text-rose-500">*</span></label>
+                    <input type="tel" name="so_dien_thoai" id="eu_sdt" required class="w-full px-3 py-2 border rounded-xl text-xs">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Vai trò</label>
+                    <select name="vai_tro" id="eu_vai_tro" required class="w-full px-3 py-2 border rounded-xl text-xs bg-white">
+                        <option value="LE_TAN">Lễ Tân Quầy Tiếp Nhận</option>
+                        <option value="KY_THUAT">Kỹ Thuật Viên Sửa Chữa</option>
+                        <option value="CHU_CUA_HANG">Chủ Cửa Hàng (Quản Lý)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu mới (bỏ trống nếu không đổi)</label>
+                    <input type="password" name="mat_khau" placeholder="Bỏ trống nếu giữ nguyên" class="w-full px-3 py-2 border rounded-xl text-xs">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lương Cơ Bản</label>
+                    <input type="number" name="luong_co_ban" id="eu_luong" min="0" step="500000" class="w-full px-2 py-1.5 border rounded-xl text-xs">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-brand-600 mb-1">% Hoa Hồng KT</label>
+                    <input type="number" name="phan_tram_hoa_hong" id="eu_hh" min="0" max="100" class="w-full px-2 py-1.5 border rounded-xl text-xs">
+                </div>
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-emerald-600 mb-1">Thưởng Đơn Lễ Tân</label>
+                    <input type="number" name="thuong_moi_don" id="eu_thuong" min="0" step="5000" class="w-full px-2 py-1.5 border rounded-xl text-xs">
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
+                <button type="button" onclick="closeEditUserModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">Hủy</button>
+                <button type="submit" class="px-6 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-bold shadow-sm">
+                    Lưu Thay Đổi
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openCreateUserModal() {
+        document.getElementById('createUserModal').classList.remove('hidden');
+    }
+    function closeCreateUserModal() {
+        document.getElementById('createUserModal').classList.add('hidden');
+    }
+
+    function openEditUserModal(u) {
+        document.getElementById('editModalTitle').innerText = 'Chỉnh sửa: ' + u.ho_ten;
+        document.getElementById('editUserForm').action = `/chu-tiem/nhan-su/${u.id}`;
+        document.getElementById('eu_ho_ten').value = u.ho_ten;
+        document.getElementById('eu_sdt').value = u.so_dien_thoai;
+        document.getElementById('eu_vai_tro').value = u.vai_tro;
+        document.getElementById('eu_luong').value = u.luong_co_ban;
+        document.getElementById('eu_hh').value = u.phan_tram_hoa_hong;
+        document.getElementById('eu_thuong').value = u.thuong_moi_don;
+        document.getElementById('editUserModal').classList.remove('hidden');
+    }
+    function closeEditUserModal() {
+        document.getElementById('editUserModal').classList.add('hidden');
+    }
+</script>
+
+<%- include('../partials/footer') %>

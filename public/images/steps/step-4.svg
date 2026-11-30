@@ -1,0 +1,11 @@
+<svg viewBox="0 0 200 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="200" height="140" rx="14" fill="#042F2E"/>
+  <circle cx="100" cy="70" r="45" fill="#14B8A6" fill-opacity="0.15"/>
+  <!-- Crossed Tools: Screwdriver & Wrench -->
+  <g stroke="#2DD4BF" stroke-width="5" stroke-linecap="round">
+    <line x1="60" y1="40" x2="140" y2="100"/>
+    <line x1="140" y1="40" x2="60" y2="100"/>
+  </g>
+  <circle cx="100" cy="70" r="16" fill="#0F766E" stroke="#5EEAD4" stroke-width="2"/>
+  <circle cx="100" cy="70" r="6" fill="#F0FDFA"/>
+</svg>

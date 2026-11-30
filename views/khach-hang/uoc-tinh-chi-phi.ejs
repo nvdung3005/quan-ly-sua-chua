@@ -1,0 +1,126 @@
+<%- include('../partials/header') %>
+
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex-1">
+    <div class="mb-8 text-center max-w-2xl mx-auto">
+        <span class="text-xs font-bold uppercase tracking-widest text-brand-600">Bảng Giá Công Khai</span>
+        <h1 class="text-3xl font-black text-slate-800 tracking-tight mt-1">Ước Tính Chi Phí Sửa Chữa</h1>
+        <p class="text-xs sm:text-sm text-slate-500 mt-2">
+            Giá hiển thị dưới đây là đơn giá trọn gói đã gộp chi phí linh kiện chính hãng và tiền công kỹ thuật bóc tách, ép chân không. Không phát sinh phụ phí!
+        </p>
+    </div>
+
+    <!-- Bộ lọc theo dòng máy và nhóm dịch vụ -->
+    <div class="bg-white p-4 sm:p-6 rounded-3xl shadow-sm border border-slate-100 mb-8">
+        <form method="GET" action="/uoc-tinh-chi-phi" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+                <label for="device" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Dòng thiết bị / Dòng máy</label>
+                <input type="text" id="device" name="device" value="<%= device %>"
+                    placeholder="VD: iPhone 13, Samsung S23, MacBook..."
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+            </div>
+
+            <div>
+                <label for="category" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Loại dịch vụ</label>
+                <select id="category" name="category"
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm bg-white">
+                    <option value="">-- Tất cả nhóm dịch vụ --</option>
+                    <option value="Thay màn hình" <%= category === 'Thay màn hình' ? 'selected' : '' %>>Thay màn hình</option>
+                    <option value="Thay pin" <%= category === 'Thay pin' ? 'selected' : '' %>>Thay pin lấy ngay</option>
+                    <option value="Ép kính" <%= category === 'Ép kính' ? 'selected' : '' %>>Ép kính / Cảm ứng</option>
+                    <option value="Sửa Mainboard" <%= category === 'Sửa Mainboard' ? 'selected' : '' %>>Sửa Mainboard / IC nguồn</option>
+                    <option value="Vệ sinh máy" <%= category === 'Vệ sinh máy' ? 'selected' : '' %>>Vệ sinh máy & Tra keo</option>
+                    <option value="Cứu dữ liệu" <%= category === 'Cứu dữ liệu' ? 'selected' : '' %>>Cứu dữ liệu & Phần mềm</option>
+                </select>
+            </div>
+
+            <div class="flex items-end space-x-2">
+                <button type="submit"
+                    class="flex-1 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-filter text-xs"></i>
+                    <span>Lọc dịch vụ</span>
+                </button>
+                <a href="/uoc-tinh-chi-phi" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 text-sm font-medium hover:bg-slate-50 transition">
+                    Xóa lọc
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Bảng danh sách linh kiện & dịch vụ -->
+    <div class="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <div class="font-bold text-slate-800 text-sm">
+                Tìm thấy <span class="text-brand-600"><%= items.length %></span> hạng mục niêm yết
+            </div>
+            <a href="/dat-lich" class="text-xs font-bold text-brand-600 hover:underline">
+                Đặt lịch hẹn ngay &rarr;
+            </a>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 font-bold border-b border-slate-100">
+                    <tr>
+                        <th class="py-3.5 px-6">Tên Hạng Mục / Linh Kiện</th>
+                        <th class="py-3.5 px-6">Phân Loại</th>
+                        <th class="py-3.5 px-6">Dòng Máy Tương Thích</th>
+                        <th class="py-3.5 px-6 text-center">Bảo Hành</th>
+                        <th class="py-3.5 px-6 text-right">Giá Trọn Gói</th>
+                        <th class="py-3.5 px-6 text-center">Thao Tác</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 text-slate-700">
+                    <% if (items.length === 0) { %>
+                        <tr>
+                            <td colspan="6" class="py-12 text-center text-slate-400">
+                                <i class="fa-solid fa-inbox text-3xl mb-2 block"></i>
+                                Không tìm thấy linh kiện hoặc dịch vụ phù hợp với từ khóa lọc
+                            </td>
+                        </tr>
+                    <% } %>
+                    <% items.forEach(item => { %>
+                        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition">
+                            <td class="py-4 px-6 font-semibold text-slate-900">
+                                <div class="flex items-center gap-3">
+                                    <img src="<%= item.image %>" alt="<%= item.ten_linh_kien %>" class="w-12 h-12 rounded-xl object-cover border border-slate-100 dark:border-slate-800 shadow-xs flex-shrink-0" loading="lazy" onerror="this.onerror=null; this.src='/images/services/sua-mainboard.svg';">
+                                    <div>
+                                        <div class="text-slate-900 dark:text-slate-100 font-bold"><%= item.ten_linh_kien %></div>
+                                        <span class="text-[11px] font-mono text-slate-400"><%= item.ma_linh_kien %></span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="py-4 px-6">
+                                <span class="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700">
+                                    <%= item.nhom_dich_vu %>
+                                </span>
+                            </td>
+                            <td class="py-4 px-6 text-xs text-slate-600">
+                                <%= item.dong_may_tuong_thich || 'Đa dòng máy' %>
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                <% if (item.thoi_han_bao_hanh_thang > 0) { %>
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-50 text-brand-700 border border-blue-200">
+                                        <%= item.thoi_han_bao_hanh_thang %> Tháng
+                                    </span>
+                                <% } else { %>
+                                    <span class="text-xs text-slate-400">Không BH</span>
+                                <% } %>
+                            </td>
+                            <td class="py-4 px-6 text-right font-black text-brand-600 text-base">
+                                <%= Number(item.gia_tron_goi).toLocaleString('vi-VN') %>đ
+                            </td>
+                            <td class="py-4 px-6 text-center">
+                                <a href="/dat-lich?device=<%= encodeURIComponent(item.dong_may_tuong_thich || item.ten_linh_kien) %>"
+                                    class="px-3.5 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs transition shadow-sm inline-block">
+                                    Đặt lịch
+                                </a>
+                            </td>
+                        </tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,23 @@
+<%- include('./header') %>
+
+<div class="flex-1 flex items-center justify-center p-6">
+    <div class="max-w-md w-full bg-white rounded-3xl shadow-xl border border-slate-100 p-8 text-center">
+        <div class="w-16 h-16 rounded-2xl bg-rose-50 text-rose-500 mx-auto flex items-center justify-center text-2xl mb-4 shadow-sm">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+        <h2 class="text-xl font-extrabold text-slate-800 mb-2"><%= typeof title !== 'undefined' ? title : 'Đã có lỗi xảy ra' %></h2>
+        <p class="text-sm text-slate-600 mb-6 leading-relaxed"><%= typeof message !== 'undefined' ? message : 'Yêu cầu của bạn không thể thực hiện được vào lúc này.' %></p>
+        <div class="flex items-center justify-center space-x-3">
+            <a href="/" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold transition">
+                Về Trang chủ
+            </a>
+            <% if (typeof user !== 'undefined' && user) { %>
+                <a href="/dang-nhap" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold transition">
+                    Vào Bàn làm việc
+                </a>
+            <% } %>
+        </div>
+    </div>
+</div>
+
+<%- include('./footer') %>

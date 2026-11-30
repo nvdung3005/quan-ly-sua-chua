@@ -1,0 +1,509 @@
+<%- include('../partials/header') %>
+
+<div class="flex-1 flex flex-col md:flex-row min-h-screen">
+    <!-- Sidebar nhân viên -->
+    <%- include('../partials/sidebar', { activeTab: 'dashboard' }) %>
+
+    <!-- Bàn làm việc Kỹ thuật viên -->
+    <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
+        <!-- Tiêu đề & Chỉ số tải máy -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 mb-6 gap-4">
+            <div>
+                <h1 class="text-2xl font-black text-slate-800 tracking-tight">Bàn Làm Việc Kỹ Thuật Viên</h1>
+                <p class="text-xs text-slate-500 mt-0.5">Tiếp nhận máy được giao, chẩn đoán báo giá, lắp ráp linh kiện có mã Serial và xử lý RMA</p>
+            </div>
+
+            <!-- Thanh chỉ số Đang phụ trách: X / 5 máy -->
+            <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center space-x-4">
+                <div>
+                    <div class="text-[10px] uppercase font-bold text-slate-400">Đang giữ máy vật lý</div>
+                    <div class="text-lg font-black text-slate-800">
+                        <span class="<%= loadInfo.count >= loadInfo.max ? 'text-rose-600' : 'text-brand-600' %>"><%= loadInfo.count %></span>
+                        <span class="text-slate-400 text-sm font-normal"> / <%= loadInfo.max %> máy</span>
+                    </div>
+                </div>
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg
+                    <%= loadInfo.count >= loadInfo.max ? 'bg-rose-50 text-rose-600 ring-2 ring-rose-400' : 'bg-brand-50 text-brand-600' %>">
+                    <i class="fa-solid fa-mobile-screen"></i>
+                </div>
+            </div>
+        </div>
+
+        <%- include('../partials/alert') %>
+
+        <!-- Danh sách máy đang phụ trách -->
+        <div class="space-y-4">
+            <% if (tickets.length === 0) { %>
+                <div class="bg-white rounded-3xl p-12 text-center border border-slate-100 shadow-sm text-slate-400">
+                    <i class="fa-solid fa-circle-check text-4xl mb-3 text-emerald-400 block"></i>
+                    <h3 class="text-base font-bold text-slate-700">Hiện tại bàn làm việc đang trống máy!</h3>
+                    <p class="text-xs text-slate-500 mt-1">Khi quầy Lễ tân tiếp nhận thiết bị mới hoặc khách duyệt báo giá sẽ tự động điều phối cho bạn.</p>
+                </div>
+            <% } %>
+
+            <% tickets.forEach(ticket => { 
+                const isOverdueOrNear = ticket.sap_tre_sla;
+            %>
+                <div class="bg-white rounded-3xl p-6 border transition shadow-sm
+                    <%= isOverdueOrNear ? 'border-rose-400 ring-1 ring-rose-300' : 'border-slate-100 hover:border-slate-300' %>">
+                    
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
+                        <div class="flex items-center space-x-3">
+                            <span class="font-mono text-lg font-black text-brand-600"><%= ticket.ma_phieu %></span>
+                            <% if (ticket.loai_phieu === 'BAO_HANH_RMA') { %>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-700">Phiếu Bảo Hành RMA</span>
+                            <% } else { %>
+                                <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">Sửa Chữa</span>
+                            <% } %>
+                            
+                            <!-- Nhãn trạng thái -->
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold
+                                <%= ticket.trang_thai === 'CHO_THO_NHAN' ? 'bg-amber-100 text-amber-800' : '' %>
+                                <%= ticket.trang_thai === 'DANG_KIEM_TRA' ? 'bg-blue-100 text-blue-800' : '' %>
+                                <%= ticket.trang_thai === 'DANG_SUA_CHUA' ? 'bg-indigo-100 text-indigo-800' : '' %>
+                                <%= ticket.trang_thai === 'KHACH_TU_CHOI_CHO_DONG_GOI' ? 'bg-slate-200 text-slate-800' : '' %>">
+                                <% if (ticket.trang_thai === 'CHO_THO_NHAN') { %>Chờ chấp nhận việc<% } %>
+                                <% if (ticket.trang_thai === 'DANG_KIEM_TRA') { %>Đang kiểm tra lỗi<% } %>
+                                <% if (ticket.trang_thai === 'DANG_SUA_CHUA') { %>Đang thực hiện sửa chữa<% } %>
+                                <% if (ticket.trang_thai === 'KHACH_TU_CHOI_CHO_DONG_GOI') { %>Khách từ chối - Chờ đóng gói lại<% } %>
+                            </span>
+                        </div>
+
+                        <!-- Cảnh báo trễ hẹn SLA -->
+                        <div class="flex items-center space-x-2 text-xs">
+                            <span class="text-slate-500">Hẹn trả khách: <strong class="text-slate-800"><%= new Date(ticket.hen_tra_du_kien).toLocaleString('vi-VN') %></strong></span>
+                            <% if (isOverdueOrNear) { %>
+                                <span class="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full font-bold bg-rose-600 text-white pulse-fast text-[11px]">
+                                    <i class="fa-solid fa-clock"></i>
+                                    <span>Sắp trễ SLA (<%= ticket.phut_con_lai_sla <= 0 ? 'Đã quá hạn' : `còn ${ticket.phut_con_lai_sla}p` %>)</span>
+                                </span>
+                            <% } %>
+                        </div>
+                    </div>
+
+                    <!-- Thông tin máy & mô tả lỗi ban đầu -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 py-4 text-xs">
+                        <div>
+                            <span class="text-slate-400 block text-[10px] uppercase font-bold">Khách hàng & Thiết bị:</span>
+                            <div class="font-bold text-slate-800"><%= ticket.ten_thiet_bi %></div>
+                            <div class="text-slate-500"><%= ticket.ten_khach %> (SĐT: <%= ticket.so_dien_thoai %>)</div>
+                            <div class="font-mono text-slate-400 text-[11px] mt-0.5">IMEI: <%= ticket.imei_thiet_bi || 'N/A' %></div>
+                        </div>
+
+                        <div>
+                            <span class="text-slate-400 block text-[10px] uppercase font-bold">Mật khẩu PIN & Phụ kiện:</span>
+                            <div class="font-mono font-bold text-slate-800">PIN: <%= ticket.mat_khau_man_hinh || 'Không có' %></div>
+                            <div class="text-slate-500">Phụ kiện: <%= ticket.phu_kien_kem_theo || 'Không có' %></div>
+                        </div>
+
+                        <div>
+                            <span class="text-slate-400 block text-[10px] uppercase font-bold">Lỗi ban đầu quầy ghi nhận:</span>
+                            <p class="text-slate-700 font-medium leading-relaxed"><%= ticket.mo_ta_loi_ban_dau %></p>
+                        </div>
+                    </div>
+
+                    <!-- KHU VỰC THAO TÁC CỦA THỢ THEO TỪNG GIAI ĐOẠN -->
+                    <div class="pt-4 border-t border-slate-100">
+                        <% if (ticket.trang_thai === 'CHO_THO_NHAN') { %>
+                            <!-- GIAI ĐOẠN 1: XÁC NHẬN NHẬN VIỆC HOẶC TỪ CHỐI -->
+                            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-amber-50/50 p-4 rounded-2xl border border-amber-200">
+                                <div class="text-xs text-amber-900">
+                                    <strong>Phiếu mới được Lễ tân phân công:</strong> Bạn có muốn nhận thiết bị này để tiến hành tháo lắp và đo đạc không?
+                                </div>
+                                <div class="flex items-center space-x-2 w-full sm:w-auto">
+                                    <button type="button" onclick="openRejectModal(<%= ticket.id %>)"
+                                        class="px-4 py-2 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-bold transition">
+                                        Từ chối nhận
+                                    </button>
+                                    <form action="/ky-thuat/phieu/<%= ticket.id %>/phan-hoi-nhan" method="POST">
+                                        <input type="hidden" name="action" value="CHAP_NHAN">
+                                        <button type="submit"
+                                            class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition">
+                                            Chấp nhận nhận máy
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+
+                        <% } else if (ticket.trang_thai === 'DANG_KIEM_TRA') { %>
+                            <% if (ticket.loai_phieu === 'BAO_HANH_RMA') { %>
+                                <!-- GIAI ĐOẠN 4: XỬ LÝ PHIẾU BẢO HÀNH RMA -->
+                                <div class="bg-purple-50/50 p-5 rounded-2xl border border-purple-200">
+                                    <div class="flex items-center justify-between mb-3">
+                                        <h4 class="text-xs font-bold text-purple-900 uppercase tracking-wider flex items-center space-x-1.5">
+                                            <i class="fa-solid fa-microscope"></i>
+                                            <span>Chẩn Đoán & Kết Luận Bảo Hành RMA</span>
+                                        </h4>
+                                    </div>
+                                    <button type="button" onclick="openRmaConclusionModal(<%= ticket.id %>)"
+                                        class="px-5 py-2.5 rounded-xl bg-purple-700 hover:bg-purple-800 text-white font-bold text-xs shadow-sm transition flex items-center space-x-2">
+                                        <i class="fa-solid fa-gavel"></i>
+                                        <span>Đưa ra Kết luận RMA (0đ Nhà SX vs Báo giá tính phí)</span>
+                                    </button>
+                                </div>
+                            <% } else { %>
+                                <!-- GIAI ĐOẠN 2: KIỂM TRA LỖI & LẬP BÁO GIÁ LINH KIỆN TRẢ VỀ LỄ TÂN -->
+                                <div class="bg-blue-50/50 p-5 rounded-2xl border border-blue-200">
+                                    <div class="flex items-center justify-between mb-3">
+                                        <h4 class="text-xs font-bold text-blue-900 uppercase tracking-wider flex items-center space-x-1.5">
+                                            <i class="fa-solid fa-list-check"></i>
+                                            <span>Lập Báo Giá Linh Kiện / Dịch Vụ Cần Thay Thế</span>
+                                        </h4>
+                                        <span class="text-[11px] text-blue-700">Sau khi gửi báo giá, phiếu sẽ trả về Lễ tân (giải phóng 1 máy giữ của bạn)</span>
+                                    </div>
+                                    <button type="button" onclick="openQuoteModal(<%= ticket.id %>)"
+                                        class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition flex items-center space-x-2">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                        <span>Nhập Kết quả Chẩn đoán & Chọn Linh kiện Báo giá</span>
+                                    </button>
+                                </div>
+                            <% } %>
+
+                        <% } else if (ticket.trang_thai === 'DANG_SUA_CHUA') { %>
+                            <!-- GIAI ĐOẠN 3: THỰC HIỆN SỬA CHỮA, GẮN SERIAL & HOÀN TẤT -->
+                            <div class="bg-indigo-50/50 p-5 rounded-2xl border border-indigo-200">
+                                <div class="flex items-center justify-between mb-3">
+                                    <div>
+                                        <h4 class="text-xs font-bold text-indigo-900 uppercase tracking-wider">Khách đã đồng ý báo giá - Tiến hành sửa chữa</h4>
+                                        <p class="text-[11px] text-slate-500 mt-0.5">Linh kiện đã được hệ thống giữ chỗ. Hãy gắn mã Serial và hoàn tất để trừ tồn kho thực tế.</p>
+                                    </div>
+                                </div>
+
+                                <!-- Bảng các linh kiện khách duyệt -->
+                                <div class="space-y-2 mb-4">
+                                    <% if (ticket.items) { %>
+                                        <% ticket.items.filter(it => it.khach_dong_y).forEach(it => { %>
+                                            <div class="flex items-center justify-between p-3 rounded-xl bg-white border border-indigo-100 text-xs">
+                                                <div>
+                                                    <span class="font-bold text-slate-800"><%= it.ten_linh_kien %></span>
+                                                    <span class="text-slate-400 text-[11px] ml-2">(SL: <%= it.so_luong %>)</span>
+                                                </div>
+                                                <div class="flex items-center space-x-2">
+                                                    <% if (it.la_dich_vu_khong_vat_tu) { %>
+                                                        <span class="text-slate-400 italic">Dịch vụ phần mềm (không có Serial)</span>
+                                                    <% } else { %>
+                                                        <button type="button" onclick="openSerialBindingModal(<%= ticket.id %>, <%= it.id %>, <%= it.linh_kien_id %>, '<%= it.ten_linh_kien %>')"
+                                                            class="px-3 py-1 rounded-lg border border-indigo-300 text-indigo-700 hover:bg-indigo-50 text-[11px] font-bold">
+                                                            <i class="fa-solid fa-barcode mr-1"></i>
+                                                            <span id="serial-label-<%= it.id %>">Gắn mã Serial kho</span>
+                                                        </button>
+                                                    <% } %>
+                                                </div>
+                                            </div>
+                                        <% }) %>
+                                    <% } %>
+                                </div>
+
+                                <form action="/ky-thuat/phieu/<%= ticket.id %>/hoan-tat" method="POST" class="inline">
+                                    <input type="hidden" name="action" value="SUA_XONG">
+                                    <button type="submit" onclick="return confirm('Xác nhận đã sửa chữa xong, test máy ổn định và trừ kho thật?');"
+                                        class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition flex items-center space-x-2">
+                                        <i class="fa-solid fa-circle-check"></i>
+                                        <span>Hoàn Tất Sửa Chữa (Chuyển trả máy & Giải phóng suất giữ)</span>
+                                    </button>
+                                </form>
+                            </div>
+
+                        <% } else if (ticket.trang_thai === 'KHACH_TU_CHOI_CHO_DONG_GOI') { %>
+                            <!-- GIAI ĐOẠN 3.B: KHÁCH TỪ CHỐI SỬA - THỢ LẮP LẠI MÁY NGUYÊN TRẠNG -->
+                            <div class="bg-slate-100 p-5 rounded-2xl border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                <div class="text-xs text-slate-700">
+                                    <strong>Khách hàng từ chối sửa:</strong> Vui lòng vặn ốc, lắp lại máy nguyên trạng lúc tiếp nhận và bàn giao về quầy lễ tân.
+                                </div>
+                                <form action="/ky-thuat/phieu/<%= ticket.id %>/hoan-tat" method="POST">
+                                    <input type="hidden" name="action" value="DONG_GOI_XONG">
+                                    <button type="submit"
+                                        class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-sm transition">
+                                        Hoàn tất đóng gói trả máy
+                                    </button>
+                                </form>
+                            </div>
+                        <% } %>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+    </main>
+</div>
+
+<!-- Modal Từ chối nhận việc -->
+<div id="rejectModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+        <h3 class="font-bold text-slate-800 text-sm mb-2">Lý do từ chối nhận việc</h3>
+        <form id="rejectForm" method="POST" action="">
+            <input type="hidden" name="action" value="TU_CHOI">
+            <div class="mb-4">
+                <textarea name="ly_do_tu_choi" required rows="3" placeholder="VD: Đang xử lý ca gấp khác; chưa chuyên sâu dòng máy này..."
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-1 focus:ring-rose-500"></textarea>
+            </div>
+            <div class="flex justify-end space-x-2">
+                <button type="button" onclick="closeRejectModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">Hủy</button>
+                <button type="submit" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold">Xác nhận từ chối</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Lập Báo Giá Kiểm Tra -->
+<div id="quoteModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <h3 class="font-bold text-slate-800 text-sm">Lập Kết Quả Kiểm Tra & Báo Giá</h3>
+            <button onclick="closeQuoteModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <form id="quoteForm" method="POST" action="" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Kết luận chẩn đoán kỹ thuật <span class="text-rose-500">*</span></label>
+                <textarea name="ket_luan_kiem_tra" required rows="2" placeholder="VD: Màn hình bị vỡ phôi OLED hiển thị, pin chai 72%..."
+                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500"></textarea>
+            </div>
+
+            <div>
+                <div class="flex items-center justify-between mb-2">
+                    <label class="block text-xs font-bold text-slate-600 uppercase">Chọn linh kiện / dịch vụ từ kho</label>
+                    <button type="button" onclick="addQuoteRow()" class="text-xs font-bold text-brand-600 hover:underline">
+                        + Thêm mục khác
+                    </button>
+                </div>
+
+                <div id="quoteRowsContainer" class="space-y-2">
+                    <!-- Dòng chọn linh kiện mẫu ban đầu -->
+                    <div class="flex items-center gap-2 quote-row">
+                        <select name="linh_kien_ids[]" required onchange="handleSelectPart(this)"
+                            class="flex-1 px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+                            <option value="">-- Chọn linh kiện / dịch vụ --</option>
+                            <% partsList.forEach(p => { %>
+                                <option value="<%= p.id %>" data-lk="<%= p.gia_ban_linh_kien %>" data-cong="<%= p.tien_cong %>">
+                                    <%= p.ten_linh_kien %> (<%= p.nhom_dich_vu %> - <%= Number(p.gia_ban_linh_kien + p.tien_cong).toLocaleString('vi-VN') %>đ)
+                                </option>
+                            <% }) %>
+                        </select>
+                        <input type="number" name="so_luongs[]" value="1" min="1" class="w-16 px-2 py-2 border border-slate-200 rounded-xl text-xs text-center">
+                        <input type="hidden" name="don_gia_lks[]" class="row-lk" value="0">
+                        <input type="hidden" name="don_gia_congs[]" class="row-cong" value="0">
+                        <button type="button" onclick="removeQuoteRow(this)" class="p-2 text-rose-500 hover:text-rose-700">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex justify-end space-x-2">
+                <button type="button" onclick="closeQuoteModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">Đóng</button>
+                <button type="submit" class="px-6 py-2 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-bold shadow-sm">
+                    Gửi Báo Giá Về Lễ Tân
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Gắn mã Serial linh kiện khi hoàn tất sửa -->
+<div id="serialModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
+        <h3 class="font-bold text-slate-800 text-sm mb-1" id="serialModalTitle">Gắn mã Serial cho linh kiện</h3>
+        <p class="text-xs text-slate-400 mb-4">Chọn số Serial thực tế của linh kiện lấy từ trong kho</p>
+
+        <div class="mb-4">
+            <select id="serialSelect" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white font-mono">
+                <!-- Tải danh sách serial qua API -->
+            </select>
+        </div>
+
+        <div class="flex justify-end space-x-2">
+            <button type="button" onclick="closeSerialModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">Hủy</button>
+            <button type="button" onclick="confirmSerialBinding()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold">
+                Xác nhận gắn Serial
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Kết Luận RMA -->
+<div id="rmaConclusionModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <h3 class="font-bold text-purple-900 text-sm flex items-center space-x-1.5">
+                <i class="fa-solid fa-gavel"></i>
+                <span>Kết Luận Thẩm Định Bảo Hành RMA</span>
+            </h3>
+            <button onclick="closeRmaConclusionModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <form id="rmaConclusionForm" method="POST" action="" enctype="multipart/form-data" class="space-y-4">
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Kết luận kiểm tra kỹ thuật <span class="text-rose-500">*</span></label>
+                <textarea name="ket_luan_kiem_tra" required rows="2" placeholder="Ghi nhận hiện trạng và nguyên nhân gây lỗi..."
+                    class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs focus:ring-1 focus:ring-purple-500"></textarea>
+            </div>
+
+            <!-- Chọn nhánh kết luận: Lỗi NSX (0đ) vs Lỗi Người dùng (tính phí) -->
+            <div>
+                <label class="block text-xs font-bold text-slate-600 uppercase mb-2">Thẩm định nguồn gốc phát sinh lỗi <span class="text-rose-500">*</span></label>
+                <div class="grid grid-cols-2 gap-3">
+                    <label class="flex items-center p-3 rounded-xl border border-purple-200 bg-purple-50/50 cursor-pointer">
+                        <input type="radio" name="ket_luan_loai" value="LOI_NSX" checked onchange="toggleRmaType(this.value)" class="text-purple-600 mr-2">
+                        <span class="text-xs font-bold text-purple-900">Lỗi Nhà Sản Xuất (0đ)</span>
+                    </label>
+                    <label class="flex items-center p-3 rounded-xl border border-rose-200 bg-rose-50/50 cursor-pointer">
+                        <input type="radio" name="ket_luan_loai" value="LOI_NGUOI_DUNG" onchange="toggleRmaType(this.value)" class="text-rose-600 mr-2">
+                        <span class="text-xs font-bold text-rose-900">Lỗi Người Dùng (Tính phí)</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Nhánh 1: Lỗi NSX -> Chọn linh kiện mới xuất kho -->
+            <div id="rmaNsxSection" class="space-y-3 p-3 rounded-xl bg-purple-50/30 border border-purple-100">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Linh kiện mới xuất kho thay thế 0đ:</label>
+                    <select name="linh_kien_id" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+                        <option value="">-- Chọn linh kiện kho --</option>
+                        <% partsList.forEach(p => { %>
+                            <option value="<%= p.id %>"><%= p.ten_linh_kien %></option>
+                        <% }) %>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Nhánh 2: Lỗi Người Dùng -> Nhập lý do từ chối BH, upload ảnh bằng chứng & báo giá -->
+            <div id="rmaUserSection" class="hidden space-y-3 p-3 rounded-xl bg-rose-50/30 border border-rose-100">
+                <div>
+                    <label class="block text-xs font-bold text-rose-800 mb-1">Lý do từ chối bảo hành 0đ:</label>
+                    <input type="text" name="ly_do_tu_choi_bao_hanh" placeholder="VD: Quỳ tím bên trong chuyển đỏ do vào nước, vỡ cấn màn hình..."
+                        class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-rose-800 mb-1">Ảnh chụp bằng chứng lỗi người dùng (vào nước/cấn bể):</label>
+                    <input type="file" name="anh_bang_chung_loi" accept="image/*"
+                        class="w-full text-xs text-slate-500 file:mr-2 file:py-1 file:px-3 file:rounded-xl file:border-0 file:text-xs file:bg-rose-100 file:text-rose-800">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Giá linh kiện tính khách:</label>
+                        <input type="number" name="don_gia_lk" value="0" class="w-full px-3 py-2 border rounded-xl text-xs">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-600 mb-1">Tiền công thay:</label>
+                        <input type="number" name="don_gia_cong" value="0" class="w-full px-3 py-2 border rounded-xl text-xs">
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
+                <button type="button" onclick="closeRmaConclusionModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">Đóng</button>
+                <button type="submit" class="px-6 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl text-xs font-bold shadow-sm">
+                    Xác Nhận Kết Luận RMA
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openRejectModal(ticketId) {
+        document.getElementById('rejectForm').action = `/ky-thuat/phieu/${ticketId}/phan-hoi-nhan`;
+        document.getElementById('rejectModal').classList.remove('hidden');
+    }
+    function closeRejectModal() {
+        document.getElementById('rejectModal').classList.add('hidden');
+    }
+
+    function openQuoteModal(ticketId) {
+        document.getElementById('quoteForm').action = `/ky-thuat/phieu/${ticketId}/gui-bao-gia`;
+        document.getElementById('quoteModal').classList.remove('hidden');
+    }
+    function closeQuoteModal() {
+        document.getElementById('quoteModal').classList.add('hidden');
+    }
+
+    function handleSelectPart(select) {
+        const selected = select.options[select.selectedIndex];
+        const row = select.closest('.quote-row');
+        row.querySelector('.row-lk').value = selected.getAttribute('data-lk') || 0;
+        row.querySelector('.row-cong').value = selected.getAttribute('data-cong') || 0;
+    }
+
+    function addQuoteRow() {
+        const container = document.getElementById('quoteRowsContainer');
+        const firstRow = container.querySelector('.quote-row');
+        const newRow = firstRow.cloneNode(true);
+        newRow.querySelector('select').selectedIndex = 0;
+        newRow.querySelector('.row-lk').value = 0;
+        newRow.querySelector('.row-cong').value = 0;
+        container.appendChild(newRow);
+    }
+
+    function removeQuoteRow(btn) {
+        const container = document.getElementById('quoteRowsContainer');
+        if (container.querySelectorAll('.quote-row').length > 1) {
+            btn.closest('.quote-row').remove();
+        }
+    }
+
+    // Modal gắn serial
+    let currentTicketId = null;
+    let currentItemId = null;
+    async function openSerialBindingModal(ticketId, itemId, linhKienId, itemName) {
+        currentTicketId = ticketId;
+        currentItemId = itemId;
+        document.getElementById('serialModalTitle').innerText = `Gắn Serial cho: ${itemName}`;
+        const select = document.getElementById('serialSelect');
+        select.innerHTML = '<option value="">Đang tải mã serial...</option>';
+
+        try {
+            const res = await fetch(`/ky-thuat/api/serials/${linhKienId}`);
+            const data = await res.json();
+            select.innerHTML = '';
+            if (data.serials && data.serials.length > 0) {
+                data.serials.forEach(s => {
+                    select.innerHTML += `<option value="${s.id}">${s.ma_serial}</option>`;
+                });
+            } else {
+                select.innerHTML = '<option value="">(Kho chưa có serial cụ thể)</option>';
+            }
+            document.getElementById('serialModal').classList.remove('hidden');
+        } catch (e) {
+            console.error(e);
+        }
+    }
+
+    function closeSerialModal() {
+        document.getElementById('serialModal').classList.add('hidden');
+    }
+
+    function confirmSerialBinding() {
+        const select = document.getElementById('serialSelect');
+        const serialText = select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : '';
+        const lbl = document.getElementById(`serial-label-${currentItemId}`);
+        if (lbl) {
+            lbl.innerText = `Serial: ${serialText}`;
+            lbl.className = 'text-emerald-600 font-mono font-bold';
+        }
+        closeSerialModal();
+    }
+
+    // RMA Conclusion Modal
+    function openRmaConclusionModal(ticketId) {
+        document.getElementById('rmaConclusionForm').action = `/ky-thuat/bao-hanh/${ticketId}/ket-luan`;
+        document.getElementById('rmaConclusionModal').classList.remove('hidden');
+    }
+    function closeRmaConclusionModal() {
+        document.getElementById('rmaConclusionModal').classList.add('hidden');
+    }
+    function toggleRmaType(val) {
+        if (val === 'LOI_NSX') {
+            document.getElementById('rmaNsxSection').classList.remove('hidden');
+            document.getElementById('rmaUserSection').classList.add('hidden');
+        } else {
+            document.getElementById('rmaNsxSection').classList.add('hidden');
+            document.getElementById('rmaUserSection').classList.remove('hidden');
+        }
+    }
+</script>
+
+<%- include('../partials/footer') %>

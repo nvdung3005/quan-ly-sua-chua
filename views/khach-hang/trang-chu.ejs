@@ -1,0 +1,584 @@
+<%- include('../partials/header') %>
+
+<!-- Khu vực Tra cứu nhanh (Hero Banner - Bố cục spx.vn) -->
+<section id="tra-cuu" class="relative scroll-mt-24 bg-gradient-to-b from-blue-900 via-brand-900 to-slate-900 text-white py-16 px-4 sm:px-6 lg:px-8 overflow-hidden">
+    <!-- Họa tiết nền trang trí -->
+    <div class="absolute inset-0 opacity-10">
+        <svg class="w-full h-full" viewBox="0 0 100 100" preserveAspectRatio="none">
+            <defs>
+                <pattern id="grid" width="8" height="8" patternUnits="userSpaceOnUse">
+                    <path d="M 8 0 L 0 0 0 8" fill="none" stroke="currentColor" stroke-width="0.5"/>
+                </pattern>
+            </defs>
+            <rect width="100" height="100" fill="url(#grid)"/>
+        </svg>
+    </div>
+
+    <div class="relative max-w-4xl mx-auto text-center">
+        <span class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-brand-500/20 border border-brand-400/30 text-brand-300 text-xs font-semibold uppercase tracking-wider mb-4 backdrop-blur-sm">
+            <i class="fa-solid fa-bolt text-amber-400"></i>
+            <span>Quy trình Sửa chữa Minh bạch • Báo giá Trực tuyến</span>
+        </span>
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight mb-4 leading-tight font-display">
+            Theo dõi Tiến độ Sửa chữa &amp; Bảo hành
+        </h1>
+        <p class="text-sm sm:text-base text-slate-300 max-w-2xl mx-auto mb-8 font-light">
+            Nhập mã phiếu sửa chữa hoặc quét mã QR in trên biên nhận để tra cứu chẩn đoán kỹ thuật, ảnh ngoại quan và duyệt báo giá linh kiện trực tuyến.
+        </p>
+
+        <!-- Ô tra cứu dạng pill liền mạch -->
+        <form onsubmit="event.preventDefault(); handleSearchTicket();"
+            class="max-w-2xl mx-auto h-14 sm:h-16 bg-white rounded-full shadow-2xl shadow-black/40 flex items-center gap-2 pl-5 pr-2 border border-white/30">
+            <i class="fa-solid fa-magnifying-glass text-slate-400 text-base flex-shrink-0"></i>
+            <input type="text" id="maPhieuInput" autocomplete="off"
+                placeholder="Nhập mã phiếu, VD: SC2026-001"
+                class="flex-1 min-w-0 h-full bg-transparent text-slate-800 text-sm sm:text-base font-medium placeholder:text-slate-400 placeholder:font-normal focus:outline-none truncate">
+            <button type="button" onclick="openQrModal()" title="Quét mã QR bằng Camera"
+                class="w-10 h-10 flex-shrink-0 flex items-center justify-center rounded-full text-slate-500 hover:text-brand-600 hover:bg-slate-100 transition">
+                <i class="fa-solid fa-qrcode text-lg"></i>
+            </button>
+            <button type="submit"
+                class="h-10 sm:h-12 px-5 sm:px-7 flex-shrink-0 rounded-full bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm sm:text-base whitespace-nowrap shadow-lg shadow-brand-600/30 transition inline-flex items-center justify-center gap-2">
+                <span>Theo dõi</span>
+                <i class="fa-solid fa-arrow-right text-xs"></i>
+            </button>
+        </form>
+
+        <!-- Mẫu mã phiếu gợi ý thử nghiệm nhanh -->
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-300 font-medium">
+            <span class="mr-1 text-slate-400">Phiếu mẫu tra cứu thử:</span>
+            <button type="button" onclick="fillSearch('SC2026-007')" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 text-white font-semibold transition text-xs shadow-xs flex items-center gap-1.5 cursor-pointer">
+                <span class="font-mono">SC2026-007</span>
+                <span class="text-sky-300 font-normal text-[11px]">• Chờ duyệt</span>
+            </button>
+            <button type="button" onclick="fillSearch('SC2026-020')" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 text-white font-semibold transition text-xs shadow-xs flex items-center gap-1.5 cursor-pointer">
+                <span class="font-mono">SC2026-020</span>
+                <span class="text-emerald-300 font-normal text-[11px]">• Đã bàn giao</span>
+            </button>
+            <button type="button" onclick="fillSearch('BH2026-001')" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/20 text-white font-semibold transition text-xs shadow-xs flex items-center gap-1.5 cursor-pointer">
+                <span class="font-mono">BH2026-001</span>
+                <span class="text-amber-300 font-normal text-[11px]">• RMA 0đ</span>
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- Thanh công cụ tiện ích nhanh (Nằm ngay dưới ô tra cứu) -->
+<section class="max-w-6xl mx-auto px-4 sm:px-6 -mt-8 relative z-20">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-xl border border-slate-100 dark:border-slate-800 p-4 sm:p-5 grid grid-cols-1 md:grid-cols-3 gap-4">
+        <a href="/dat-lich" class="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-brand-300 dark:hover:border-brand-700 hover:bg-brand-50/40 dark:hover:bg-slate-800/80 transition group flex items-center space-x-4">
+            <img src="/images/tools/tool-booking.svg" alt="Đặt lịch hẹn" class="w-14 h-14 rounded-2xl object-cover shadow-sm flex-shrink-0 group-hover:scale-105 transition duration-300">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-sky-400 block mb-0.5">Đặt chỗ trước</span>
+                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm group-hover:text-brand-600 transition">Đặt lịch sửa ngay</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Giữ chỗ trước, thợ trực ca ưu tiên nhận máy ngay.</p>
+            </div>
+        </a>
+
+        <a href="/uoc-tinh-chi-phi" class="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 hover:bg-emerald-50/40 dark:hover:bg-slate-800/80 transition group flex items-center space-x-4">
+            <img src="/images/tools/tool-estimate.svg" alt="Ước tính chi phí" class="w-14 h-14 rounded-2xl object-cover shadow-sm flex-shrink-0 group-hover:scale-105 transition duration-300">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 block mb-0.5">Giá trọn gói</span>
+                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm group-hover:text-emerald-600 transition">Ước tính chi phí</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Niêm yết công khai gồm linh kiện + công, không phụ phí.</p>
+            </div>
+        </a>
+
+        <div class="p-4 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-700 hover:bg-purple-50/40 dark:hover:bg-slate-800/80 transition group flex items-center space-x-4 cursor-pointer" onclick="openWarrantyInfoModal()">
+            <img src="/images/tools/tool-warranty.svg" alt="Tra cứu bảo hành" class="w-14 h-14 rounded-2xl object-cover shadow-sm flex-shrink-0 group-hover:scale-105 transition duration-300">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400 block mb-0.5">Chính hãng 100%</span>
+                <h3 class="font-bold text-slate-800 dark:text-slate-100 text-sm group-hover:text-purple-600 transition">Tra cứu bảo hành RMA 0đ</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Đổi mới linh kiện miễn phí theo mã Serial điện tử.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Danh mục Dịch vụ trực quan (Thân trang) -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="text-center mb-12">
+        <span class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-sky-400">Dịch Vụ Chuyên Nghiệp</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white mt-1">Các Hạng Mục Sửa Chữa Phổ Biến</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-xl mx-auto mt-2">Kỹ thuật viên lành nghề với trang thiết bị bóc tách &amp; ép chân không tiêu chuẩn phòng sạch</p>
+    </div>
+
+    <!-- Lưới thẻ dịch vụ có ảnh minh họa chân thực -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-5">
+        <% categories.forEach(cat => { %>
+            <a href="/uoc-tinh-chi-phi?category=<%= encodeURIComponent(cat.id) %>"
+                class="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 hover:border-brand-500 hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 group flex flex-col shadow-sm">
+                <div class="relative w-full h-36 bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                    <img src="<%= cat.image %>" alt="<%= cat.title %>" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" loading="lazy" onerror="this.onerror=null; this.src='/images/services/thay-man-hinh.svg';">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent"></div>
+                    <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-white/95 dark:bg-slate-900/95 backdrop-blur-sm text-[10px] font-bold text-slate-800 dark:text-slate-200 shadow-sm flex items-center gap-1.5">
+                        <i class="fa-solid <%= cat.icon %> text-brand-600 dark:text-sky-400"></i>
+                        <span><%= cat.tag || 'Lấy ngay' %></span>
+                    </span>
+                </div>
+                <div class="p-4 flex flex-col flex-1 justify-between">
+                    <div>
+                        <h3 class="font-extrabold text-slate-800 dark:text-slate-100 text-sm group-hover:text-brand-600 transition"><%= cat.title %></h3>
+                        <p class="text-[11px] text-slate-400 mt-1 line-clamp-2 leading-relaxed"><%= cat.desc %></p>
+                    </div>
+                    <div class="mt-4 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-xs">
+                        <span class="text-[11px] font-bold text-brand-600 dark:text-sky-400 group-hover:underline flex items-center gap-1">
+                            <span>Bảng giá</span>
+                            <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                        </span>
+                        <span class="w-6 h-6 rounded-full bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-sky-400 flex items-center justify-center text-[10px] group-hover:bg-brand-600 group-hover:text-white transition">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </span>
+                    </div>
+                </div>
+            </a>
+        <% }) %>
+    </div>
+
+    <!-- Dịch vụ & Linh kiện nổi bật kèm ảnh minh họa -->
+    <div class="mt-14 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-100 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-800 gap-2">
+            <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-sky-400">Báo giá niêm yết</span>
+                <h3 class="font-extrabold text-slate-800 dark:text-slate-100 text-lg sm:text-xl">Bảng giá tham khảo một số dịch vụ tiêu biểu</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Giá trọn gói đã gộp chi phí vật tư và tiền công kỹ thuật</p>
+            </div>
+            <a href="/uoc-tinh-chi-phi" class="text-xs font-bold text-brand-600 dark:text-sky-400 hover:underline inline-flex items-center space-x-1.5 flex-shrink-0">
+                <span>Xem tất cả bảng giá</span>
+                <i class="fa-solid fa-arrow-right text-[10px]"></i>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <% popularServices.forEach(item => { %>
+                <div class="p-3.5 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col justify-between group transition">
+                    <div>
+                        <div class="relative w-full h-28 rounded-xl overflow-hidden mb-3 bg-slate-200 dark:bg-slate-700">
+                            <img src="<%= item.image %>" alt="<%= item.ten_linh_kien %>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.onerror=null; this.src='/images/services/sua-mainboard.svg';">
+                            <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-blue-600/90 text-white text-[10px] font-bold shadow">
+                                BH <%= item.thoi_han_bao_hanh_thang %>T
+                            </span>
+                        </div>
+                        <span class="text-[10px] font-bold text-brand-600 dark:text-sky-400 uppercase tracking-wider block mb-0.5"><%= item.nhom_dich_vu %></span>
+                        <h4 class="font-bold text-slate-800 dark:text-slate-100 text-sm line-clamp-1"><%= item.ten_linh_kien %></h4>
+                        <div class="text-[11px] text-slate-400 truncate mt-0.5"><%= item.dong_may_tuong_thich || 'Đa dòng máy' %></div>
+                    </div>
+                    <div class="pt-3 mt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
+                        <div>
+                            <span class="text-[9px] text-slate-400 block uppercase font-medium">Giá trọn gói</span>
+                            <span class="font-black text-brand-600 dark:text-sky-400 text-sm sm:text-base"><%= Number(item.gia_tron_goi).toLocaleString('vi-VN') %>đ</span>
+                        </div>
+                        <a href="/dat-lich" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
+                            Đặt lịch
+                        </a>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+</section>
+
+<!-- Số liệu nổi bật -->
+<section class="bg-gradient-to-r from-brand-800 via-blue-900 to-indigo-900 text-white py-12 border-y border-white/10">
+    <div class="max-w-6xl mx-auto px-4 grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+        <div><div class="text-3xl sm:text-4xl font-extrabold text-white">15.000+</div><div class="text-xs text-sky-200 mt-1 font-medium">Thiết bị đã sửa chữa</div></div>
+        <div><div class="text-3xl sm:text-4xl font-extrabold text-white">98%</div><div class="text-xs text-sky-200 mt-1 font-medium">Khách hàng hài lòng</div></div>
+        <div><div class="text-3xl sm:text-4xl font-extrabold text-white">24 tháng</div><div class="text-xs text-sky-200 mt-1 font-medium">Bảo hành linh kiện tối đa</div></div>
+        <div><div class="text-3xl sm:text-4xl font-extrabold text-white">15 - 30p</div><div class="text-xs text-sky-200 mt-1 font-medium">Thay pin, ép kính lấy ngay</div></div>
+    </div>
+</section>
+
+<!-- Quy trình 5 bước kèm hình ảnh minh họa thực tế -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="text-center mb-10">
+        <span class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-sky-400">Quy Trình Minh Bạch</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white mt-1">5 Bước Sửa Chữa Rõ Ràng Từng Chi Tiết</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-lg mx-auto mt-2">Mọi thao tác đều được số hóa, giám sát camera và xác nhận qua mã QR</p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4">
+        <% [
+            ['/images/steps/step-1.svg', '1. Tiếp nhận & Quét QR', 'In biên nhận kèm mã QR, chụp ảnh ngoại quan máy trước khi tháo.'],
+            ['/images/steps/step-2.svg', '2. Kiểm tra chuyên sâu', 'Kỹ thuật viên dùng kính hiển vi chẩn đoán lỗi & lập báo giá chi tiết.'],
+            ['/images/steps/step-3.svg', '3. Khách duyệt báo giá', 'Khách xem ảnh chụp chẩn đoán và duyệt từng hạng mục trực tuyến.'],
+            ['/images/steps/step-4.svg', '4. Sửa chữa & Thay thế', 'Sử dụng linh kiện chính hãng có mã Serial định danh chống tráo đồ.'],
+            ['/images/steps/step-5.svg', '5. Bàn giao & Bảo hành', 'Test máy toàn diện, vệ sinh sạch sẽ và kích hoạt bảo hành điện tử.']
+        ].forEach((s, idx) => { %>
+            <div class="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col group hover:shadow-xl hover:-translate-y-1 transition duration-300">
+                <div class="relative w-full h-32 overflow-hidden bg-slate-100 dark:bg-slate-800">
+                    <img src="<%= s[0] %>" alt="<%= s[1] %>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
+                    <span class="absolute top-2.5 left-2.5 w-7 h-7 rounded-xl bg-brand-600 text-white font-black text-xs flex items-center justify-center shadow-md">
+                        <%= idx + 1 %>
+                    </span>
+                </div>
+                <div class="p-4 flex-1 flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-extrabold text-sm text-slate-800 dark:text-slate-100 mb-1.5"><%= s[1] %></h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed"><%= s[2] %></p>
+                    </div>
+                </div>
+            </div>
+        <% }) %>
+    </div>
+</section>
+
+<!-- Banner Giới thiệu Cơ sở Vật chất & Phòng Sạch Kỹ Thuật -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+    <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white p-6 sm:p-10 border border-slate-800 shadow-2xl flex flex-col lg:flex-row items-center gap-8">
+        <div class="w-full lg:w-1/2 relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 group">
+            <img src="/images/banners/cleanroom-lab.svg" alt="Phòng kỹ thuật chuyên sâu" class="w-full h-64 sm:h-80 object-cover group-hover:scale-105 transition-transform duration-700">
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-5">
+                <div class="flex items-center gap-3">
+                    <span class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-lg"><i class="fa-solid fa-microscope"></i></span>
+                    <div>
+                        <div class="font-bold text-sm text-white">Phòng kỹ thuật đạt tiêu chuẩn Class 100</div>
+                        <div class="text-xs text-slate-300">Buồng ép chân không chống bọt khí &amp; Kính hiển vi quang học</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="w-full lg:w-1/2 space-y-5">
+            <span class="px-3 py-1 rounded-full bg-brand-500/20 text-brand-300 border border-brand-400/30 text-xs font-semibold uppercase tracking-wider inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-award text-amber-400"></i> Tiêu Chuẩn 5 Sao FASTFIX
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-black text-white leading-tight">
+                Không Gian Sửa Chữa Minh Bạch &amp; Thiết Bị Tối Tân
+            </h2>
+            <p class="text-sm text-slate-300 leading-relaxed font-light">
+                FASTFIX trang bị hệ thống máy tách màn hình laser, buồng ép chân không chống bọt khí và kính hiển vi soi mạch 3 mắt chuyên dụng. Toàn bộ quá trình tiếp nhận và tháo lắp máy đều có camera giám sát độ nét cao.
+            </p>
+            <div class="grid grid-cols-2 gap-3 pt-2">
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                    <div class="font-bold text-sm text-white flex items-center gap-2"><i class="fa-solid fa-video text-sky-400 text-xs"></i> Camera 24/7</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Giám sát trực tiếp quá trình thợ làm</div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 backdrop-blur-sm">
+                    <div class="font-bold text-sm text-white flex items-center gap-2"><i class="fa-solid fa-shield-virus text-emerald-400 text-xs"></i> Serial Định Danh</div>
+                    <div class="text-[11px] text-slate-400 mt-1">Linh kiện có mã vạch chống tráo đồ</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Vì sao chọn chúng tôi -->
+<section class="bg-slate-100/70 dark:bg-slate-800/40 py-16">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-10">
+            <span class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-sky-400">Cam Kết</span>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white mt-1">Vì Sao Chọn FastFix?</h2>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            <% [
+                ['fa-barcode','text-brand-600 bg-blue-50 dark:bg-blue-900/40','Linh kiện có mã Serial','Mỗi linh kiện được gắn Serial riêng, tra cứu bảo hành chính xác bằng mã phiếu.'],
+                ['fa-shield-halved','text-emerald-600 bg-emerald-50 dark:bg-emerald-900/40','Bảo hành đổi mới 0đ','Lỗi nhà sản xuất trong thời hạn bảo hành được đổi mới hoàn toàn miễn phí.'],
+                ['fa-eye','text-purple-600 bg-purple-50 dark:bg-purple-900/40','Giá niêm yết, không phát sinh','Báo giá trọn gói gồm linh kiện và tiền công, chỉ sửa khi bạn đồng ý.'],
+                ['fa-qrcode','text-amber-600 bg-amber-50 dark:bg-amber-900/40','Theo dõi bằng QR','Quét mã QR trên biên nhận để xem tiến độ và ảnh máy mọi lúc.'],
+                ['fa-lock','text-rose-600 bg-rose-50 dark:bg-rose-900/40','Bảo mật thông tin','Chỉ chủ phiếu có 4 số cuối điện thoại mới xem được chi tiết.'],
+                ['fa-clock','text-cyan-600 bg-cyan-50 dark:bg-cyan-900/40','Hẹn giờ cam kết','Có giờ hẹn trả máy rõ ràng, đặt lịch trước để được ưu tiên.']
+            ].forEach(f => { %>
+                <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-100 dark:border-slate-800 shadow-sm flex items-start space-x-4">
+                    <div class="w-11 h-11 rounded-xl flex items-center justify-center text-lg flex-shrink-0 <%= f[1] %>"><i class="fa-solid <%= f[0] %>"></i></div>
+                    <div>
+                        <h3 class="font-bold text-sm text-slate-800 dark:text-slate-100 mb-1"><%= f[2] %></h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed"><%= f[3] %></p>
+                    </div>
+                </div>
+            <% }) %>
+        </div>
+    </div>
+</section>
+
+<!-- Đánh giá khách hàng kèm hình ảnh chân dung thực tế -->
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+    <div class="text-center mb-10">
+        <span class="text-xs font-bold uppercase tracking-widest text-brand-600 dark:text-sky-400">Khách Hàng Nói Gì</span>
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-800 dark:text-white mt-1">Đánh Giá Từ Khách Hàng Thực Tế</h2>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <% [
+            ['Nguyễn Thành Trung', '/images/avatars/avatar-1.svg', 'Thay màn iPhone 13 Pro Max', 'Báo giá rất rõ ràng, duyệt trên điện thoại nhanh chóng. Kỹ thuật viên thay màn xong test máy cẩn thận, dán tem bảo hành điện tử.'],
+            ['Phạm Thị Uyên', '/images/avatars/avatar-2.svg', 'Thay pin iPad & Ép kính', 'Mình thích nhất là được chọn sửa màn hình, bỏ thay pin, không hề bị chèo kéo. Máy làm trong phòng sạch nhìn rất chuyên nghiệp.'],
+            ['Võ Văn Vinh', '/images/avatars/avatar-3.svg', 'Bảo hành màn hình RMA 0đ', 'Màn hình bị sọc sau 2 tháng, mình mang đến quầy được lễ tân quét mã QR đổi mới ngay trong ngày mà không mất một đồng nào!']
+        ].forEach(r => { %>
+            <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-1 text-amber-400 text-sm mb-3">
+                        <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i>
+                        <span class="ml-1.5 text-xs font-bold text-slate-400">5.0 / 5.0</span>
+                    </div>
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-4">“<%= r[3] %>”</p>
+                </div>
+                <div class="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center gap-3">
+                    <img src="<%= r[1] %>" alt="<%= r[0] %>" class="w-11 h-11 rounded-full object-cover border-2 border-brand-500 shadow-xs">
+                    <div>
+                        <div class="font-bold text-sm text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                            <span><%= r[0] %></span>
+                            <i class="fa-solid fa-circle-check text-sky-500 text-xs" title="Khách hàng đã xác thực"></i>
+                        </div>
+                        <div class="text-xs text-brand-600 dark:text-sky-400"><%= r[2] %></div>
+                    </div>
+                </div>
+            </div>
+        <% }) %>
+    </div>
+</section>
+
+<!-- Câu hỏi thường gặp -->
+<section class="max-w-3xl mx-auto px-4 pb-16">
+    <div class="text-center mb-8">
+        <h2 class="text-2xl sm:text-3xl font-black text-slate-800">Câu Hỏi Thường Gặp</h2>
+    </div>
+    <div class="space-y-3">
+        <% [
+            ['Làm sao biết máy của tôi đang được sửa đến đâu?','Nhập mã phiếu (VD: SC2026-007) hoặc quét QR trên biên nhận, sau đó nhập 4 số cuối số điện thoại để xem chi tiết.'],
+            ['Tôi có thể từ chối một phần báo giá không?','Có. Bạn tích chọn những hạng mục đồng ý sửa; các mục không chọn sẽ không bị tính tiền.'],
+            ['Nếu từ chối sửa thì có mất phí không?','Cửa hàng chỉ thu phí kiểm tra theo niêm yết và lắp lại máy nguyên trạng trả bạn.'],
+            ['Thời hạn bảo hành tính thế nào?','Tính từ ngày bàn giao máy, theo từng linh kiện (3 – 24 tháng). Bảo hành không áp dụng với lỗi rơi vỡ, vào nước.'],
+            ['Đặt lịch hẹn có mất phí không?','Không. Mỗi số điện thoại giữ 1 lịch hẹn đang xử lý, lễ tân sẽ gọi xác nhận.']
+        ].forEach(q => { %>
+            <details class="group bg-white rounded-2xl border border-slate-100 shadow-sm p-4">
+                <summary class="cursor-pointer font-semibold text-sm text-slate-800 flex items-center justify-between list-none">
+                    <span><%= q[0] %></span>
+                    <i class="fa-solid fa-chevron-down text-xs text-slate-400 group-open:rotate-180 transition"></i>
+                </summary>
+                <p class="text-xs text-slate-500 leading-relaxed mt-3"><%= q[1] %></p>
+            </details>
+        <% }) %>
+    </div>
+</section>
+
+<!-- Trợ lý AI Chat (Biểu tượng nổi ở góc dưới bên phải) -->
+<div class="fixed bottom-6 right-6 z-50">
+    <!-- Nút tròn kích hoạt Chat -->
+    <button id="aiChatToggleBtn" onclick="toggleAiChat()"
+        class="w-14 h-14 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center text-2xl shadow-2xl shadow-brand-600/50 hover:scale-105 active:scale-95 transition-all">
+        <i class="fa-solid fa-robot" id="chatIcon"></i>
+    </button>
+
+    <!-- Khung chat box nổi -->
+    <div id="aiChatBox" class="hidden absolute bottom-16 right-0 w-80 sm:w-96 bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col transition-all" style="height: 480px;">
+        <!-- Header Chat -->
+        <div class="bg-gradient-to-r from-brand-700 to-indigo-700 p-4 text-white flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-lg">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                    <h4 class="font-bold text-sm">Trợ lý Kỹ thuật FastFix</h4>
+                    <div class="flex items-center space-x-1 text-[11px] text-emerald-300">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Trực tuyến tra cứu giá</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="toggleAiChat()" class="text-white/70 hover:text-white p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Nội dung tin nhắn -->
+        <div id="aiChatMessages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50 text-xs">
+            <div class="flex items-start space-x-2">
+                <div class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px] flex-shrink-0">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-slate-700 leading-relaxed max-w-[85%]">
+                    Xin chào Quý khách! Em là trợ lý FastFix. Quý khách cần hỏi giá dịch vụ hoặc dòng máy nào (VD: thay màn iPhone 13, thay pin Samsung S23...)?
+                </div>
+            </div>
+        </div>
+
+        <!-- Ô nhập câu hỏi -->
+        <div class="p-3 bg-white border-t border-slate-100 flex items-center space-x-2">
+            <input type="text" id="aiChatInput" placeholder="Nhập câu hỏi (VD: giá thay pin iPhone 12)..."
+                onkeypress="if(event.key === 'Enter') sendAiChatMessage()"
+                class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-brand-500">
+            <button onclick="sendAiChatMessage()" class="w-9 h-9 rounded-xl bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center text-xs transition">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Quét Mã QR Bằng Camera -->
+<div id="qrScannerModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-slate-800 text-sm">Quét mã QR trên biên nhận</h3>
+            <button onclick="closeQrModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <div id="qr-reader" class="overflow-hidden rounded-2xl border border-slate-200 w-full mb-4" style="min-height: 250px;"></div>
+        <p class="text-[11px] text-slate-400">Hướng camera về phía mã QR in trên phiếu để tự động mở tiến độ sửa chữa.</p>
+    </div>
+</div>
+
+<!-- Modal Điểm tiếp nhận & Bảo hành -->
+<div id="warrantyModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-slate-700">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+            <div class="flex items-center space-x-2 text-brand-600 font-bold">
+                <i class="fa-solid fa-shield-halved text-lg"></i>
+                <span>Chính sách Bảo hành FastFix</span>
+            </div>
+            <button onclick="closeWarrantyInfoModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <div class="space-y-3 text-xs leading-relaxed">
+            <div class="p-3 rounded-xl bg-blue-50 text-brand-900 border border-blue-100">
+                <strong>Bảo hành 0đ nhà sản xuất:</strong> Nếu linh kiện gặp lỗi trong thời hạn cam kết và không có dấu hiệu rơi vỡ, vào nước, cửa hàng sẽ đổi mới 100% miễn phí.
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <strong>Địa chỉ tiếp nhận:</strong> 123 Đường Công Nghệ, Phường Bến Nghé, Quận 1, TP.HCM
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+                <strong>Thời gian làm việc:</strong> 08:00 - 18:30 (Thứ 2 đến Chủ Nhật, làm việc xuyên trưa)
+            </div>
+        </div>
+        <button onclick="closeWarrantyInfoModal()" class="w-full mt-5 py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs hover:bg-brand-700 transition">
+            Đã hiểu
+        </button>
+    </div>
+</div>
+
+<script>
+    function fillSearch(code) {
+        document.getElementById('maPhieuInput').value = code;
+        handleSearchTicket();
+    }
+
+    function handleSearchTicket() {
+        const code = document.getElementById('maPhieuInput').value.trim();
+        if (!code) {
+            alert('Vui lòng nhập mã phiếu cần tra cứu');
+            return;
+        }
+        window.location.href = `/tra-cuu/${encodeURIComponent(code)}`;
+    }
+
+    // AI Chat widget
+    let chatOpen = false;
+    function toggleAiChat() {
+        const box = document.getElementById('aiChatBox');
+        chatOpen = !chatOpen;
+        if (chatOpen) {
+            box.classList.remove('hidden');
+            document.getElementById('aiChatInput').focus();
+        } else {
+            box.classList.add('hidden');
+        }
+    }
+
+    async function sendAiChatMessage() {
+        const input = document.getElementById('aiChatInput');
+        const text = input.value.trim();
+        if (!text) return;
+
+        const container = document.getElementById('aiChatMessages');
+
+        // Tin nhắn của user
+        const userDiv = document.createElement('div');
+        userDiv.className = 'flex items-start justify-end space-x-2';
+        userDiv.innerHTML = `
+            <div class="bg-brand-600 text-white p-3 rounded-2xl rounded-tr-none shadow-sm text-slate-100 leading-relaxed max-w-[85%]">
+                ${text}
+            </div>
+        `;
+        container.appendChild(userDiv);
+        input.value = '';
+        container.scrollTop = container.scrollHeight;
+
+        // Loading bot message
+        const botLoading = document.createElement('div');
+        botLoading.className = 'flex items-start space-x-2';
+        botLoading.innerHTML = `
+            <div class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px] flex-shrink-0">
+                <i class="fa-solid fa-robot"></i>
+            </div>
+            <div class="bg-white p-2.5 rounded-2xl rounded-tl-none border border-slate-100 text-slate-400">
+                <i class="fa-solid fa-ellipsis fa-bounce"></i>
+            </div>
+        `;
+        container.appendChild(botLoading);
+        container.scrollTop = container.scrollHeight;
+
+        try {
+            const res = await fetch('/api/ai-chat', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ message: text })
+            });
+            const data = await res.json();
+            container.removeChild(botLoading);
+
+            const botDiv = document.createElement('div');
+            botDiv.className = 'flex items-start space-x-2';
+            const formattedReply = data.reply.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+            
+            let bookingBtn = '';
+            if (data.hasBookingLink) {
+                bookingBtn = `<div class="mt-2.5"><a href="/dat-lich" class="inline-block px-3 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-[11px] shadow-sm">Đặt lịch hẹn ngay &rarr;</a></div>`;
+            }
+
+            botDiv.innerHTML = `
+                <div class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px] flex-shrink-0">
+                    <i class="fa-solid fa-robot"></i>
+                </div>
+                <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-slate-700 leading-relaxed max-w-[85%]">
+                    ${formattedReply}
+                    ${bookingBtn}
+                </div>
+            `;
+            container.appendChild(botDiv);
+            container.scrollTop = container.scrollHeight;
+        } catch (err) {
+            container.removeChild(botLoading);
+        }
+    }
+
+    // QR scanner
+    let html5QrcodeScanner = null;
+    function openQrModal() {
+        document.getElementById('qrScannerModal').classList.remove('hidden');
+        if (!html5QrcodeScanner) {
+            html5QrcodeScanner = new Html5Qrcode("qr-reader");
+        }
+        html5QrcodeScanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => {
+                // Đọc được QR code (có thể là URL đầy đủ hoặc mã phiếu trực tiếp)
+                closeQrModal();
+                let code = decodedText;
+                if (code.includes('/tra-cuu/')) {
+                    const parts = code.split('/tra-cuu/');
+                    code = parts[1];
+                }
+                fillSearch(code);
+            },
+            (error) => {}
+        ).catch(err => {
+            console.error('Không mở được camera:', err);
+            alert('Không thể mở camera trên thiết bị hoặc chưa cấp quyền camera.');
+            closeQrModal();
+        });
+    }
+
+    function closeQrModal() {
+        document.getElementById('qrScannerModal').classList.add('hidden');
+        if (html5QrcodeScanner) {
+            html5QrcodeScanner.stop().catch(() => {});
+        }
+    }
+
+    function openWarrantyInfoModal() {
+        document.getElementById('warrantyModal').classList.remove('hidden');
+    }
+    function closeWarrantyInfoModal() {
+        document.getElementById('warrantyModal').classList.add('hidden');
+    }
+</script>
+
+<%- include('../partials/footer') %>
