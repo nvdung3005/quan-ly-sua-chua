@@ -194,13 +194,13 @@
 
     <!-- 2. Header chính: Bố cục thanh thoát, chữ đẹp sắc nét, phân bố đều & cân đối -->
     <header class="sticky top-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 w-full shadow-xs">
-        <div class="w-full px-3 sm:px-5 lg:px-6 h-16 sm:h-20 flex items-center justify-between gap-2 lg:gap-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-4">
 
             <!-- CỤM TRÁI: LOGO + THANH ĐIỀU HƯỚNG CHÍNH -->
-            <div class="flex items-center gap-2.5 lg:gap-4 min-w-0">
+            <div class="flex items-center gap-3 lg:gap-6 min-w-0">
                 <!-- Logo FASTFIX - Tinh tế, sắc nét -->
                 <a href="/" class="group flex items-center gap-2.5 flex-shrink-0" aria-label="FastFix - Repair &amp; Care">
-                    <span class="relative block w-10 h-10 sm:w-11 sm:h-11 transition-all duration-300 group-hover:-rotate-6 group-hover:scale-105">
+                    <span class="relative block w-9 h-9 sm:w-10 sm:h-10 transition-all duration-300 group-hover:-rotate-6 group-hover:scale-105">
                         <span class="absolute inset-0.5 rounded-2xl bg-gradient-to-tr from-brand-600 via-sky-500 to-indigo-600 blur-sm opacity-60 group-hover:opacity-90 transition"></span>
                         <svg class="relative w-full h-full drop-shadow-sm" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
                             <defs>
@@ -230,33 +230,27 @@
                         </svg>
                     </span>
                     <div class="leading-none select-none">
-                        <div class="flex items-center gap-1.5">
-                            <span class="text-xl sm:text-[22px] font-black tracking-tight text-slate-900 dark:text-white font-display">
-                                FAST<span class="bg-gradient-to-r from-sky-500 via-brand-600 to-indigo-600 bg-clip-text text-transparent">FIX</span>
-                            </span>
-                            <span class="px-1.5 py-0.5 rounded-md bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-extrabold text-[8.5px] uppercase tracking-wider shadow-2xs">PRO</span>
-                        </div>
-                        <div class="flex items-center gap-1.5 mt-0.5">
-                            <span class="text-[8.5px] sm:text-[9px] font-extrabold tracking-[0.22em] text-slate-400 dark:text-slate-400 group-hover:text-brand-600 transition-colors uppercase">REPAIR &amp; CARE</span>
-                            <span class="hidden sm:inline-block h-1 w-1 rounded-full bg-sky-500"></span>
-                        </div>
+                        <span class="block text-xl sm:text-[22px] font-black tracking-tight text-slate-900 dark:text-white font-display">
+                            FAST<span class="bg-gradient-to-r from-sky-500 via-brand-600 to-indigo-600 bg-clip-text text-transparent">FIX</span>
+                        </span>
+                        <span class="block text-[8.5px] sm:text-[9px] font-extrabold tracking-[0.22em] text-slate-400 dark:text-slate-400 group-hover:text-brand-600 transition-colors uppercase mt-0.5">REPAIR &amp; CARE</span>
                     </div>
                 </a>
 
                 <!-- Vạch ngăn cách dọc nhẹ -->
-                <span class="h-6 w-px bg-slate-200 dark:bg-slate-700/80 hidden lg:block flex-shrink-0 ml-1"></span>
+                <span class="h-6 w-px bg-slate-200 dark:bg-slate-700/80 hidden lg:block flex-shrink-0"></span>
 
-                <!-- Menu điều hướng chính: font chữ rõ nét, icon sinh động, hover mượt -->
-                <nav class="hidden lg:flex items-center gap-1 xl:gap-1.5 text-[13px] xl:text-[13.5px] whitespace-nowrap nav-text">
+                <!-- Menu điều hướng chính: font chữ rõ nét, thoáng đãng, không bị chèn ép -->
+                <nav class="hidden lg:flex items-center gap-1 xl:gap-2 text-[13.5px] whitespace-nowrap nav-text">
                     <!-- Trang chủ -->
-                    <a href="/" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp === '/') %>">
+                    <a href="/" class="px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp === '/') %>">
                         <i class="fa-solid fa-house text-xs text-brand-500"></i>
                         <span>Trang chủ</span>
                     </a>
 
                     <!-- Dropdown Dịch vụ (Mega-menu phong phú) -->
                     <div class="relative group">
-                        <button type="button" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-slate-700 dark:text-slate-200 group-hover:text-brand-600 dark:group-hover:text-white group-hover:bg-slate-100/80 dark:group-hover:bg-slate-800/80 transition-all duration-200 font-semibold border border-transparent">
+                        <button type="button" class="px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-slate-700 dark:text-slate-200 group-hover:text-brand-600 dark:group-hover:text-white group-hover:bg-slate-100/80 dark:group-hover:bg-slate-800/80 transition-all duration-200 font-semibold border border-transparent cursor-pointer">
                             <i class="fa-solid fa-screwdriver-wrench text-xs text-blue-500"></i>
                             <span>Dịch vụ</span>
                             <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 group-hover:rotate-180 transition-transform duration-200"></i>
@@ -273,9 +267,7 @@
                                     <a href="/uoc-tinh-chi-phi?device=iPhone" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-brand-200/50">
                                         <span class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/40 text-brand-600 dark:text-sky-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-mobile-screen"></i></span>
                                         <div class="min-w-0">
-                                            <div class="flex items-center gap-1">
-                                                <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-brand-600 truncate">Sửa Điện thoại</span>
-                                            </div>
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-brand-600 truncate">Sửa Điện thoại</span>
                                             <span class="block text-[10.5px] text-slate-400 truncate">iPhone, Samsung, Xiaomi</span>
                                         </div>
                                     </a>
@@ -327,53 +319,38 @@
                     </div>
 
                     <!-- Bảng giá dịch vụ -->
-                    <a href="/uoc-tinh-chi-phi" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/uoc-tinh-chi-phi')) %>">
+                    <a href="/uoc-tinh-chi-phi" class="px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/uoc-tinh-chi-phi')) %>">
                         <i class="fa-solid fa-tags text-xs text-amber-500"></i>
                         <span>Bảng giá dịch vụ</span>
-                        <span class="hidden 2xl:inline-block px-1.5 py-0.2 rounded text-[9.5px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/60 border border-amber-200/60 dark:border-amber-800/60">Trọn gói</span>
                     </a>
 
                     <!-- Tra cứu bảo hành -->
-                    <a href="/#tra-cuu" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/tra-cuu')) %>">
+                    <a href="/#tra-cuu" class="px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/tra-cuu')) %>">
                         <i class="fa-solid fa-shield-halved text-xs text-indigo-500"></i>
                         <span>Tra cứu bảo hành</span>
                     </a>
 
                     <!-- Đặt lịch hẹn -->
-                    <a href="/dat-lich" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/dat-lich')) %>">
+                    <a href="/dat-lich" class="px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/dat-lich')) %>">
                         <span class="relative flex h-2 w-2">
                             <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                             <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                         </span>
-                        <i class="fa-regular fa-calendar-check text-xs text-emerald-500"></i>
                         <span>Đặt lịch hẹn</span>
-                        <span class="px-1.5 py-0.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-[9px] font-bold leading-none shadow-2xs">Ưu tiên</span>
                     </a>
 
                     <!-- Chi nhánh -->
-                    <a href="#lien-he" class="hidden xl:flex px-2.5 xl:px-3 py-1.5 rounded-xl items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-all duration-200 font-semibold border border-transparent">
+                    <a href="#lien-he" class="hidden xl:flex px-3 py-1.5 rounded-xl items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-all duration-200 font-semibold border border-transparent">
                         <i class="fa-solid fa-location-dot text-xs text-rose-500"></i>
                         <span>Chi nhánh</span>
-                        <span class="hidden 2xl:inline-block px-1.5 py-0.2 rounded text-[9.5px] font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/60 border border-rose-200/60 dark:border-rose-800/60">12 điểm</span>
                     </a>
                 </nav>
             </div>
 
-            <!-- CỤM GIỮA: THANH TÌM KIẾM NHANH (QUICK LOOKUP TRIGGER) ĐIỀN ĐẦY KHOẢNG TRỐNG -->
-            <div class="hidden xl:flex items-center flex-1 max-w-[220px] 2xl:max-w-[260px] mx-2">
-                <button type="button" onclick="focusQuickSearch()" class="w-full h-9 px-3 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200/80 dark:border-slate-700/80 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:border-brand-400/70 hover:bg-white dark:hover:bg-slate-800 transition flex items-center justify-between text-xs group cursor-pointer shadow-2xs">
-                    <span class="flex items-center gap-2 truncate">
-                        <i class="fa-solid fa-magnifying-glass text-[11px] text-slate-400 group-hover:text-brand-500 transition"></i>
-                        <span class="truncate font-medium text-[11.5px]">Tra cứu mã phiếu...</span>
-                    </span>
-                    <kbd class="px-1.5 py-0.5 rounded bg-white dark:bg-slate-700 text-[10px] font-mono font-bold text-slate-400 dark:text-slate-300 border border-slate-200 dark:border-slate-600 shadow-2xs">Ctrl K</kbd>
-                </button>
-            </div>
-
-            <!-- CỤM PHẢI: GIAO DIỆN SÁNG/TỐI + TÀI KHOẢN & LIÊN HỆ -->
-            <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+            <!-- CỤM PHẢI: GIAO DIỆN SÁNG/TỐI + TÀI KHOẢN -->
+            <div class="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
                 <!-- Nút ấn Sáng / Tối: Thiết kế Squircle tinh tế, 1 chạm chuyển đổi -->
-                <button type="button" class="js-theme-toggle theme-btn w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-700/80 shadow-xs hover:shadow-sm transition" title="Chuyển chế độ Sáng / Tối (Ctrl + Shift + L)" aria-label="Chuyển chế độ Sáng / Tối">
+                <button type="button" class="js-theme-toggle theme-btn w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-700/80 shadow-xs hover:shadow-sm transition cursor-pointer" title="Chuyển chế độ Sáng / Tối" aria-label="Chuyển chế độ Sáng / Tối">
                     <!-- Biểu tượng mặt trăng (chế độ Sáng -> bấm chuyển sang Tối) -->
                     <i class="fa-solid fa-moon text-sm inline dark:hidden text-slate-600"></i>
                     <!-- Biểu tượng mặt trời (chế độ Tối -> bấm chuyển sang Sáng) -->
