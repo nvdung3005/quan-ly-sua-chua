@@ -171,8 +171,9 @@
         </div>
     </div>
 
-    <!-- NỘI DUNG CHI TIẾT (Bị làm mờ/che nếu chưa mở khóa 4 số cuối SĐT) -->
-    <div class="relative <%= !isUnlocked ? 'filter blur-sm select-none pointer-events-none' : '' %>" id="ticketDetailsContainer">
+    <!-- NỘI DUNG CHI TIẾT (Chỉ render dữ liệu từ server khi đã xác thực 4 số cuối SĐT) -->
+    <% if (isUnlocked) { %>
+    <div class="relative" id="ticketDetailsContainer">
         
         <!-- Tab Mốc 1: Tình trạng & Ảnh nhận máy -->
         <div id="step-tiepNhan" class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm mb-6">
@@ -338,6 +339,7 @@
                                 Từ chối sửa (Nhận lại máy)
                             </button>
                             <button type="submit" name="action" value="DONG_Y"
+                                onclick="return validateSelectedQuoteItems();"
                                 class="flex-1 sm:flex-none px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition">
                                 Xác nhận sửa các mục đã chọn
                             </button>
@@ -376,11 +378,20 @@
                                 </div>
                             </div>
                             <div class="text-right flex sm:flex-col items-center sm:items-end justify-between">
-                                <span class="text-[11px] text-slate-500">Hạn bảo hành: <strong class="text-slate-800"><%= item.ngay_het_han_bao_hanh ? new Date(item.ngay_het_han_bao_hanh).toLocaleDateString('vi-VN') : 'Đang cập nhật' %></strong></span>
-                                <span class="mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold
-                                    <%= !isExpired ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' %>">
-                                    <%= !isExpired ? 'Đang trong hạn bảo hành' : 'Đã hết hạn bảo hành' %>
-                                </span>
+                                <span class="text-[11px] text-slate-500">Hạn bảo hành: <strong class="text-slate-800"><%= item.ngay_het_han_bao_hanh ? new Date(item.ngay_het_han_bao_hanh).toLocaleDateString('vi-VN') : 'Chưa kích hoạt' %></strong></span>
+                                <% if (!item.ngay_het_han_bao_hanh) { %>
+                                    <span class="mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
+                                        Chưa kích hoạt bảo hành
+                                    </span>
+                                <% } else if (!isExpired) { %>
+                                    <span class="mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                        Đang trong hạn bảo hành
+                                    </span>
+                                <% } else { %>
+                                    <span class="mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">
+                                        Đã hết hạn bảo hành
+                                    </span>
+                                <% } %>
                             </div>
                         </div>
                     <% }) %>
@@ -393,6 +404,13 @@
         </div>
 
     </div>
+    <% } else { %>
+        <div class="bg-white rounded-3xl p-10 border border-slate-100 shadow-sm text-center text-slate-400">
+            <i class="fa-solid fa-shield-halved text-3xl text-brand-400 mb-3 block"></i>
+            <p class="text-sm font-bold text-slate-700">Thông tin chi tiết phiếu đang được bảo vệ</p>
+            <p class="text-xs text-slate-500 mt-1">Vui lòng nhập 4 số cuối số điện thoại đăng ký trên phiếu để xem ảnh ngoại quan, báo giá và thông tin bảo hành.</p>
+        </div>
+    <% } %>
 </div>
 
 <!-- LỚP BẢO MẬT: POPUP XÁC THỰC 4 SỐ CUỐI SĐT -->
@@ -423,7 +441,7 @@
             </form>
 
             <div class="mt-4 text-[11px] text-slate-400">
-                Gợi ý thử nghiệm: SĐT của phiếu là <span class="font-mono font-bold text-slate-600"><%= ticket.so_dien_thoai.slice(-4) %></span>
+                Nhập tối đa 5 lần liên tiếp • Liên hệ quầy nếu quên SĐT đăng ký
             </div>
         </div>
     </div>
@@ -448,6 +466,15 @@
             }
         });
         document.getElementById('liveQuoteTotal').innerText = total.toLocaleString('vi-VN') + 'đ';
+    }
+
+    function validateSelectedQuoteItems() {
+        const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+        if (checkedCount === 0) {
+            alert('Vui lòng tích chọn ít nhất 1 hạng mục muốn sửa, hoặc bấm "Từ chối sửa (Nhận lại máy)".');
+            return false;
+        }
+        return true;
     }
 
     // Gửi xác thực 4 số cuối SĐT

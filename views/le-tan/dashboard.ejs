@@ -235,9 +235,22 @@
                                             <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
                                                 Chờ khách duyệt (<%= p.so_gio_cho_duyet || 0 %>h)
                                             </span>
-                                        <% } else if (['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA'].includes(p.trang_thai)) { %>
+                                        <% } else if (p.trang_thai === 'THO_TU_CHOI_CHO_GIAO_LAI') { %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                                Thợ từ chối - Chờ giao lại
+                                            </span>
+                                            <% if (p.ly_do_tu_choi_tho) { %>
+                                                <div class="text-[10px] text-rose-600 mt-1 max-w-[200px] truncate" title="<%= p.ly_do_tu_choi_tho %>">
+                                                    Lý do: <%= p.ly_do_tu_choi_tho %>
+                                                </div>
+                                            <% } %>
+                                        <% } else if (p.trang_thai === 'HOAN_TAT_CHO_TRA') { %>
                                             <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                                Chờ bàn giao máy
+                                                Hoàn tất - Chờ trả máy
+                                            </span>
+                                        <% } else if (p.trang_thai === 'DA_DONG_GOI_CHO_TRA') { %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                                Đã đóng gói - Chờ trả máy
                                             </span>
                                         <% } else if (p.trang_thai === 'DA_BAN_GIAO') { %>
                                             <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
@@ -264,24 +277,26 @@
                                     <td class="py-4 px-4 text-right space-y-1">
                                         <!-- Thao tác tùy theo trạng thái -->
                                         <% if (p.trang_thai === 'CHO_KHACH_DUYET') { %>
-                                            <!-- Nếu đã có khách duyệt hoặc quá 24h lễ tân gọi xác nhận -->
                                             <div class="flex items-center justify-end space-x-1">
                                                 <button type="button" onclick="openAssignRepairModal(<%= p.id %>, '<%= p.nhan_vien_kiem_tra_id %>')"
                                                     class="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shadow-sm">
                                                     Giao sửa chữa
                                                 </button>
-                                                <% if (is24hOver) { %>
-                                                    <button type="button" onclick="openCall24hModal(<%= p.id %>)"
-                                                        class="px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px]" title="Xử lý gọi điện cho khách">
-                                                        <i class="fa-solid fa-phone"></i>
-                                                    </button>
-                                                <% } %>
+                                                <button type="button" onclick="openCall24hModal(<%= p.id %>)"
+                                                    class="px-2 py-1.5 rounded-lg <%= is24hOver ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-800' %> font-bold text-[11px]" title="Gọi xác nhận sửa hộ / Chuyển đóng gói trả khách">
+                                                    <i class="fa-solid fa-phone"></i>
+                                                </button>
                                             </div>
+                                        <% } else if (p.trang_thai === 'THO_TU_CHOI_CHO_GIAO_LAI') { %>
+                                            <button type="button" onclick="openReassignTechModal(<%= p.id %>, '<%= p.nhan_vien_kiem_tra_id %>')"
+                                                class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] shadow-sm">
+                                                <i class="fa-solid fa-repeat mr-1"></i>Giao lại thợ
+                                            </button>
                                         <% } else if (['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA'].includes(p.trang_thai)) { %>
                                             <form action="/le-tan/phieu/<%= p.id %>/ban-giao" method="POST" onsubmit='return confirm("Xác nhận đã thu tiền <%= Number(p.tong_thanh_toan).toLocaleString("vi-VN") %>đ và bàn giao máy cho khách?");'>
                                                 <button type="submit"
                                                     class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-sm">
-                                                    Thu tiền & Bàn giao
+                                                    Thu tiền &amp; Bàn giao
                                                 </button>
                                             </form>
                                         <% } else { %>
@@ -298,18 +313,18 @@
     </main>
 </div>
 
-<!-- Modal Giao sửa chữa (Gợi ý thợ cũ nếu < 5 máy hoặc điều phối thợ khác) -->
+<!-- Modal Giao sửa chữa / Giao lại kỹ thuật viên -->
 <div id="assignRepairModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-            <h3 class="font-bold text-slate-800 text-sm">Giao Phiếu Sửa Chữa</h3>
+            <h3 class="font-bold text-slate-800 text-sm" id="assignModalTitle">Giao Phiếu Sửa Chữa</h3>
             <button onclick="closeAssignRepairModal()" class="text-slate-400 hover:text-slate-600 p-1">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
         </div>
         <form id="assignRepairForm" method="POST" action="">
             <div class="mb-4">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Chọn kỹ thuật viên thực hiện sửa chữa</label>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2" id="assignModalLabel">Chọn kỹ thuật viên thực hiện sửa chữa</label>
                 <div class="space-y-2" id="techSelectList">
                     <% technicians.forEach(tech => { %>
                         <label class="flex items-center justify-between p-3 rounded-xl border text-xs cursor-pointer transition
@@ -325,16 +340,61 @@
                     <% }) %>
                 </div>
             </div>
-            <p class="text-[11px] text-slate-400 mb-4">Khi bàn giao sửa chữa, hệ thống sẽ tự động giữ chỗ linh kiện trong kho.</p>
+            <p class="text-[11px] text-slate-400 mb-4" id="assignModalNote">Khi bàn giao sửa chữa, hệ thống sẽ tự động giữ chỗ linh kiện trong kho.</p>
             <div class="flex items-center justify-end space-x-2">
                 <button type="button" onclick="closeAssignRepairModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">
                     Hủy
                 </button>
-                <button type="submit" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm">
+                <button type="submit" id="assignModalSubmitBtn" class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm">
                     Xác nhận giao sửa
                 </button>
             </div>
         </form>
+    </div>
+</div>
+
+<!-- Modal Xử lý Cảnh báo quá 24h (Gọi xác nhận sửa hộ khách / Chuyển đóng gói trả khách) -->
+<div id="call24hModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+            <div class="flex items-center space-x-2 text-rose-600 font-bold text-sm">
+                <i class="fa-solid fa-phone-volume"></i>
+                <span id="call24hTitle">Xác Nhận Báo Giá Qua Điện Thoại</span>
+            </div>
+            <button type="button" onclick="closeCall24hModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div id="call24hCustomerInfo" class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 text-xs mb-4">
+            Đang tải thông tin phiếu...
+        </div>
+
+        <form id="confirmForCustomerForm" method="POST" action="" class="space-y-4">
+            <div>
+                <div class="text-xs font-bold text-slate-700 mb-2">Chọn các hạng mục khách đồng ý sửa qua điện thoại:</div>
+                <div id="call24hItemsList" class="space-y-2 text-xs">
+                    <!-- Danh sách checkbox hạng mục -->
+                </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <button type="button" onclick="submitRejectForCustomer()"
+                    class="w-full sm:w-auto px-4 py-2 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-bold transition">
+                    <i class="fa-solid fa-box-open mr-1"></i>Chuyển đóng gói trả khách
+                </button>
+                <div class="flex items-center space-x-2 w-full sm:w-auto justify-end">
+                    <button type="button" onclick="closeCall24hModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">
+                        Đóng
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+                        Xác nhận sửa hộ khách
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <form id="rejectForCustomerForm" method="POST" action="" class="hidden"></form>
     </div>
 </div>
 
@@ -369,7 +429,7 @@
         </div>
 
         <!-- Form tạo phiếu RMA chuyển sang Kỹ thuật -->
-        <form id="rmaForm" action="/le-tan/bao-hanh/tao-phieu" method="POST" enctype="multipart/form-data" class="space-y-4">
+        <form id="rmaForm" action="/le-tan/bao-hanh/tao-phieu" method="POST" enctype="multipart/form-data" onsubmit="return validateRmaForm()" class="space-y-4">
             <input type="hidden" name="phieu_goc_id" id="rma_phieu_goc_id">
             <input type="hidden" name="ten_khach" id="rma_ten_khach">
             <input type="hidden" name="so_dien_thoai" id="rma_so_dien_thoai">
@@ -397,7 +457,7 @@
                     <label class="block text-xs font-bold text-slate-600 mb-1">Giao thợ kiểm tra RMA</label>
                     <select name="nhan_vien_kiem_tra_id" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
                         <% technicians.filter(t => !t.is_full).forEach(t => { %>
-                            <option value="<%= t.id %>"><%= t.ho_ten %> (<%= t.active_count %>/5)</option>
+                            <option value="<%= t.id %>"><%= t.ho_ten %> (<%= t.active_count %>/<%= t.max_load %>)</option>
                         <% }) %>
                     </select>
                 </div>
@@ -414,23 +474,115 @@
 </div>
 
 <script>
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     function openAssignRepairModal(ticketId, initialTechId) {
         const modal = document.getElementById('assignRepairModal');
         const form = document.getElementById('assignRepairForm');
+        document.getElementById('assignModalTitle').innerText = 'Giao Phiếu Sửa Chữa';
+        document.getElementById('assignModalLabel').innerText = 'Chọn kỹ thuật viên thực hiện sửa chữa';
+        document.getElementById('assignModalNote').innerText = 'Khi bàn giao sửa chữa, hệ thống sẽ tự động giữ chỗ linh kiện trong kho.';
+        document.getElementById('assignModalSubmitBtn').innerText = 'Xác nhận giao sửa';
         form.action = `/le-tan/phieu/${ticketId}/giao-sua`;
 
-        // Tự động chọn thợ cũ nếu còn suất
         const radios = form.querySelectorAll('input[name="tho_id"]');
         radios.forEach(r => {
-            if (r.value === String(initialTechId) && !r.disabled) {
-                r.checked = true;
-            }
+            r.checked = r.value === String(initialTechId) && !r.disabled;
         });
 
         modal.classList.remove('hidden');
     }
+
+    function openReassignTechModal(ticketId, previousTechId) {
+        const modal = document.getElementById('assignRepairModal');
+        const form = document.getElementById('assignRepairForm');
+        document.getElementById('assignModalTitle').innerText = 'Điều Phối Lại Kỹ Thuật Viên';
+        document.getElementById('assignModalLabel').innerText = 'Chọn kỹ thuật viên khác để tiếp nhận kiểm tra';
+        document.getElementById('assignModalNote').innerText = 'Phiếu sẽ được chuyển về trạng thái Chờ thợ nhận cho kỹ thuật viên mới.';
+        document.getElementById('assignModalSubmitBtn').innerText = 'Xác nhận giao lại';
+        form.action = `/le-tan/phieu/${ticketId}/giao-lai`;
+
+        const radios = form.querySelectorAll('input[name="tho_id"]');
+        radios.forEach(r => { r.checked = false; });
+        const firstAvailable = Array.from(radios).find(r => !r.disabled && r.value !== String(previousTechId));
+        if (firstAvailable) firstAvailable.checked = true;
+
+        modal.classList.remove('hidden');
+    }
+
     function closeAssignRepairModal() {
         document.getElementById('assignRepairModal').classList.add('hidden');
+    }
+
+    async function openCall24hModal(ticketId) {
+        const modal = document.getElementById('call24hModal');
+        const infoBox = document.getElementById('call24hCustomerInfo');
+        const listBox = document.getElementById('call24hItemsList');
+        const confirmForm = document.getElementById('confirmForCustomerForm');
+        const rejectForm = document.getElementById('rejectForCustomerForm');
+
+        confirmForm.action = `/le-tan/phieu/${ticketId}/xac-nhan-sua-ho`;
+        rejectForm.action = `/le-tan/phieu/${ticketId}/chuyen-dong-goi`;
+        infoBox.innerText = 'Đang tải thông tin phiếu...';
+        listBox.innerHTML = '';
+        modal.classList.remove('hidden');
+
+        try {
+            const res = await fetch(`/le-tan/api/phieu/${ticketId}`);
+            const data = await res.json();
+            if (!data.success) {
+                infoBox.innerHTML = `<span class="text-rose-600 font-bold">${escapeHtml(data.message)}</span>`;
+                return;
+            }
+            const t = data.ticket;
+            document.getElementById('call24hTitle').innerText = `Gọi Xác Nhận Báo Giá • ${t.ma_phieu}`;
+            infoBox.innerHTML = `
+                <div class="font-bold text-slate-800">${escapeHtml(t.ten_khach)} — <a href="tel:${escapeHtml(t.so_dien_thoai)}" class="text-brand-600 font-mono underline">${escapeHtml(t.so_dien_thoai)}</a></div>
+                <div class="text-slate-500 mt-0.5">Thiết bị: <strong>${escapeHtml(t.ten_thiet_bi)}</strong></div>
+                <div class="text-slate-500 mt-0.5">Chẩn đoán: ${escapeHtml(t.ket_luan_kiem_tra || 'Chưa có')}</div>
+            `;
+
+            if (!t.items || t.items.length === 0) {
+                listBox.innerHTML = '<div class="text-slate-400 italic">Phiếu chưa có hạng mục báo giá nào.</div>';
+                return;
+            }
+
+            listBox.innerHTML = t.items.map(it => {
+                const total = (Number(it.don_gia_linh_kien || 0) + Number(it.don_gia_tien_cong || 0)) * Number(it.so_luong || 1);
+                return `
+                    <label class="flex items-center justify-between p-3 rounded-xl border border-slate-200 hover:border-brand-400 cursor-pointer bg-white">
+                        <div class="flex items-center space-x-2">
+                            <input type="checkbox" name="selected_items" value="${Number(it.id)}" ${it.khach_dong_y ? 'checked' : ''} class="rounded text-brand-600">
+                            <div>
+                                <div class="font-bold text-slate-800">${escapeHtml(it.ten_linh_kien)}</div>
+                                <div class="text-[11px] text-slate-400">SL: ${Number(it.so_luong || 1)} • Bảo hành ${Number(it.thoi_han_bao_hanh_thang || 0)} tháng</div>
+                            </div>
+                        </div>
+                        <span class="font-black text-brand-700">${total.toLocaleString('vi-VN')}đ</span>
+                    </label>
+                `;
+            }).join('');
+        } catch (e) {
+            console.error(e);
+            infoBox.innerHTML = '<span class="text-rose-600 font-bold">Không thể tải thông tin phiếu.</span>';
+        }
+    }
+
+    function closeCall24hModal() {
+        document.getElementById('call24hModal').classList.add('hidden');
+    }
+
+    function submitRejectForCustomer() {
+        if (confirm('Xác nhận khách hàng từ chối sửa và chuyển máy về Kỹ thuật viên đóng gói nguyên trạng trả khách?')) {
+            document.getElementById('rejectForCustomerForm').submit();
+        }
     }
 
     function openRmaModal() {
@@ -438,6 +590,15 @@
     }
     function closeRmaModal() {
         document.getElementById('rmaModal').classList.add('hidden');
+    }
+
+    function validateRmaForm() {
+        const origId = document.getElementById('rma_phieu_goc_id').value.trim();
+        if (!origId) {
+            alert('Vui lòng nhập mã phiếu sửa cũ và bấm "Kiểm tra hạn" trước khi tạo phiếu RMA!');
+            return false;
+        }
+        return true;
     }
 
     async function checkOldTicketWarranty() {
@@ -451,7 +612,8 @@
             resultBox.classList.remove('hidden');
 
             if (!data.success) {
-                resultBox.innerHTML = `<span class="text-rose-600 font-bold">${data.message}</span>`;
+                document.getElementById('rma_phieu_goc_id').value = '';
+                resultBox.innerHTML = `<span class="text-rose-600 font-bold">${escapeHtml(data.message)}</span>`;
                 return;
             }
 
@@ -462,11 +624,11 @@
             document.getElementById('rma_ten_thiet_bi').value = t.ten_thiet_bi;
 
             let itemsHtml = '';
-            t.warranty_items.forEach(it => {
+            (t.warranty_items || []).forEach(it => {
                 itemsHtml += `
                     <div class="flex items-center justify-between p-2 rounded-lg bg-white border border-purple-200 mt-1">
                         <div>
-                            <strong>${it.ten_linh_kien}</strong> (Serial: ${it.ma_serial || 'Theo phiếu'})
+                            <strong>${escapeHtml(it.ten_linh_kien)}</strong> (Serial: ${escapeHtml(it.ma_serial || 'Theo phiếu')})
                         </div>
                         <span class="px-2 py-0.5 rounded text-[10px] font-bold ${it.con_bao_hanh ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
                             ${it.con_bao_hanh ? 'Còn bảo hành' : 'Hết hạn bảo hành'}
@@ -476,9 +638,9 @@
             });
 
             resultBox.innerHTML = `
-                <div class="font-bold text-slate-800 mb-1">Khách: ${t.ten_khach} - ${t.so_dien_thoai} (${t.ten_thiet_bi})</div>
+                <div class="font-bold text-slate-800 mb-1">Khách: ${escapeHtml(t.ten_khach)} - ${escapeHtml(t.so_dien_thoai)} (${escapeHtml(t.ten_thiet_bi)})</div>
                 <div class="text-[11px] text-slate-500 mb-2">Các linh kiện đã thay ở phiếu trước:</div>
-                ${itemsHtml}
+                ${itemsHtml || '<div class="text-slate-400 italic">Không có hạng mục linh kiện nào ở phiếu gốc</div>'}
             `;
         } catch (e) {
             console.error(e);

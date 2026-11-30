@@ -24,6 +24,8 @@ const phieuSuaModel = {
         if (status) {
             if (status === 'CANH_BAO_24H') {
                 sql += ` AND p.trang_thai = 'CHO_KHACH_DUYET' AND TIMESTAMPDIFF(HOUR, p.thoi_diem_gui_bao_gia, NOW()) >= 24`;
+            } else if (status === 'CHO_TRA_MAY') {
+                sql += ` AND p.trang_thai IN ('HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA')`;
             } else {
                 sql += ` AND p.trang_thai = ?`;
                 params.push(status);
@@ -137,54 +139,123 @@ const phieuSuaModel = {
         phu_kien_kem_theo, mo_ta_loi_ban_dau, anh_tiep_nhan = '', hen_tra_du_kien,
         nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id, lich_hen_id = null
     }) {
-        // Kiểm tra xem thợ có bị quá tải không (>= 5 máy)
-        const [configs] = await pool.query('SELECT so_may_toi_da_moi_tho FROM cau_hinh_he_thong WHERE id = 1');
-        const maxMay = configs[0] ? Number(configs[0].so_may_toi_da_moi_tho || 5) : 5;
+        const conn = await pool.getConnection();
+        try {
+            await conn.beginTransaction();
 
-        const [loadRow] = await pool.query(
-            `SELECT COUNT(*) as active_count 
-             FROM phieu_sua_chua 
-             WHERE (
-                (nhan_vien_kiem_tra_id = ? AND trang_thai IN ('CHO_THO_NHAN', 'DANG_KIEM_TRA'))
-                OR
-                (nhan_vien_sua_chua_id = ? AND trang_thai IN ('DANG_SUA_CHUA', 'KHACH_TU_CHOI_CHO_DONG_GOI'))
-             )`,
-            [nhan_vien_kiem_tra_id, nhan_vien_kiem_tra_id]
-        );
+            // Kiểm tra xem thợ có bị quá tải không (>= maxMay)
+            const [configs] = await conn.query('SELECT so_may_toi_da_moi_tho FROM cau_hinh_he_thong WHERE id = 1');
+            const maxMay = configs[0] ? Number(configs[0].so_may_toi_da_moi_tho || 5) : 5;
 
-        if (Number(loadRow[0].active_count) >= maxMay) {
-            throw new Error(`Kỹ thuật viên đã đạt giới hạn tối đa (${maxMay}/${maxMay} máy). Vui lòng phân công cho thợ khác!`);
-        }
-
-        // Sinh mã phiếu SC2026-xxx
-        const [maxRow] = await pool.query("SELECT MAX(id) as max_id FROM phieu_sua_chua WHERE loai_phieu = 'SUA_CHUA'");
-        const nextId = (maxRow[0].max_id || 0) + 1;
-        const ma_phieu = `SC2026-${String(nextId).padStart(3, '0')}`;
-
-        const [res] = await pool.query(
-            `INSERT INTO phieu_sua_chua (
-                ma_phieu, loai_phieu, lich_hen_id, ten_khach, so_dien_thoai,
-                ten_thiet_bi, imei_thiet_bi, mat_khau_man_hinh, phu_kien_kem_theo,
-                mo_ta_loi_ban_dau, anh_tiep_nhan, hen_tra_du_kien,
-                nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id, trang_thai
-            ) VALUES (?, 'SUA_CHUA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CHO_THO_NHAN')`,
-            [
-                ma_phieu, lich_hen_id || null, ten_khach, so_dien_thoai,
-                ten_thiet_bi, imei_thiet_bi || null, mat_khau_man_hinh || null,
-                phu_kien_kem_theo || null, mo_ta_loi_ban_dau, anh_tiep_nhan || null,
-                hen_tra_du_kien, nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id
-            ]
-        );
-
-        // Nếu tạo từ lịch hẹn -> cập nhật lịch hẹn thành DA_LAP_PHIEU
-        if (lich_hen_id) {
-            await pool.query(
-                `UPDATE lich_hen SET trang_thai = 'DA_LAP_PHIEU' WHERE id = ?`,
-                [lich_hen_id]
+            const [loadRow] = await conn.query(
+                `SELECT COUNT(*) as active_count 
+                 FROM phieu_sua_chua 
+                 WHERE (
+                    (nhan_vien_kiem_tra_id = ? AND trang_thai IN ('CHO_THO_NHAN', 'DANG_KIEM_TRA'))
+                    OR
+                    (nhan_vien_sua_chua_id = ? AND trang_thai IN ('DANG_SUA_CHUA', 'KHACH_TU_CHOI_CHO_DONG_GOI'))
+                 )`,
+                [nhan_vien_kiem_tra_id, nhan_vien_kiem_tra_id]
             );
-        }
 
-        return { id: res.insertId, ma_phieu };
+            if (Number(loadRow[0].active_count) >= maxMay) {
+                throw new Error(`Kỹ thuật viên đã đạt giới hạn tối đa (${maxMay}/${maxMay} máy). Vui lòng phân công cho thợ khác!`);
+            }
+
+            // Sinh mã phiếu SC{YEAR}-xxx an toàn không trùng lặp
+            const year = new Date().getFullYear();
+            const prefix = `SC${year}-`;
+            const [maxRow] = await conn.query(
+                `SELECT MAX(CAST(SUBSTRING_INDEX(ma_phieu, '-', -1) AS UNSIGNED)) as max_seq
+                 FROM phieu_sua_chua
+                 WHERE ma_phieu LIKE ? FOR UPDATE`,
+                [`${prefix}%`]
+            );
+            const nextSeq = Number(maxRow[0].max_seq || 0) + 1;
+            const ma_phieu = `${prefix}${String(nextSeq).padStart(3, '0')}`;
+
+            const [res] = await conn.query(
+                `INSERT INTO phieu_sua_chua (
+                    ma_phieu, loai_phieu, lich_hen_id, ten_khach, so_dien_thoai,
+                    ten_thiet_bi, imei_thiet_bi, mat_khau_man_hinh, phu_kien_kem_theo,
+                    mo_ta_loi_ban_dau, anh_tiep_nhan, hen_tra_du_kien,
+                    nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id, trang_thai
+                ) VALUES (?, 'SUA_CHUA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CHO_THO_NHAN')`,
+                [
+                    ma_phieu, lich_hen_id || null, ten_khach, so_dien_thoai,
+                    ten_thiet_bi, imei_thiet_bi || null, mat_khau_man_hinh || null,
+                    phu_kien_kem_theo || null, mo_ta_loi_ban_dau, anh_tiep_nhan || null,
+                    hen_tra_du_kien, nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id
+                ]
+            );
+
+            // Nếu tạo từ lịch hẹn -> cập nhật lịch hẹn thành DA_LAP_PHIEU
+            if (lich_hen_id) {
+                await conn.query(
+                    `UPDATE lich_hen SET trang_thai = 'DA_LAP_PHIEU' WHERE id = ?`,
+                    [lich_hen_id]
+                );
+            }
+
+            await conn.commit();
+            return { id: res.insertId, ma_phieu };
+        } catch (error) {
+            await conn.rollback();
+            throw error;
+        } finally {
+            conn.release();
+        }
+    },
+
+    /**
+     * Lễ tân điều phối lại phiếu khi kỹ thuật viên từ chối nhận (THO_TU_CHOI_CHO_GIAO_LAI)
+     */
+    async giaoLaiThoKiemTra(ticketId, tho_id) {
+        const conn = await pool.getConnection();
+        try {
+            await conn.beginTransaction();
+
+            const [tickets] = await conn.query('SELECT * FROM phieu_sua_chua WHERE id = ? FOR UPDATE', [ticketId]);
+            if (tickets.length === 0) throw new Error('Không tìm thấy phiếu');
+            if (tickets[0].trang_thai !== 'THO_TU_CHOI_CHO_GIAO_LAI') {
+                throw new Error('Chỉ có thể giao lại thợ đối với phiếu đang ở trạng thái Thợ từ chối');
+            }
+
+            const [configs] = await conn.query('SELECT so_may_toi_da_moi_tho FROM cau_hinh_he_thong WHERE id = 1');
+            const maxMay = configs[0] ? Number(configs[0].so_may_toi_da_moi_tho || 5) : 5;
+
+            const [loadRow] = await conn.query(
+                `SELECT COUNT(*) as active_count 
+                 FROM phieu_sua_chua 
+                 WHERE (
+                    (nhan_vien_kiem_tra_id = ? AND trang_thai IN ('CHO_THO_NHAN', 'DANG_KIEM_TRA'))
+                    OR
+                    (nhan_vien_sua_chua_id = ? AND trang_thai IN ('DANG_SUA_CHUA', 'KHACH_TU_CHOI_CHO_DONG_GOI'))
+                 )`,
+                [tho_id, tho_id]
+            );
+
+            if (Number(loadRow[0].active_count) >= maxMay) {
+                throw new Error(`Kỹ thuật viên đã đạt định mức tối đa ${maxMay}/${maxMay} máy. Vui lòng chọn người khác!`);
+            }
+
+            await conn.query(
+                `UPDATE phieu_sua_chua
+                 SET nhan_vien_kiem_tra_id = ?,
+                     trang_thai = 'CHO_THO_NHAN',
+                     ly_do_tu_choi_tho = NULL
+                 WHERE id = ?`,
+                [tho_id, ticketId]
+            );
+
+            await conn.commit();
+            return true;
+        } catch (error) {
+            await conn.rollback();
+            throw error;
+        } finally {
+            conn.release();
+        }
     },
 
     /**
@@ -198,6 +269,9 @@ const phieuSuaModel = {
             const [tickets] = await conn.query('SELECT * FROM phieu_sua_chua WHERE id = ? FOR UPDATE', [ticketId]);
             if (tickets.length === 0) throw new Error('Không tìm thấy phiếu');
             const ticket = tickets[0];
+            if (ticket.trang_thai !== 'CHO_KHACH_DUYET') {
+                throw new Error('Phiếu hiện không ở trạng thái Chờ khách duyệt báo giá (hoặc đã được giao sửa trước đó)');
+            }
 
             // Kiểm tra tải thợ được chọn
             const [configs] = await conn.query('SELECT so_may_toi_da_moi_tho FROM cau_hinh_he_thong WHERE id = 1');
@@ -223,8 +297,11 @@ const phieuSuaModel = {
                 `SELECT * FROM chi_tiet_phieu_sua WHERE phieu_sua_id = ? AND khach_dong_y = 1`,
                 [ticketId]
             );
+            if (items.length === 0) {
+                throw new Error('Không có hạng mục nào được khách đồng ý sửa chữa!');
+            }
 
-            // Giữ chỗ kho
+            // Giữ chỗ kho (kiểm tra đủ tồn khả dụng)
             await khoModel.reserveStock(items, conn);
 
             // Chuyển trạng thái sang DANG_SUA_CHUA
@@ -261,16 +338,18 @@ const phieuSuaModel = {
                 throw new Error('Phiếu chưa ở trạng thái sẵn sàng bàn giao cho khách');
             }
 
-            const now = new Date();
-
             // Kích hoạt ngày hết hạn bảo hành cho từng linh kiện khách đã sửa
+            // Lưu ý: Với phiếu RMA 0đ đã kế thừa hạn bảo hành gốc thì giữ nguyên, không gia hạn mới
             const [items] = await conn.query(
-                `SELECT id, thoi_han_bao_hanh_thang FROM chi_tiet_phieu_sua 
+                `SELECT id, thoi_han_bao_hanh_thang, ngay_het_han_bao_hanh FROM chi_tiet_phieu_sua 
                  WHERE phieu_sua_id = ? AND khach_dong_y = 1`,
                 [ticketId]
             );
 
             for (const item of items) {
+                if (Number(ticket.la_bao_hanh_0d) === 1 && item.ngay_het_han_bao_hanh) {
+                    continue;
+                }
                 const months = Number(item.thoi_han_bao_hanh_thang || 0);
                 if (months > 0) {
                     await conn.query(

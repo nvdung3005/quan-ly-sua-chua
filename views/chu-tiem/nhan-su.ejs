@@ -50,7 +50,7 @@
                 <div class="p-4 rounded-2xl bg-amber-50/50 border border-amber-100">
                     <label class="block text-xs font-bold text-slate-700 mb-1">Phí kiểm tra thu nếu khách từ chối sửa:</label>
                     <div class="flex items-center space-x-2">
-                        <input type="number" name="phi_kiem_tra_tu_choi" value="<%= config.phi_kiem_tra_tu_choi %>" min="0" step="10000" required
+                        <input type="number" name="phi_kiem_tra_tu_choi" value="<%= config.phi_kiem_tra_tu_choi %>" min="0" step="1000" required
                             class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm font-black text-amber-700 text-center bg-white">
                         <span class="text-xs text-slate-500 whitespace-nowrap">VNĐ</span>
                     </div>
@@ -129,7 +129,9 @@
                                 </td>
 
                                 <td class="py-3.5 px-4 text-right space-x-1">
-                                    <button type="button" onclick="openEditUserModal(<%= JSON.stringify(u).replace(/"/g, '&quot;') %>)"
+                                    <button type="button" title="Chỉnh sửa nhân viên"
+                                        data-user="<%= JSON.stringify(u) %>"
+                                        onclick="openEditUserModal(this)"
                                         class="p-1.5 rounded-lg border text-slate-500 hover:text-purple-600 hover:border-purple-300">
                                         <i class="fa-solid fa-pen-to-square"></i>
                                     </button>
@@ -198,17 +200,17 @@
             <div class="grid grid-cols-3 gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lương Cơ Bản</label>
-                    <input type="number" name="luong_co_ban" value="7000000" min="0" step="500000"
+                    <input type="number" name="luong_co_ban" value="7000000" min="0" step="1000"
                         class="w-full px-2 py-1.5 border rounded-xl text-xs">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-brand-600 mb-1">% Hoa Hồng KT</label>
-                    <input type="number" name="phan_tram_hoa_hong" value="20" min="0" max="100" step="1"
+                    <input type="number" name="phan_tram_hoa_hong" value="20" min="0" max="100" step="0.5"
                         class="w-full px-2 py-1.5 border rounded-xl text-xs">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-emerald-600 mb-1">Thưởng Đơn Lễ Tân</label>
-                    <input type="number" name="thuong_moi_don" value="15000" min="0" step="5000"
+                    <input type="number" name="thuong_moi_don" value="15000" min="0" step="1000"
                         class="w-full px-2 py-1.5 border rounded-xl text-xs">
                 </div>
             </div>
@@ -263,15 +265,15 @@
             <div class="grid grid-cols-3 gap-3 p-3 rounded-2xl bg-slate-50 border border-slate-100">
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Lương Cơ Bản</label>
-                    <input type="number" name="luong_co_ban" id="eu_luong" min="0" step="500000" class="w-full px-2 py-1.5 border rounded-xl text-xs">
+                    <input type="number" name="luong_co_ban" id="eu_luong" min="0" step="1000" class="w-full px-2 py-1.5 border rounded-xl text-xs">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-brand-600 mb-1">% Hoa Hồng KT</label>
-                    <input type="number" name="phan_tram_hoa_hong" id="eu_hh" min="0" max="100" class="w-full px-2 py-1.5 border rounded-xl text-xs">
+                    <input type="number" name="phan_tram_hoa_hong" id="eu_hh" min="0" max="100" step="0.5" class="w-full px-2 py-1.5 border rounded-xl text-xs">
                 </div>
                 <div>
                     <label class="block text-[10px] font-bold uppercase text-emerald-600 mb-1">Thưởng Đơn Lễ Tân</label>
-                    <input type="number" name="thuong_moi_don" id="eu_thuong" min="0" step="5000" class="w-full px-2 py-1.5 border rounded-xl text-xs">
+                    <input type="number" name="thuong_moi_don" id="eu_thuong" min="0" step="1000" class="w-full px-2 py-1.5 border rounded-xl text-xs">
                 </div>
             </div>
 
@@ -293,15 +295,18 @@
         document.getElementById('createUserModal').classList.add('hidden');
     }
 
-    function openEditUserModal(u) {
+    function openEditUserModal(btnOrUser) {
+        const u = btnOrUser && btnOrUser.dataset ? JSON.parse(btnOrUser.dataset.user) : btnOrUser;
         document.getElementById('editModalTitle').innerText = 'Chỉnh sửa: ' + u.ho_ten;
-        document.getElementById('editUserForm').action = `/chu-tiem/nhan-su/${u.id}`;
-        document.getElementById('eu_ho_ten').value = u.ho_ten;
-        document.getElementById('eu_sdt').value = u.so_dien_thoai;
-        document.getElementById('eu_vai_tro').value = u.vai_tro;
-        document.getElementById('eu_luong').value = u.luong_co_ban;
-        document.getElementById('eu_hh').value = u.phan_tram_hoa_hong;
-        document.getElementById('eu_thuong').value = u.thuong_moi_don;
+        const form = document.getElementById('editUserForm');
+        form.reset();
+        form.action = `/chu-tiem/nhan-su/${u.id}`;
+        document.getElementById('eu_ho_ten').value = u.ho_ten || '';
+        document.getElementById('eu_sdt').value = u.so_dien_thoai || '';
+        document.getElementById('eu_vai_tro').value = u.vai_tro || 'LE_TAN';
+        document.getElementById('eu_luong').value = u.luong_co_ban ?? 0;
+        document.getElementById('eu_hh').value = u.phan_tram_hoa_hong ?? 0;
+        document.getElementById('eu_thuong').value = u.thuong_moi_don ?? 15000;
         document.getElementById('editUserModal').classList.remove('hidden');
     }
     function closeEditUserModal() {

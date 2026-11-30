@@ -182,7 +182,12 @@
                                                     <% if (it.la_dich_vu_khong_vat_tu) { %>
                                                         <span class="text-slate-400 italic">Dịch vụ phần mềm (không có Serial)</span>
                                                     <% } else { %>
-                                                        <button type="button" onclick="openSerialBindingModal(<%= ticket.id %>, <%= it.id %>, <%= it.linh_kien_id %>, '<%= it.ten_linh_kien %>')"
+                                                        <button type="button"
+                                                            data-ticket-id="<%= ticket.id %>"
+                                                            data-item-id="<%= it.id %>"
+                                                            data-linh-kien-id="<%= it.linh_kien_id %>"
+                                                            data-item-name="<%= it.ten_linh_kien %>"
+                                                            onclick="openSerialBindingModal(this)"
                                                             class="px-3 py-1 rounded-lg border border-indigo-300 text-indigo-700 hover:bg-indigo-50 text-[11px] font-bold">
                                                             <i class="fa-solid fa-barcode mr-1"></i>
                                                             <span id="serial-label-<%= it.id %>">Gắn mã Serial kho</span>
@@ -194,9 +199,10 @@
                                     <% } %>
                                 </div>
 
-                                <form action="/ky-thuat/phieu/<%= ticket.id %>/hoan-tat" method="POST" class="inline">
+                                <form action="/ky-thuat/phieu/<%= ticket.id %>/hoan-tat" method="POST" class="inline" onsubmit="return syncSerialsBeforeSubmit(<%= ticket.id %>)">
                                     <input type="hidden" name="action" value="SUA_XONG">
-                                    <button type="submit" onclick="return confirm('Xác nhận đã sửa chữa xong, test máy ổn định và trừ kho thật?');"
+                                    <input type="hidden" name="serial_assignments" id="serial-assignments-<%= ticket.id %>" value="{}">
+                                    <button type="submit"
                                         class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition flex items-center space-x-2">
                                         <i class="fa-solid fa-circle-check"></i>
                                         <span>Hoàn Tất Sửa Chữa (Chuyển trả máy & Giải phóng suất giữ)</span>
@@ -277,7 +283,7 @@
                             <option value="">-- Chọn linh kiện / dịch vụ --</option>
                             <% partsList.forEach(p => { %>
                                 <option value="<%= p.id %>" data-lk="<%= p.gia_ban_linh_kien %>" data-cong="<%= p.tien_cong %>">
-                                    <%= p.ten_linh_kien %> (<%= p.nhom_dich_vu %> - <%= Number(p.gia_ban_linh_kien + p.tien_cong).toLocaleString('vi-VN') %>đ)
+                                    <%= p.ten_linh_kien %> (<%= p.nhom_dich_vu %> - <%= (Number(p.gia_ban_linh_kien) + Number(p.tien_cong)).toLocaleString('vi-VN') %>đ)
                                 </option>
                             <% }) %>
                         </select>
@@ -357,15 +363,26 @@
                 </div>
             </div>
 
-            <!-- Nhánh 1: Lỗi NSX -> Chọn linh kiện mới xuất kho -->
+            <!-- Chọn linh kiện dùng chung cho cả 2 nhánh (bắt buộc để ghi nhận chi tiết RMA) -->
+            <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Linh kiện / Dịch vụ liên quan <span class="text-rose-500">*</span></label>
+                <select name="linh_kien_id" id="rmaLinhKienSelect" required onchange="handleRmaPartChange(this)"
+                    class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+                    <option value="">-- Chọn linh kiện / dịch vụ kho --</option>
+                    <% partsList.forEach(p => { %>
+                        <option value="<%= p.id %>" data-lk="<%= p.gia_ban_linh_kien %>" data-cong="<%= p.tien_cong %>" data-no-stock="<%= p.la_dich_vu_khong_vat_tu ? '1' : '0' %>">
+                            <%= p.ten_linh_kien %> (<%= p.la_dich_vu_khong_vat_tu ? 'Dịch vụ' : 'Khả dụng: ' + p.kha_dung %>)
+                        </option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <!-- Nhánh 1: Lỗi NSX -> Chọn mã Serial mới xuất kho 0đ -->
             <div id="rmaNsxSection" class="space-y-3 p-3 rounded-xl bg-purple-50/30 border border-purple-100">
                 <div>
-                    <label class="block text-xs font-bold text-slate-600 mb-1">Linh kiện mới xuất kho thay thế 0đ:</label>
-                    <select name="linh_kien_id" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
-                        <option value="">-- Chọn linh kiện kho --</option>
-                        <% partsList.forEach(p => { %>
-                            <option value="<%= p.id %>"><%= p.ten_linh_kien %></option>
-                        <% }) %>
+                    <label class="block text-xs font-bold text-purple-900 mb-1">Mã Serial linh kiện mới xuất đổi bảo hành 0đ (nếu có):</label>
+                    <select name="serial_id" id="rmaSerialSelect" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white font-mono">
+                        <option value="">-- Chọn linh kiện trước để tải danh sách Serial --</option>
                     </select>
                 </div>
             </div>
@@ -374,7 +391,7 @@
             <div id="rmaUserSection" class="hidden space-y-3 p-3 rounded-xl bg-rose-50/30 border border-rose-100">
                 <div>
                     <label class="block text-xs font-bold text-rose-800 mb-1">Lý do từ chối bảo hành 0đ:</label>
-                    <input type="text" name="ly_do_tu_choi_bao_hanh" placeholder="VD: Quỳ tím bên trong chuyển đỏ do vào nước, vỡ cấn màn hình..."
+                    <input type="text" name="ly_do_tu_choi_bao_hanh" id="rmaLyDoTuChoi" placeholder="VD: Quỳ tím bên trong chuyển đỏ do vào nước, vỡ cấn màn hình..."
                         class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs">
                 </div>
                 <div>
@@ -385,11 +402,11 @@
                 <div class="grid grid-cols-2 gap-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">Giá linh kiện tính khách:</label>
-                        <input type="number" name="don_gia_lk" value="0" class="w-full px-3 py-2 border rounded-xl text-xs">
+                        <input type="number" name="don_gia_lk" id="rmaDonGiaLk" value="0" min="0" class="w-full px-3 py-2 border rounded-xl text-xs">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-600 mb-1">Tiền công thay:</label>
-                        <input type="number" name="don_gia_cong" value="0" class="w-full px-3 py-2 border rounded-xl text-xs">
+                        <input type="number" name="don_gia_cong" id="rmaDonGiaCong" value="0" min="0" class="w-full px-3 py-2 border rounded-xl text-xs">
                     </div>
                 </div>
             </div>
@@ -445,12 +462,17 @@
         }
     }
 
-    // Modal gắn serial
+    // Modal gắn serial & lưu vào form hoàn tất
     let currentTicketId = null;
     let currentItemId = null;
-    async function openSerialBindingModal(ticketId, itemId, linhKienId, itemName) {
-        currentTicketId = ticketId;
-        currentItemId = itemId;
+    const ticketSerialMap = {};
+
+    async function openSerialBindingModal(btn) {
+        currentTicketId = btn.dataset.ticketId;
+        currentItemId = btn.dataset.itemId;
+        const linhKienId = btn.dataset.linhKienId;
+        const itemName = btn.dataset.itemName || 'linh kiện';
+
         document.getElementById('serialModalTitle').innerText = `Gắn Serial cho: ${itemName}`;
         const select = document.getElementById('serialSelect');
         select.innerHTML = '<option value="">Đang tải mã serial...</option>';
@@ -460,15 +482,30 @@
             const data = await res.json();
             select.innerHTML = '';
             if (data.serials && data.serials.length > 0) {
+                const defaultOpt = document.createElement('option');
+                defaultOpt.value = '';
+                defaultOpt.textContent = '-- Không gắn Serial --';
+                select.appendChild(defaultOpt);
+
                 data.serials.forEach(s => {
-                    select.innerHTML += `<option value="${s.id}">${s.ma_serial}</option>`;
+                    const opt = document.createElement('option');
+                    opt.value = s.id;
+                    opt.textContent = s.ma_serial;
+                    select.appendChild(opt);
                 });
+
+                const existing = ticketSerialMap[currentTicketId]?.[currentItemId];
+                if (existing) select.value = String(existing);
             } else {
-                select.innerHTML = '<option value="">(Kho chưa có serial cụ thể)</option>';
+                const emptyOpt = document.createElement('option');
+                emptyOpt.value = '';
+                emptyOpt.textContent = '(Kho chưa có serial khả dụng)';
+                select.appendChild(emptyOpt);
             }
             document.getElementById('serialModal').classList.remove('hidden');
         } catch (e) {
             console.error(e);
+            alert('Không thể tải danh sách mã Serial từ kho');
         }
     }
 
@@ -478,18 +515,51 @@
 
     function confirmSerialBinding() {
         const select = document.getElementById('serialSelect');
+        const serialId = select.value;
         const serialText = select.options[select.selectedIndex] ? select.options[select.selectedIndex].text : '';
-        const lbl = document.getElementById(`serial-label-${currentItemId}`);
-        if (lbl) {
-            lbl.innerText = `Serial: ${serialText}`;
-            lbl.className = 'text-emerald-600 font-mono font-bold';
+
+        if (!ticketSerialMap[currentTicketId]) {
+            ticketSerialMap[currentTicketId] = {};
         }
+
+        const lbl = document.getElementById(`serial-label-${currentItemId}`);
+        if (serialId) {
+            ticketSerialMap[currentTicketId][currentItemId] = Number(serialId);
+            if (lbl) {
+                lbl.innerText = `Serial: ${serialText}`;
+                lbl.className = 'text-emerald-600 font-mono font-bold';
+            }
+        } else {
+            delete ticketSerialMap[currentTicketId][currentItemId];
+            if (lbl) {
+                lbl.innerText = 'Gắn mã Serial kho';
+                lbl.className = '';
+            }
+        }
+
+        const hiddenInput = document.getElementById(`serial-assignments-${currentTicketId}`);
+        if (hiddenInput) {
+            hiddenInput.value = JSON.stringify(ticketSerialMap[currentTicketId]);
+        }
+
         closeSerialModal();
+    }
+
+    function syncSerialsBeforeSubmit(ticketId) {
+        const hiddenInput = document.getElementById(`serial-assignments-${ticketId}`);
+        if (hiddenInput) {
+            hiddenInput.value = JSON.stringify(ticketSerialMap[ticketId] || {});
+        }
+        return confirm('Xác nhận đã sửa chữa xong, test máy ổn định và trừ kho thật?');
     }
 
     // RMA Conclusion Modal
     function openRmaConclusionModal(ticketId) {
-        document.getElementById('rmaConclusionForm').action = `/ky-thuat/bao-hanh/${ticketId}/ket-luan`;
+        const form = document.getElementById('rmaConclusionForm');
+        form.reset();
+        form.action = `/ky-thuat/bao-hanh/${ticketId}/ket-luan`;
+        toggleRmaType('LOI_NSX');
+        document.getElementById('rmaSerialSelect').innerHTML = '<option value="">-- Chọn linh kiện trước để tải danh sách Serial --</option>';
         document.getElementById('rmaConclusionModal').classList.remove('hidden');
     }
     function closeRmaConclusionModal() {
@@ -502,6 +572,39 @@
         } else {
             document.getElementById('rmaNsxSection').classList.add('hidden');
             document.getElementById('rmaUserSection').classList.remove('hidden');
+        }
+    }
+    async function handleRmaPartChange(select) {
+        const opt = select.options[select.selectedIndex];
+        const lkId = select.value;
+        document.getElementById('rmaDonGiaLk').value = opt?.getAttribute('data-lk') || 0;
+        document.getElementById('rmaDonGiaCong').value = opt?.getAttribute('data-cong') || 0;
+
+        const serialSel = document.getElementById('rmaSerialSelect');
+        if (!lkId || opt?.getAttribute('data-no-stock') === '1') {
+            serialSel.innerHTML = '<option value="">-- Không áp dụng mã Serial --</option>';
+            return;
+        }
+        serialSel.innerHTML = '<option value="">Đang tải danh sách Serial...</option>';
+        try {
+            const res = await fetch(`/ky-thuat/api/serials/${lkId}`);
+            const data = await res.json();
+            serialSel.innerHTML = '';
+            const noneOpt = document.createElement('option');
+            noneOpt.value = '';
+            noneOpt.textContent = data.serials && data.serials.length > 0
+                ? '-- Chọn mã Serial xuất đổi bảo hành --'
+                : '(Kho chưa có Serial khả dụng)';
+            serialSel.appendChild(noneOpt);
+
+            (data.serials || []).forEach(s => {
+                const o = document.createElement('option');
+                o.value = s.id;
+                o.textContent = s.ma_serial;
+                serialSel.appendChild(o);
+            });
+        } catch (e) {
+            serialSel.innerHTML = '<option value="">Lỗi tải danh sách Serial</option>';
         }
     }
 </script>

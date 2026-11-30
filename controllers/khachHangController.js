@@ -138,7 +138,8 @@ const khachHangController = {
 
     async getSlotStatusApi(req, res) {
         try {
-            const date = req.query.date || new Date().toISOString().slice(0, 10);
+            const todayVN = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+            const date = req.query.date || todayVN;
             const slots = await khachHangModel.getSlotStatus(date);
             res.json({ success: true, slots });
         } catch (error) {
@@ -148,12 +149,13 @@ const khachHangController = {
 
     async renderBooking(req, res) {
         try {
-            const today = new Date().toISOString().slice(0, 10);
+            const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
             const slots = await khachHangModel.getSlotStatus(today);
             res.render('khach-hang/dat-lich', {
                 title: 'Đặt lịch hẹn Sửa chữa Trực tuyến',
                 today,
                 slots,
+                formData: req.query.device ? { ten_thiet_bi: req.query.device } : {},
                 error: req.query.error || null,
                 success: req.query.success || null,
                 user: req.session.user || null
@@ -165,6 +167,7 @@ const khachHangController = {
     },
 
     async handleBooking(req, res) {
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
         try {
             const { ten_khach, so_dien_thoai, ten_thiet_bi, mo_ta_loi, ngay_hen, khung_gio, captcha } = req.body;
 
@@ -172,8 +175,8 @@ const khachHangController = {
             if (!captcha || !req.session.captcha || captcha.trim().toLowerCase() !== req.session.captcha) {
                 return res.render('khach-hang/dat-lich', {
                     title: 'Đặt lịch hẹn Sửa chữa Trực tuyến',
-                    today: new Date().toISOString().slice(0, 10),
-                    slots: await khachHangModel.getSlotStatus(ngay_hen || new Date().toISOString().slice(0, 10)),
+                    today,
+                    slots: await khachHangModel.getSlotStatus(ngay_hen || today),
                     error: 'Mã xác nhận Captcha không chính xác, vui lòng nhập lại!',
                     formData: req.body,
                     user: req.session.user || null
@@ -182,6 +185,10 @@ const khachHangController = {
 
             // Xóa session captcha sau khi dùng
             req.session.captcha = null;
+
+            if (!ten_khach?.trim() || !so_dien_thoai?.trim() || !ten_thiet_bi?.trim() || !mo_ta_loi?.trim() || !ngay_hen || !khung_gio) {
+                throw new Error('Vui lòng nhập đầy đủ thông tin đặt lịch hẹn!');
+            }
 
             const result = await khachHangModel.createAppointment({
                 ten_khach: ten_khach.trim(),
@@ -196,9 +203,9 @@ const khachHangController = {
                 title: 'Đặt lịch hẹn thành công',
                 appointment: {
                     ma_lich_hen: result.ma_lich_hen,
-                    ten_khach,
-                    so_dien_thoai,
-                    ten_thiet_bi,
+                    ten_khach: ten_khach.trim(),
+                    so_dien_thoai: so_dien_thoai.trim(),
+                    ten_thiet_bi: ten_thiet_bi.trim(),
                     ngay_hen,
                     khung_gio
                 },
@@ -208,8 +215,8 @@ const khachHangController = {
             console.error('Lỗi xử lý đặt lịch:', error);
             res.render('khach-hang/dat-lich', {
                 title: 'Đặt lịch hẹn Sửa chữa Trực tuyến',
-                today: new Date().toISOString().slice(0, 10),
-                slots: await khachHangModel.getSlotStatus(req.body.ngay_hen || new Date().toISOString().slice(0, 10)),
+                today,
+                slots: await khachHangModel.getSlotStatus(req.body.ngay_hen || today),
                 error: error.message,
                 formData: req.body,
                 user: req.session.user || null
@@ -233,12 +240,24 @@ const khachHangController = {
             const sessionKey = `unlocked_${ticket.ma_phieu}`;
             const isUnlocked = Boolean(req.session[sessionKey]);
 
+            // Khi chưa xác thực 4 số cuối SĐT, chỉ gửi xuống view các trường tiến trình tổng quát (không lộ dữ liệu nhạy cảm ra HTML)
+            const safeTicket = isUnlocked
+                ? ticket
+                : {
+                    ma_phieu: ticket.ma_phieu,
+                    loai_phieu: ticket.loai_phieu,
+                    trang_thai: ticket.trang_thai,
+                    ngay_tao: ticket.ngay_tao,
+                    hen_tra_du_kien: ticket.hen_tra_du_kien,
+                    items: []
+                };
+
             res.render('khach-hang/chi-tiet-phieu', {
                 title: `Chi tiết Phiếu ${ticket.ma_phieu}`,
-                ticket,
+                ticket: safeTicket,
                 isUnlocked,
                 user: req.session.user || null,
-                msg: req.query.msg || null,
+                success: req.query.success || req.query.msg || null,
                 error: req.query.error || null
             });
         } catch (error) {
@@ -307,7 +326,7 @@ const khachHangController = {
                 ? 'Bạn đã từ chối sửa chữa. Cửa hàng sẽ đóng gói và thông báo khi máy sẵn sàng nhận lại.'
                 : 'Bạn đã xác nhận đồng ý các hạng mục sửa chữa. Kỹ thuật viên sẽ tiến hành sửa máy ngay!';
 
-            res.redirect(`/tra-cuu/${maPhieu}?msg=` + encodeURIComponent(successMsg));
+            res.redirect(`/tra-cuu/${maPhieu}?success=` + encodeURIComponent(successMsg));
         } catch (error) {
             console.error('Lỗi duyệt báo giá:', error);
             res.redirect(`/tra-cuu/${req.params.maPhieu}?error=` + encodeURIComponent(error.message));

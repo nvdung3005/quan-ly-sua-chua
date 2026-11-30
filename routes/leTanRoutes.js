@@ -16,12 +16,14 @@ router.get('/in-phieu/:id', leTanController.renderPrintReceipt);
 
 router.post('/lich-hen/:id/xac-nhan', leTanController.handleAppointmentAction);
 
+router.post('/phieu/:id/giao-lai', leTanController.handleReassignTech);
 router.post('/phieu/:id/giao-sua', leTanController.handleAssignRepair);
 router.post('/phieu/:id/ban-giao', leTanController.handleDeliveryAndPayment);
 
 router.post('/phieu/:id/xac-nhan-sua-ho', leTanController.handleConfirmQuoteForCustomer);
 router.post('/phieu/:id/chuyen-dong-goi', leTanController.handleRejectQuoteForCustomer);
 
+router.get('/api/phieu/:id', leTanController.apiGetTicketDetails);
 router.get('/api/tra-cuu-bao-hanh', leTanController.apiCheckWarranty);
 router.post('/bao-hanh/tao-phieu', upload.array('anh_tiep_nhan', 5), leTanController.handleCreateRMATicket);
 

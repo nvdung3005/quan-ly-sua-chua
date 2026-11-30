@@ -127,7 +127,7 @@
                                         <span class="text-emerald-600">
                                             +<%= Number(p.tien_thuong_don).toLocaleString('vi-VN') %>đ
                                         </span>
-                                        <span class="block text-[10px] text-slate-400 font-normal">(15k × <%= p.don_thanh_cong %>)</span>
+                                        <span class="block text-[10px] text-slate-400 font-normal">(<%= Number(p.thuong_moi_don ?? 15000).toLocaleString('vi-VN') %>đ × <%= p.don_thanh_cong %>)</span>
                                     <% } else { %>
                                         <span class="text-slate-300">-</span>
                                     <% } %>
