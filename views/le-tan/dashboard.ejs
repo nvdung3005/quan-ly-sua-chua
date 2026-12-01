@@ -214,8 +214,23 @@
                                     </td>
 
                                     <td class="py-4 px-4">
-                                        <div class="font-bold text-slate-800"><%= p.ten_khach %> - <%= p.so_dien_thoai %></div>
-                                        <div class="text-slate-500 font-medium"><%= p.ten_thiet_bi %></div>
+                                        <%
+                                            const thumbImg = (p.anh_tiep_nhan && p.anh_tiep_nhan.trim() !== '')
+                                                ? p.anh_tiep_nhan.split(',')[0].trim()
+                                                : '/images/tickets/intake-iphone-front.jpg';
+                                        %>
+                                        <div class="flex items-center gap-3">
+                                            <button type="button" onclick="openQuickTicketModal(<%= p.id %>)" title="Xem nhanh thông tin & ảnh máy"
+                                                class="w-11 h-11 rounded-xl overflow-hidden border border-slate-200 flex-shrink-0 bg-slate-100 hover:ring-2 hover:ring-brand-500 transition cursor-pointer">
+                                                <img src="<%= thumbImg %>" alt="<%= p.ten_thiet_bi %>" loading="lazy"
+                                                    onerror="this.onerror=null;this.src='/images/services/thay-man-hinh.jpg';"
+                                                    class="w-full h-full object-cover">
+                                            </button>
+                                            <div class="min-w-0">
+                                                <div class="font-bold text-slate-800 truncate"><%= p.ten_khach %> - <%= p.so_dien_thoai %></div>
+                                                <div class="text-slate-500 font-medium truncate"><%= p.ten_thiet_bi %></div>
+                                            </div>
+                                        </div>
                                     </td>
 
                                     <td class="py-4 px-4">
@@ -537,6 +552,19 @@
         document.getElementById('qtTotal').textContent = Number(p.tong_thanh_toan || 0).toLocaleString('vi-VN') + 'đ';
         document.getElementById('qtPrintLink').href = `/le-tan/in-phieu/${p.id}`;
         document.getElementById('qtTrackLink').href = `/tra-cuu/${p.ma_phieu}`;
+        const galleryEl = document.getElementById('qtPhotos');
+        if (galleryEl) {
+            const imgs = (p.anh_tiep_nhan && p.anh_tiep_nhan.trim() !== '')
+                ? p.anh_tiep_nhan.split(',').map(s => s.trim()).filter(Boolean)
+                : ['/images/tickets/intake-iphone-front.jpg'];
+            galleryEl.innerHTML = imgs.slice(0, 3).map((src, i) => `
+                <a href="${src}" target="_blank" class="group relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100 block">
+                    <img src="${src}" alt="Ảnh ${i + 1}" onerror="this.onerror=null;this.src='/images/services/thay-man-hinh.jpg';"
+                        class="w-full h-full object-cover group-hover:scale-105 transition">
+                    <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-slate-950/70 text-white text-[9px] font-bold">Ảnh ${i + 1}</span>
+                </a>
+            `).join('');
+        }
         document.getElementById('quickTicketModal').classList.remove('hidden');
     }
     function closeQuickTicketModal() {
@@ -607,6 +635,10 @@
             <button type="button" onclick="closeQuickTicketModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
+        </div>
+        <div class="mb-4">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Ảnh chụp ngoại quan lúc tiếp nhận (bấm mở ảnh gốc)</div>
+            <div id="qtPhotos" class="grid grid-cols-3 gap-2"></div>
         </div>
         <div class="space-y-2 text-xs mb-5">
             <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">

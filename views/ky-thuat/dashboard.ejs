@@ -5,36 +5,44 @@
 
     <!-- Bàn làm việc Kỹ thuật viên -->
     <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
-        <!-- 1. TIÊU ĐỀ & CHỈ SỐ TẢI MÁY -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-5 border-b border-slate-200 dark:border-slate-800 mb-6 gap-4">
-            <div>
-                <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-brand-50 dark:bg-brand-950/60 border border-brand-200/70 dark:border-brand-800 text-brand-700 dark:text-sky-300 text-[11px] font-bold mb-2">
-                    <i class="fa-solid fa-screwdriver-wrench text-[10px]"></i>
-                    <span>Khu vực Kỹ thuật • Phòng sạch FastFix</span>
-                </div>
-                <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">Bàn Làm Việc Kỹ Thuật Viên</h1>
-                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Phân chia rõ theo từng nhóm công việc: đối chiếu ảnh ngoại quan, chẩn đoán báo giá, gắn Serial &amp; xử lý RMA</p>
-            </div>
+        <!-- 1. HERO BANNER PHÒNG KỸ THUẬT & CHỈ SỐ TẢI MÁY -->
+        <div class="relative rounded-3xl overflow-hidden mb-6 border border-slate-200/80 dark:border-slate-800 shadow-lg">
+            <img src="/images/banners/cleanroom-lab.jpg" alt="Phòng kỹ thuật FastFix"
+                class="absolute inset-0 w-full h-full object-cover object-center">
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-900/85 to-indigo-950/75"></div>
 
-            <!-- Thanh chỉ số Đang phụ trách: X / 5 máy -->
-            <div class="bg-white dark:bg-slate-900 px-4 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-4 min-w-[230px]">
-                <div class="flex-1">
-                    <div class="flex items-center justify-between text-[10px] uppercase font-extrabold tracking-wider text-slate-400 mb-1">
-                        <span>Đang giữ máy vật lý</span>
-                        <span class="<%= loadInfo.count >= loadInfo.max ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600 dark:text-sky-400' %>"><%= Math.min(100, Math.round((loadInfo.count / Math.max(1, loadInfo.max)) * 100)) %>%</span>
+            <div class="relative z-10 p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div class="text-white max-w-2xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-sky-200 text-[11px] font-bold mb-2.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span>Phòng sạch chuẩn ESD • Kỹ thuật viên: <%= user ? user.ho_ten : 'Kỹ thuật viên' %></span>
                     </div>
-                    <div class="text-lg font-black text-slate-900 dark:text-white leading-none">
-                        <span class="<%= loadInfo.count >= loadInfo.max ? 'text-rose-600 dark:text-rose-400' : 'text-brand-600 dark:text-sky-400' %>"><%= loadInfo.count %></span>
-                        <span class="text-slate-400 text-xs font-semibold"> / <%= loadInfo.max %> máy</span>
-                    </div>
-                    <div class="w-full h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden mt-2">
-                        <div class="h-full rounded-full transition-all <%= loadInfo.count >= loadInfo.max ? 'bg-rose-500' : 'bg-brand-600' %>"
-                            style="width: <%= Math.min(100, Math.round((loadInfo.count / Math.max(1, loadInfo.max)) * 100)) %>%"></div>
-                    </div>
+                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Bàn Làm Việc Kỹ Thuật Viên</h1>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
+                        Quản lý trực quan theo từng nhóm công việc: đối chiếu ảnh chụp ngoại quan, chẩn đoán báo giá, gắn mã Serial linh kiện &amp; kiểm định QC trước khi trả quầy.
+                    </p>
                 </div>
-                <div class="w-11 h-11 rounded-xl flex items-center justify-center font-bold text-base flex-shrink-0
-                    <%= loadInfo.count >= loadInfo.max ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 ring-2 ring-rose-400/70' : 'bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-sky-400' %>">
-                    <i class="fa-solid fa-mobile-screen"></i>
+
+                <!-- Thẻ chỉ số Đang phụ trách: X / 5 máy dạng kính mờ -->
+                <div class="bg-white/10 backdrop-blur-md px-5 py-4 rounded-2xl border border-white/15 shadow-lg flex items-center gap-4 min-w-[250px] text-white">
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between text-[10px] uppercase font-extrabold tracking-wider text-slate-300 mb-1">
+                            <span>Đang giữ máy vật lý</span>
+                            <span class="<%= loadInfo.count >= loadInfo.max ? 'text-rose-300' : 'text-sky-300' %>"><%= Math.min(100, Math.round((loadInfo.count / Math.max(1, loadInfo.max)) * 100)) %>%</span>
+                        </div>
+                        <div class="text-xl font-black leading-none">
+                            <span class="<%= loadInfo.count >= loadInfo.max ? 'text-rose-300' : 'text-sky-300' %>"><%= loadInfo.count %></span>
+                            <span class="text-slate-300 text-xs font-semibold"> / <%= loadInfo.max %> máy</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden mt-2.5">
+                            <div class="h-full rounded-full transition-all <%= loadInfo.count >= loadInfo.max ? 'bg-rose-400' : 'bg-gradient-to-r from-sky-400 to-brand-500' %>"
+                                style="width: <%= Math.min(100, Math.round((loadInfo.count / Math.max(1, loadInfo.max)) * 100)) %>%"></div>
+                        </div>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg flex-shrink-0
+                        <%= loadInfo.count >= loadInfo.max ? 'bg-rose-500/25 text-rose-200 ring-2 ring-rose-400/70' : 'bg-sky-500/25 text-sky-200 border border-sky-400/30' %>">
+                        <i class="fa-solid fa-mobile-screen"></i>
+                    </div>
                 </div>
             </div>
         </div>
@@ -259,6 +267,30 @@
                                         </div>
                                     </div>
 
+                                    <!-- Dải tiến độ mini 4 giai đoạn của kỹ thuật viên -->
+                                    <%
+                                        const miniStep = ticket.trang_thai === 'CHO_THO_NHAN' ? 1
+                                            : (ticket.trang_thai === 'DANG_KIEM_TRA' ? 2
+                                            : (ticket.trang_thai === 'DANG_SUA_CHUA' ? 3 : 4));
+                                        const miniLabels = [
+                                            { n: 1, text: '1. Nhận máy' },
+                                            { n: 2, text: '2. Kiểm tra & Báo giá' },
+                                            { n: 3, text: '3. Sửa chữa & Serial' },
+                                            { n: 4, text: '4. QC & Trả quầy' }
+                                        ];
+                                    %>
+                                    <div class="px-5 py-2 bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800/80 grid grid-cols-4 gap-2 text-[10.5px]">
+                                        <% miniLabels.forEach(ms => { %>
+                                            <div class="flex items-center gap-1.5 <%= miniStep > ms.n ? 'text-emerald-600 dark:text-emerald-400 font-bold' : (miniStep === ms.n ? 'text-brand-600 dark:text-sky-400 font-extrabold' : 'text-slate-400 dark:text-slate-500 font-medium') %>">
+                                                <span class="w-4 h-4 rounded-full flex items-center justify-center text-[9px] flex-shrink-0
+                                                    <%= miniStep > ms.n ? 'bg-emerald-100 dark:bg-emerald-950/70 text-emerald-600 dark:text-emerald-400' : (miniStep === ms.n ? 'bg-brand-600 text-white shadow-xs' : 'bg-slate-100 dark:bg-slate-800 text-slate-400') %>">
+                                                    <% if (miniStep > ms.n) { %><i class="fa-solid fa-check"></i><% } else { %><%= ms.n %><% } %>
+                                                </span>
+                                                <span class="truncate"><%= ms.text %></span>
+                                            </div>
+                                        <% }) %>
+                                    </div>
+
                                     <!-- B. THÂN THẺ: TRÁI LÀ ẢNH NGOẠI QUAN + PHẢI LÀ 3 Ô THÔNG TIN TÁCH MỤC RÕ RÀNG -->
                                     <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
                                         <!-- Cột trái (4/12): Thư viện ảnh chụp ngoại quan máy lúc tiếp nhận -->
@@ -434,14 +466,27 @@
 
                                                         <div class="space-y-2">
                                                             <% if (ticket.items) { %>
-                                                                <% ticket.items.filter(it => it.khach_dong_y).forEach(it => { %>
-                                                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 text-xs">
-                                                                        <div class="min-w-0">
-                                                                            <div class="font-bold text-slate-900 dark:text-white truncate"><%= it.ten_linh_kien %></div>
-                                                                            <div class="text-[10.5px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
-                                                                                <span class="font-mono"><%= it.ma_linh_kien %></span>
-                                                                                <span>• SL: <strong class="text-slate-700 dark:text-slate-200"><%= it.so_luong %></strong></span>
-                                                                                <span>• BH: <strong class="text-brand-600 dark:text-sky-400"><%= it.thoi_han_bao_hanh_thang %>T</strong></span>
+                                                                <% ticket.items.filter(it => it.khach_dong_y).forEach(it => {
+                                                                    const n = (it.ten_linh_kien || '').toLowerCase();
+                                                                    const partImg = n.includes('pin') ? '/images/services/thay-pin.jpg'
+                                                                        : (n.includes('camera') ? '/images/services/camera.jpg'
+                                                                        : (n.includes('kính') || n.includes('ép') ? '/images/services/ep-kinh.jpg'
+                                                                        : (n.includes('main') || n.includes('ic') ? '/images/services/sua-mainboard.jpg'
+                                                                        : (n.includes('vệ sinh') ? '/images/services/ve-sinh-may.jpg'
+                                                                        : (n.includes('ssd') || n.includes('ram') ? '/images/services/nang-cap.jpg'
+                                                                        : '/images/services/thay-man-hinh.jpg')))));
+                                                                %>
+                                                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-100 dark:border-slate-800 text-xs">
+                                                                        <div class="flex items-center gap-3 min-w-0">
+                                                                            <img src="<%= partImg %>" alt="<%= it.ten_linh_kien %>" loading="lazy"
+                                                                                class="w-11 h-11 rounded-xl object-cover border border-slate-200 dark:border-slate-700 flex-shrink-0">
+                                                                            <div class="min-w-0">
+                                                                                <div class="font-bold text-slate-900 dark:text-white truncate"><%= it.ten_linh_kien %></div>
+                                                                                <div class="text-[10.5px] text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+                                                                                    <span class="font-mono"><%= it.ma_linh_kien %></span>
+                                                                                    <span>• SL: <strong class="text-slate-700 dark:text-slate-200"><%= it.so_luong %></strong></span>
+                                                                                    <span>• BH: <strong class="text-brand-600 dark:text-sky-400"><%= it.thoi_han_bao_hanh_thang %>T</strong></span>
+                                                                                </div>
                                                                             </div>
                                                                         </div>
                                                                         <div class="flex items-center gap-2 flex-shrink-0">
@@ -458,6 +503,32 @@
                                                                     </div>
                                                                 <% }) %>
                                                             <% } %>
+                                                        </div>
+
+                                                        <!-- Checklist QC 4 bước trước khi bàn giao -->
+                                                        <div class="p-3 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-indigo-100 dark:border-slate-800">
+                                                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+                                                                <i class="fa-solid fa-list-check text-emerald-500"></i>
+                                                                <span>Kiểm định QC trước khi hoàn tất</span>
+                                                            </div>
+                                                            <div class="grid grid-cols-2 gap-2 text-[11px] text-slate-700 dark:text-slate-300">
+                                                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                                                    <input type="checkbox" class="rounded text-emerald-600 focus:ring-emerald-500">
+                                                                    <span>Test hiển thị &amp; cảm ứng</span>
+                                                                </label>
+                                                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                                                    <input type="checkbox" class="rounded text-emerald-600 focus:ring-emerald-500">
+                                                                    <span>Test nguồn, sạc &amp; pin</span>
+                                                                </label>
+                                                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                                                    <input type="checkbox" class="rounded text-emerald-600 focus:ring-emerald-500">
+                                                                    <span>Test loa, mic &amp; camera</span>
+                                                                </label>
+                                                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                                                                    <input type="checkbox" class="rounded text-emerald-600 focus:ring-emerald-500">
+                                                                    <span>Vệ sinh máy &amp; dán tem BH</span>
+                                                                </label>
+                                                            </div>
                                                         </div>
 
                                                         <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
