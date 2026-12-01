@@ -39,6 +39,7 @@
                     <option value="Thay pin" <%= nhom === 'Thay pin' ? 'selected' : '' %>>Thay pin</option>
                     <option value="Ép kính" <%= nhom === 'Ép kính' ? 'selected' : '' %>>Ép kính</option>
                     <option value="Sửa Mainboard" <%= nhom === 'Sửa Mainboard' ? 'selected' : '' %>>Sửa Mainboard</option>
+                    <option value="Sửa phần cứng" <%= nhom === 'Sửa phần cứng' ? 'selected' : '' %>>Sửa phần cứng</option>
                     <option value="Nâng cấp" <%= nhom === 'Nâng cấp' ? 'selected' : '' %>>Nâng cấp</option>
                     <option value="Vệ sinh máy" <%= nhom === 'Vệ sinh máy' ? 'selected' : '' %>>Vệ sinh máy</option>
                     <option value="Cứu dữ liệu" <%= nhom === 'Cứu dữ liệu' ? 'selected' : '' %>>Cứu dữ liệu</option>
@@ -78,14 +79,15 @@
                             <th class="py-3.5 px-4 text-right">Tiền Công</th>
                             <th class="py-3.5 px-4 text-center">Tồn Thực Tế</th>
                             <th class="py-3.5 px-4 text-center">Đang Giữ Chỗ</th>
-                            <th class="py-3.5 px-4 text-center">Khả Dụng</th>
-                            <th class="py-3.5 px-4 text-center">Bảo Hành</th>
-                            <th class="py-3.5 px-4 text-right">Thao Tác</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap">Khả Dụng</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap">Bảo Hành</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap">Thao Tác</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-700">
                         <% items.forEach(item => { 
                             const isLow = !item.la_dich_vu_khong_vat_tu && item.kha_dung <= item.muc_canh_bao_het;
+                            const bhVal = Number(item.thoi_han_bao_hanh_thang || 0);
                         %>
                             <tr class="hover:bg-slate-50/80 transition <%= isLow ? 'bg-rose-50/30' : '' %>">
                                 <td class="py-3.5 px-4">
@@ -122,26 +124,49 @@
                                     <%= item.la_dich_vu_khong_vat_tu ? '-' : item.dang_giu_cho %>
                                 </td>
 
-                                <td class="py-3.5 px-4 text-center">
+                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                     <% if (item.la_dich_vu_khong_vat_tu) { %>
-                                        <span class="text-slate-400">Dịch vụ</span>
+                                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500">Dịch vụ</span>
                                     <% } else { %>
-                                        <span class="px-2.5 py-1 rounded-full font-black text-xs
-                                            <%= isLow ? 'bg-rose-100 text-rose-700 border border-rose-300' : 'bg-emerald-100 text-emerald-800' %>">
-                                            <%= item.kha_dung %>
-                                        </span>
+                                        <button type="button" onclick="openNhapKhoForItem(<%= item.id %>)"
+                                            title="Bấm để nhập thêm hàng cho linh kiện này"
+                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-black text-xs transition cursor-pointer hover:scale-105
+                                            <%= isLow ? 'bg-rose-100 text-rose-700 border border-rose-300 hover:bg-rose-200' : 'bg-emerald-100 text-emerald-800 border border-emerald-200 hover:bg-emerald-200' %>">
+                                            <% if (isLow) { %><i class="fa-solid fa-triangle-exclamation text-[9px]"></i><% } %>
+                                            <span><%= item.kha_dung %></span>
+                                        </button>
                                     <% } %>
                                 </td>
 
-                                <td class="py-3.5 px-4 text-center">
-                                    <%= item.thoi_han_bao_hanh_thang %>T
+                                <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                    <button type="button" onclick="openEditItemById(<%= item.id %>, 'im_bh')"
+                                        title="Bấm để chỉnh thời hạn bảo hành"
+                                        class="px-2.5 py-1 rounded-full text-[11px] font-bold transition cursor-pointer
+                                        <%= bhVal > 0 ? 'bg-blue-50 text-brand-700 border border-blue-200/80 hover:bg-blue-100' : 'bg-slate-100 text-slate-500 hover:bg-slate-200' %>">
+                                        <%= bhVal > 0 ? bhVal + ' Tháng' : 'Không BH' %>
+                                    </button>
                                 </td>
 
-                                <td class="py-3.5 px-4 text-right space-x-1">
-                                    <button type="button" onclick="openEditItemModal(<%= JSON.stringify(item).replace(/"/g, '&quot;') %>)"
-                                        class="p-1.5 rounded-lg border text-slate-500 hover:text-purple-600 hover:border-purple-300">
-                                        <i class="fa-solid fa-pen-to-square"></i>
-                                    </button>
+                                <td class="py-3.5 px-4 whitespace-nowrap">
+                                    <div class="flex items-center justify-center gap-1.5">
+                                        <% if (!item.la_dich_vu_khong_vat_tu) { %>
+                                            <button type="button" onclick="openNhapKhoForItem(<%= item.id %>)"
+                                                title="Nhập thêm hàng vào kho"
+                                                class="w-7 h-7 rounded-lg border border-blue-200 bg-blue-50/80 text-blue-600 hover:bg-blue-600 hover:text-white flex items-center justify-center transition cursor-pointer">
+                                                <i class="fa-solid fa-truck-arrow-right text-[11px]"></i>
+                                            </button>
+                                            <button type="button" onclick="openItemSerialsModal(<%= item.id %>)"
+                                                title="Xem & thêm mã Serial của linh kiện này"
+                                                class="w-7 h-7 rounded-lg border border-emerald-200 bg-emerald-50/80 text-emerald-600 hover:bg-emerald-600 hover:text-white flex items-center justify-center transition cursor-pointer">
+                                                <i class="fa-solid fa-barcode text-[11px]"></i>
+                                            </button>
+                                        <% } %>
+                                        <button type="button" onclick="openEditItemById(<%= item.id %>)"
+                                            title="Chỉnh sửa thông tin & giá"
+                                            class="w-7 h-7 rounded-lg border border-purple-200 bg-purple-50/80 text-purple-600 hover:bg-purple-600 hover:text-white flex items-center justify-center transition cursor-pointer">
+                                            <i class="fa-solid fa-pen-to-square text-[11px]"></i>
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                         <% }) %>
@@ -209,7 +234,7 @@
 </div>
 
 <!-- Modal Thêm / Sửa Linh Kiện -->
-<div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+<div id="itemModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeItemModal()">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
             <h3 class="font-bold text-slate-800 text-sm" id="itemModalTitle">Thêm Linh Kiện / Dịch Vụ Mới</h3>
@@ -296,11 +321,11 @@
 </div>
 
 <!-- Modal Nhập Kho Hàng -->
-<div id="nhapKhoModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+<div id="nhapKhoModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeNhapKhoModal()">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
             <h3 class="font-bold text-slate-800 text-sm">Tạo Phiếu Nhập Hàng Vào Kho</h3>
-            <button onclick="closeNhapKhoModal()" class="text-slate-400 hover:text-slate-600 p-1">
+            <button type="button" onclick="closeNhapKhoModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
         </div>
@@ -308,7 +333,7 @@
         <form method="POST" action="/chu-tiem/kho/nhap" class="space-y-4">
             <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Chọn linh kiện cần nhập kho <span class="text-rose-500">*</span></label>
-                <select name="linh_kien_id" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+                <select name="linh_kien_id" id="nk_linh_kien_id" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
                     <% items.filter(i => !i.la_dich_vu_khong_vat_tu).forEach(i => { %>
                         <option value="<%= i.id %>"><%= i.ten_linh_kien %> (Hiện tồn: <%= i.ton_thuc_te %>)</option>
                     <% }) %>
@@ -318,12 +343,12 @@
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Số lượng nhập thêm <span class="text-rose-500">*</span></label>
-                    <input type="number" name="so_luong_nhap" required min="1" value="1"
+                    <input type="number" name="so_luong_nhap" id="nk_so_luong" required min="1" value="1"
                         class="w-full px-3 py-2 border rounded-xl text-xs font-bold">
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Đơn giá nhập lô này (VNĐ) <span class="text-rose-500">*</span></label>
-                    <input type="number" name="gia_nhap_don_vi" required min="0" value="0"
+                    <input type="number" name="gia_nhap_don_vi" id="nk_gia_nhap" required min="0" value="0"
                         class="w-full px-3 py-2 border rounded-xl text-xs font-bold">
                 </div>
             </div>
@@ -341,8 +366,8 @@
             </div>
 
             <div class="pt-3 border-t border-slate-100 flex justify-end space-x-2">
-                <button type="button" onclick="closeNhapKhoModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600">Hủy</button>
-                <button type="submit" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm">
+                <button type="button" onclick="closeNhapKhoModal()" class="px-4 py-2 border rounded-xl text-xs font-semibold text-slate-600 cursor-pointer">Hủy</button>
+                <button type="submit" class="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-sm cursor-pointer">
                     Xác Nhận Nhập Hàng
                 </button>
             </div>
@@ -350,8 +375,43 @@
     </div>
 </div>
 
+<!-- Modal Xem & Quản Lý Serial Theo Linh Kiện -->
+<div id="itemSerialsModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeItemSerialsModal()">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl max-h-[88vh] flex flex-col">
+        <div class="flex items-start justify-between pb-3 border-b border-slate-100 mb-4 gap-3">
+            <div>
+                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-barcode text-emerald-600"></i>
+                    <span id="ismTitle">Danh sách mã Serial</span>
+                </h3>
+                <p id="ismSubtitle" class="text-[11px] text-slate-400 mt-0.5"></p>
+            </div>
+            <button type="button" onclick="closeItemSerialsModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Form thêm nhanh 1 mã Serial ngay cho linh kiện này -->
+        <form method="POST" action="/chu-tiem/kho/serial" class="flex items-center gap-2 mb-4">
+            <input type="hidden" name="linh_kien_id" id="ismLinhKienId">
+            <input type="text" name="ma_serial" id="ismNewSerial" required placeholder="Nhập mã Serial mới (VD: SN-2026-009)"
+                class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
+            <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition cursor-pointer whitespace-nowrap">
+                + Thêm Serial
+            </button>
+        </form>
+
+        <!-- Danh sách Serial hiện có -->
+        <div id="ismList" class="space-y-2 overflow-y-auto flex-1 pr-1 text-xs"></div>
+
+        <div class="pt-3 mt-4 border-t border-slate-100 flex justify-end">
+            <button type="button" onclick="closeItemSerialsModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer">Đóng</button>
+        </div>
+    </div>
+</div>
+
 <!-- Modal Thêm Serial Lẻ -->
-<div id="addSerialModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+<div id="addSerialModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeAddSerialModal()">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl">
         <h3 class="font-bold text-slate-800 text-sm mb-3">Thêm mã Serial đơn chiếc</h3>
         <form method="POST" action="/chu-tiem/kho/serial" class="space-y-3">
@@ -369,14 +429,24 @@
                     class="w-full px-3 py-2 border rounded-xl text-xs font-mono font-bold uppercase">
             </div>
             <div class="pt-2 flex justify-end space-x-2">
-                <button type="button" onclick="closeAddSerialModal()" class="px-3 py-1.5 border rounded-xl text-xs text-slate-600">Hủy</button>
-                <button type="submit" class="px-4 py-1.5 bg-purple-700 text-white rounded-xl text-xs font-bold">Thêm</button>
+                <button type="button" onclick="closeAddSerialModal()" class="px-3 py-1.5 border rounded-xl text-xs text-slate-600 cursor-pointer">Hủy</button>
+                <button type="submit" class="px-4 py-1.5 bg-purple-700 text-white rounded-xl text-xs font-bold cursor-pointer">Thêm</button>
             </div>
         </form>
     </div>
 </div>
 
+<script id="khoItemsJson" type="application/json"><%- JSON.stringify(items).replace(/</g, '\\u003c') %></script>
+<script id="khoSerialsJson" type="application/json"><%- JSON.stringify(serials).replace(/</g, '\\u003c') %></script>
+
 <script>
+    const KHO_ITEMS = JSON.parse(document.getElementById('khoItemsJson').textContent || '[]');
+    const KHO_SERIALS = JSON.parse(document.getElementById('khoSerialsJson').textContent || '[]');
+
+    function escHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
     function openCreateItemModal() {
         document.getElementById('itemModalTitle').innerText = 'Thêm Linh Kiện / Dịch Vụ Mới';
         document.getElementById('itemForm').action = '/chu-tiem/kho/linh-kien';
@@ -384,20 +454,26 @@
         document.getElementById('itemModal').classList.remove('hidden');
     }
 
-    function openEditItemModal(item) {
+    function openEditItemById(itemId, focusFieldId) {
+        const item = KHO_ITEMS.find(i => Number(i.id) === Number(itemId));
+        if (!item) return;
         document.getElementById('itemModalTitle').innerText = 'Chỉnh Sửa Linh Kiện: ' + item.ten_linh_kien;
         document.getElementById('itemForm').action = `/chu-tiem/kho/linh-kien/${item.id}`;
-        document.getElementById('im_ma').value = item.ma_linh_kien;
-        document.getElementById('im_ten').value = item.ten_linh_kien;
-        document.getElementById('im_nhom').value = item.nhom_dich_vu;
+        document.getElementById('im_ma').value = item.ma_linh_kien || '';
+        document.getElementById('im_ten').value = item.ten_linh_kien || '';
+        document.getElementById('im_nhom').value = item.nhom_dich_vu || '';
         document.getElementById('im_dong').value = item.dong_may_tuong_thich || '';
-        document.getElementById('im_la_dv').checked = item.la_dich_vu_khong_vat_tu === 1;
-        document.getElementById('im_gianhap').value = item.gia_nhap;
-        document.getElementById('im_giaban').value = item.gia_ban_linh_kien;
-        document.getElementById('im_tiencong').value = item.tien_cong;
-        document.getElementById('im_bh').value = item.thoi_han_bao_hanh_thang;
-        document.getElementById('im_cb').value = item.muc_canh_bao_het;
+        document.getElementById('im_la_dv').checked = Number(item.la_dich_vu_khong_vat_tu) === 1;
+        document.getElementById('im_gianhap').value = Number(item.gia_nhap || 0);
+        document.getElementById('im_giaban').value = Number(item.gia_ban_linh_kien || 0);
+        document.getElementById('im_tiencong').value = Number(item.tien_cong || 0);
+        document.getElementById('im_bh').value = Number(item.thoi_han_bao_hanh_thang || 0);
+        document.getElementById('im_cb').value = Number(item.muc_canh_bao_het || 3);
         document.getElementById('itemModal').classList.remove('hidden');
+        if (focusFieldId) {
+            const f = document.getElementById(focusFieldId);
+            if (f) { f.focus(); f.select(); }
+        }
     }
 
     function closeItemModal() {
@@ -407,16 +483,72 @@
     function openNhapKhoModal() {
         document.getElementById('nhapKhoModal').classList.remove('hidden');
     }
+
+    function openNhapKhoForItem(itemId) {
+        const item = KHO_ITEMS.find(i => Number(i.id) === Number(itemId));
+        const sel = document.getElementById('nk_linh_kien_id');
+        const giaInput = document.getElementById('nk_gia_nhap');
+        const slInput = document.getElementById('nk_so_luong');
+        if (sel) sel.value = String(itemId);
+        if (giaInput && item) giaInput.value = Number(item.gia_nhap || 0);
+        if (slInput) slInput.value = 1;
+        document.getElementById('nhapKhoModal').classList.remove('hidden');
+        if (slInput) { slInput.focus(); slInput.select(); }
+    }
+
     function closeNhapKhoModal() {
         document.getElementById('nhapKhoModal').classList.add('hidden');
+    }
+
+    function openItemSerialsModal(itemId) {
+        const item = KHO_ITEMS.find(i => Number(i.id) === Number(itemId));
+        if (!item) return;
+        const matched = KHO_SERIALS.filter(s => Number(s.linh_kien_id) === Number(itemId));
+        document.getElementById('ismTitle').textContent = 'Mã Serial: ' + item.ten_linh_kien;
+        document.getElementById('ismSubtitle').textContent = `Mã kho: ${item.ma_linh_kien} • Tổng ${matched.length} mã Serial đã lưu`;
+        document.getElementById('ismLinhKienId').value = item.id;
+        document.getElementById('ismNewSerial').value = '';
+
+        const listEl = document.getElementById('ismList');
+        if (matched.length === 0) {
+            listEl.innerHTML = `<div class="py-8 text-center text-slate-400 border border-dashed border-slate-200 rounded-2xl">Chưa có mã Serial nào cho linh kiện này. Bạn có thể thêm ngay ở ô phía trên!</div>`;
+        } else {
+            listEl.innerHTML = matched.map(s => {
+                const stCls = s.trang_thai === 'TRONG_KHO'
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : (s.trang_thai === 'LOI_NSX' ? 'bg-rose-100 text-rose-800' : 'bg-slate-200 text-slate-700');
+                const stLabel = s.trang_thai === 'TRONG_KHO' ? 'Trong kho' : (s.trang_thai === 'LOI_NSX' ? 'Lỗi NSX' : 'Đã sử dụng');
+                return `
+                    <div class="p-2.5 rounded-xl border border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
+                        <span class="font-mono font-bold text-slate-800">${escHtml(s.ma_serial)}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${stCls}">${stLabel}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+        document.getElementById('itemSerialsModal').classList.remove('hidden');
+    }
+
+    function closeItemSerialsModal() {
+        document.getElementById('itemSerialsModal').classList.add('hidden');
     }
 
     function openAddSerialModal() {
         document.getElementById('addSerialModal').classList.remove('hidden');
     }
+
     function closeAddSerialModal() {
         document.getElementById('addSerialModal').classList.add('hidden');
     }
+
+    window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeItemModal();
+            closeNhapKhoModal();
+            closeItemSerialsModal();
+            closeAddSerialModal();
+        }
+    });
 </script>
 
 <%- include('../partials/footer') %>

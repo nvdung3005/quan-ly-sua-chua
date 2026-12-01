@@ -97,15 +97,44 @@
         </div>
 
         <!-- Biểu đồ Doanh thu & Chi phí 6 tháng -->
-        <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm mb-8">
-            <div class="flex items-center justify-between mb-6 pb-4 border-b border-slate-100">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-100 dark:border-slate-800 shadow-sm mb-8">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100 dark:border-slate-800">
                 <div>
-                    <h3 class="font-extrabold text-slate-800 text-base">Biểu Đồ Xu Hướng Tài Chính (6 Tháng Gần Nhất)</h3>
-                    <p class="text-xs text-slate-500 mt-0.5">So sánh tổng doanh thu thực thu và giá vốn vật tư xuất kho</p>
+                    <h3 class="font-extrabold text-slate-800 dark:text-white text-base">Biểu Đồ Xu Hướng Tài Chính (6 Tháng Gần Nhất)</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Bấm vào từng nhãn bên phải để bật/tắt dữ liệu hoặc đổi kiểu biểu đồ trực tiếp</p>
                 </div>
-                <div class="flex items-center space-x-4 text-xs font-semibold">
-                    <span class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded-full bg-purple-600"></span><span>Doanh thu</span></span>
-                    <span class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded-full bg-slate-300"></span><span>Giá vốn</span></span>
+
+                <!-- Các nút tương tác bật/tắt dữ liệu & đổi kiểu biểu đồ -->
+                <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                    <button type="button" id="btnToggleRev" onclick="toggleFinanceDataset(0, this)"
+                        class="px-3 py-1.5 rounded-xl border border-purple-200 dark:border-purple-800/70 bg-purple-50 dark:bg-purple-950/50 text-purple-800 dark:text-purple-200 inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs">
+                        <span class="w-2.5 h-2.5 rounded-full bg-purple-600"></span>
+                        <span>Doanh thu</span>
+                    </button>
+                    <button type="button" id="btnToggleCost" onclick="toggleFinanceDataset(1, this)"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                        <span>Giá vốn</span>
+                    </button>
+                    <button type="button" id="btnToggleProfit" onclick="toggleFinanceDataset(2, this)"
+                        class="px-3 py-1.5 rounded-xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-800 dark:text-emerald-300 inline-flex items-center gap-1.5 transition cursor-pointer shadow-2xs">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                        <span>Lãi gộp</span>
+                    </button>
+
+                    <span class="hidden sm:inline-block h-5 w-px bg-slate-200 dark:bg-slate-700 mx-0.5"></span>
+
+                    <!-- Đổi kiểu biểu đồ Cột / Đường -->
+                    <div class="inline-flex p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
+                        <button type="button" id="btnChartBar" onclick="switchChartType('bar')"
+                            class="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 font-bold text-[11px] shadow-2xs transition cursor-pointer inline-flex items-center gap-1">
+                            <i class="fa-solid fa-chart-column text-[10px]"></i> Cột
+                        </button>
+                        <button type="button" id="btnChartLine" onclick="switchChartType('line')"
+                            class="px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white font-bold text-[11px] transition cursor-pointer inline-flex items-center gap-1">
+                            <i class="fa-solid fa-chart-line text-[10px]"></i> Đường
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -135,52 +164,126 @@
 </div>
 
 <script>
-    // Dữ liệu chart từ server
+    // Dữ liệu biểu đồ từ server
     const chartData = <%- JSON.stringify(report.chartData) %>;
     const labels = chartData.map(d => d.thang);
-    const revs = chartData.map(d => d.doanhThu);
-    const costs = chartData.map(d => d.chiPhi);
+    const revs = chartData.map(d => Number(d.doanhThu || 0));
+    const costs = chartData.map(d => Number(d.chiPhi || 0));
+    const grossProfits = chartData.map(d => Math.max(0, Number(d.doanhThu || 0) - Number(d.chiPhi || 0)));
 
-    const ctx = document.getElementById('financeChart').getContext('2d');
-    new Chart(ctx, {
-        type: 'bar',
-        data: {
-            labels: labels,
-            datasets: [
-                {
-                    label: 'Doanh thu (VNĐ)',
-                    data: revs,
-                    backgroundColor: '#7e22ce',
-                    borderRadius: 8,
-                    barPercentage: 0.6
-                },
-                {
-                    label: 'Giá vốn (VNĐ)',
-                    data: costs,
-                    backgroundColor: '#cbd5e1',
-                    borderRadius: 8,
-                    barPercentage: 0.6
-                }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false }
+    let currentChartType = 'bar';
+    const hiddenSeries = [false, false, false];
+    let financeChartInstance = null;
+
+    function buildDatasets(type) {
+        const isLine = type === 'line';
+        return [
+            {
+                label: 'Doanh thu',
+                data: revs,
+                backgroundColor: isLine ? 'rgba(126, 34, 206, 0.14)' : '#7e22ce',
+                borderColor: '#7e22ce',
+                borderWidth: isLine ? 2.5 : 0,
+                fill: isLine,
+                tension: 0.35,
+                pointRadius: isLine ? 4 : 0,
+                borderRadius: 8,
+                barPercentage: 0.68,
+                hidden: hiddenSeries[0]
             },
-            scales: {
-                y: {
-                    beginAtZero: true,
-                    ticks: {
-                        callback: function(val) {
-                            return (val / 1000000).toLocaleString('vi-VN') + ' tr';
+            {
+                label: 'Giá vốn',
+                data: costs,
+                backgroundColor: isLine ? 'rgba(148, 163, 184, 0.16)' : '#94a3b8',
+                borderColor: '#94a3b8',
+                borderWidth: isLine ? 2.5 : 0,
+                fill: isLine,
+                tension: 0.35,
+                pointRadius: isLine ? 4 : 0,
+                borderRadius: 8,
+                barPercentage: 0.68,
+                hidden: hiddenSeries[1]
+            },
+            {
+                label: 'Lãi gộp',
+                data: grossProfits,
+                backgroundColor: isLine ? 'rgba(16, 185, 129, 0.14)' : '#10b981',
+                borderColor: '#10b981',
+                borderWidth: isLine ? 2.5 : 0,
+                fill: isLine,
+                tension: 0.35,
+                pointRadius: isLine ? 4 : 0,
+                borderRadius: 8,
+                barPercentage: 0.68,
+                hidden: hiddenSeries[2]
+            }
+        ];
+    }
+
+    function renderFinanceChart(type) {
+        const ctx = document.getElementById('financeChart').getContext('2d');
+        if (financeChartInstance) financeChartInstance.destroy();
+
+        financeChartInstance = new Chart(ctx, {
+            type: type,
+            data: {
+                labels: labels,
+                datasets: buildDatasets(type)
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        padding: 10,
+                        cornerRadius: 12,
+                        callbacks: {
+                            label: function(ctx) {
+                                return ' ' + ctx.dataset.label + ': ' + Number(ctx.parsed.y || 0).toLocaleString('vi-VN') + 'đ';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(val) {
+                                return (val / 1000000).toLocaleString('vi-VN') + ' tr';
+                            }
                         }
                     }
                 }
             }
-        }
-    });
+        });
+    }
+
+    window.toggleFinanceDataset = function (idx, btn) {
+        if (!financeChartInstance) return;
+        const currentlyVisible = financeChartInstance.isDatasetVisible(idx);
+        const nextVisible = !currentlyVisible;
+        hiddenSeries[idx] = !nextVisible;
+        financeChartInstance.setDatasetVisibility(idx, nextVisible);
+        financeChartInstance.update();
+
+        btn.classList.toggle('opacity-45', !nextVisible);
+        btn.classList.toggle('line-through', !nextVisible);
+    };
+
+    window.switchChartType = function (type) {
+        if (currentChartType === type) return;
+        currentChartType = type;
+        renderFinanceChart(type);
+
+        const activeCls = 'px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 text-purple-700 dark:text-purple-300 font-bold text-[11px] shadow-2xs transition cursor-pointer inline-flex items-center gap-1';
+        const idleCls = 'px-2.5 py-1 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white font-bold text-[11px] transition cursor-pointer inline-flex items-center gap-1';
+        document.getElementById('btnChartBar').className = type === 'bar' ? activeCls : idleCls;
+        document.getElementById('btnChartLine').className = type === 'line' ? activeCls : idleCls;
+    };
+
+    renderFinanceChart('bar');
 </script>
 
 <%- include('../partials/footer') %>
