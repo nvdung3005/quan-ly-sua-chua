@@ -1,202 +1,88 @@
 <%- include('../partials/header') %>
 
-<main class="flex-1 w-full flex items-center justify-center px-4 sm:px-6 lg:px-8 py-8 sm:py-12 bg-gradient-to-b from-slate-50 via-blue-50/30 to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-    <div class="max-w-5xl w-full bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl shadow-slate-300/40 dark:shadow-black/60 border border-slate-200/80 dark:border-slate-800 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+<main class="flex-1 w-full flex items-center justify-center px-4 sm:px-6 lg:px-8 py-10 sm:py-16 bg-gradient-to-b from-slate-50 via-blue-50/30 to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+    <div class="max-w-md w-full bg-white dark:bg-slate-900 rounded-[28px] shadow-2xl shadow-slate-300/40 dark:shadow-black/60 border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+        <!-- Dải nhấn màu thương hiệu phía trên -->
+        <div class="h-1.5 w-full bg-gradient-to-r from-sky-500 via-brand-600 to-indigo-600"></div>
 
-        <!-- PHẦN BÊN TRÁI: GIỚI THIỆU HỆ THỐNG & 3 VAI TRÒ TƯƠNG TÁC -->
-        <div class="relative lg:col-span-6 p-7 sm:p-9 lg:p-10 bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#1E1B4B] text-white flex flex-col justify-between overflow-hidden">
-            <!-- Ánh sáng nền mềm, tạo chiều sâu tinh tế -->
-            <div class="pointer-events-none absolute -top-24 -right-24 w-72 h-72 rounded-full bg-sky-500/20 blur-3xl"></div>
-            <div class="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-indigo-500/25 blur-3xl"></div>
-
-            <!-- Thanh thương hiệu phía trên -->
-            <div class="relative z-10 flex items-center justify-between gap-3">
-                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-sm">
-                    <span class="w-5 h-5 rounded-md bg-gradient-to-tr from-sky-400 to-blue-600 flex items-center justify-center text-[10px] text-white shadow-sm">
-                        <i class="fa-solid fa-bolt"></i>
-                    </span>
-                    <span class="text-[11px] font-extrabold tracking-wider uppercase text-sky-100">FastFix Workspace</span>
-                </div>
-                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/25 text-emerald-300 text-[11px] font-semibold">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span>Trực tuyến</span>
+        <div class="p-7 sm:p-9">
+            <!-- Nút quay lại trang chủ -->
+            <div class="flex items-center justify-between gap-2 mb-6">
+                <a href="/" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-sky-400 transition">
+                    <i class="fa-solid fa-arrow-left text-[11px]"></i>
+                    <span>Quay lại trang chủ</span>
+                </a>
+                <span class="w-8 h-8 rounded-xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-sky-400 flex items-center justify-center text-xs">
+                    <i class="fa-solid fa-shield-halved"></i>
                 </span>
             </div>
 
-            <!-- Nội dung chính & 3 thẻ phân quyền tương tác -->
-            <div class="relative z-10 my-7">
-                <h2 class="text-2xl sm:text-[26px] font-black tracking-tight leading-snug text-white">
-                    Điều phối sửa chữa &amp; kho linh kiện tập trung
-                </h2>
-                <p class="text-xs sm:text-[13px] text-slate-300 mt-2.5 leading-relaxed">
-                    Mỗi bộ phận sở hữu bàn làm việc riêng biệt, đồng bộ tiến độ phiếu sửa chữa, ảnh chẩn đoán và mã Serial theo thời gian thực.
+            <!-- Tiêu đề form -->
+            <div class="mb-6">
+                <h1 class="text-2xl sm:text-[28px] font-black text-slate-900 dark:text-white tracking-tight">
+                    Đăng nhập nội bộ
+                </h1>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+                    Nhập tài khoản nhân sự của bạn để truy cập bàn làm việc.
                 </p>
-
-                <!-- 3 thẻ vai trò (bấm để chọn nhanh tài khoản tương ứng) -->
-                <div class="mt-6 space-y-2.5">
-                    <button type="button" data-role-card="chutiem1" onclick="selectRoleAccount('chutiem1', 'password', 'Chủ cửa hàng')"
-                        class="role-card w-full text-left p-3.5 rounded-2xl bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 hover:border-sky-400/50 transition-all duration-200 flex items-center gap-3.5 group cursor-pointer">
-                        <span class="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/30 text-purple-300 flex items-center justify-center text-sm flex-shrink-0 group-hover:scale-105 transition">
-                            <i class="fa-solid fa-crown"></i>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs sm:text-[13px] font-bold text-white">Chủ cửa hàng</span>
-                                <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-purple-200">chutiem1</span>
-                            </div>
-                            <p class="text-[11px] text-slate-300/90 mt-0.5 truncate">Doanh thu, kho linh kiện 3 tầng &amp; cấu hình hệ thống</p>
-                        </div>
-                    </button>
-
-                    <button type="button" data-role-card="letan1" onclick="selectRoleAccount('letan1', 'password', 'Lễ tân quầy')"
-                        class="role-card w-full text-left p-3.5 rounded-2xl bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 hover:border-sky-400/50 transition-all duration-200 flex items-center gap-3.5 group cursor-pointer">
-                        <span class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-400/30 text-sky-300 flex items-center justify-center text-sm flex-shrink-0 group-hover:scale-105 transition">
-                            <i class="fa-solid fa-headset"></i>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs sm:text-[13px] font-bold text-white">Lễ tân quầy</span>
-                                <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-sky-200">letan1</span>
-                            </div>
-                            <p class="text-[11px] text-slate-300/90 mt-0.5 truncate">Tiếp nhận máy, in mã QR biên nhận &amp; duyệt lịch hẹn</p>
-                        </div>
-                    </button>
-
-                    <button type="button" data-role-card="kythuat1" onclick="selectRoleAccount('kythuat1', 'password', 'Kỹ thuật viên')"
-                        class="role-card w-full text-left p-3.5 rounded-2xl bg-white/[0.07] hover:bg-white/[0.13] border border-white/10 hover:border-sky-400/50 transition-all duration-200 flex items-center gap-3.5 group cursor-pointer">
-                        <span class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 text-amber-300 flex items-center justify-center text-sm flex-shrink-0 group-hover:scale-105 transition">
-                            <i class="fa-solid fa-screwdriver-wrench"></i>
-                        </span>
-                        <div class="min-w-0 flex-1">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs sm:text-[13px] font-bold text-white">Kỹ thuật viên</span>
-                                <span class="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/10 text-amber-200">kythuat1</span>
-                            </div>
-                            <p class="text-[11px] text-slate-300/90 mt-0.5 truncate">Chẩn đoán ảnh chụp, gửi báo giá &amp; giới hạn 5 máy/ca</p>
-                        </div>
-                    </button>
-                </div>
             </div>
 
-            <!-- Thanh cam kết bảo mật phía dưới -->
-            <div class="relative z-10 pt-5 border-t border-white/10 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] text-slate-300">
-                <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-shield-halved text-emerald-400"></i> Phân quyền 3 cấp</span>
-                <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-barcode text-sky-400"></i> Định danh Serial</span>
-                <span class="inline-flex items-center gap-1.5"><i class="fa-solid fa-lock text-indigo-300"></i> Mã hóa Bcrypt</span>
-            </div>
-        </div>
+            <%- include('../partials/alert') %>
 
-        <!-- PHẦN BÊN PHẢI: FORM ĐĂNG NHẬP HIỆN ĐẠI -->
-        <div class="lg:col-span-6 p-7 sm:p-9 lg:p-10 flex flex-col justify-between bg-white dark:bg-slate-900">
-            <div>
-                <!-- Nút quay lại trang khách hàng -->
-                <div class="flex items-center justify-between gap-2 mb-6">
-                    <a href="/" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-sky-400 transition">
-                        <i class="fa-solid fa-arrow-left text-[11px]"></i>
-                        <span>Quay lại trang chủ</span>
-                    </a>
-                    <span id="selectedRoleBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-brand-50 dark:bg-brand-950/60 border border-brand-200/80 dark:border-brand-800 text-brand-700 dark:text-sky-300 text-[11px] font-bold">
-                        <i class="fa-solid fa-circle-check text-[10px]"></i>
-                        <span id="selectedRoleText"></span>
-                    </span>
+            <!-- Form đăng nhập -->
+            <form id="loginForm" action="/dang-nhap" method="POST" class="space-y-4">
+                <div>
+                    <label for="ten_dang_nhap" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                        Tên đăng nhập
+                    </label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 pointer-events-none">
+                            <i class="fa-regular fa-user text-sm"></i>
+                        </span>
+                        <input type="text" id="ten_dang_nhap" name="ten_dang_nhap" required autocomplete="username" autofocus
+                            class="w-full h-12 pl-11 pr-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:border-brand-500 transition"
+                            placeholder="Nhập tên đăng nhập">
+                    </div>
                 </div>
 
-                <!-- Tiêu đề form -->
-                <div class="mb-6">
-                    <h1 class="text-2xl sm:text-[28px] font-black text-slate-900 dark:text-white tracking-tight">
-                        Đăng nhập nội bộ
-                    </h1>
-                    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5">
-                        Nhập tài khoản nhân sự của bạn hoặc chọn nhanh vai trò để trải nghiệm hệ thống.
-                    </p>
-                </div>
-
-                <%- include('../partials/alert') %>
-
-                <!-- Form đăng nhập -->
-                <form id="loginForm" action="/dang-nhap" method="POST" class="space-y-4">
-                    <div>
-                        <label for="ten_dang_nhap" class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-                            Tên đăng nhập
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="mat_khau" class="block text-xs font-bold text-slate-700 dark:text-slate-300">
+                            Mật khẩu
                         </label>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 pointer-events-none">
-                                <i class="fa-regular fa-user text-sm"></i>
-                            </span>
-                            <input type="text" id="ten_dang_nhap" name="ten_dang_nhap" required autocomplete="username"
-                                class="w-full h-12 pl-11 pr-4 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:border-brand-500 transition"
-                                placeholder="VD: chutiem1, letan1, kythuat1">
-                        </div>
+                        <span class="text-[11px] text-slate-400">Quên mật khẩu? Liên hệ quản lý</span>
                     </div>
-
-                    <div>
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label for="mat_khau" class="block text-xs font-bold text-slate-700 dark:text-slate-300">
-                                Mật khẩu
-                            </label>
-                            <span class="text-[11px] text-slate-400">Quên mật khẩu? Liên hệ quản lý</span>
-                        </div>
-                        <div class="relative">
-                            <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 pointer-events-none">
-                                <i class="fa-solid fa-lock text-sm"></i>
-                            </span>
-                            <input type="password" id="mat_khau" name="mat_khau" required autocomplete="current-password"
-                                class="w-full h-12 pl-11 pr-12 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:border-brand-500 transition"
-                                placeholder="Nhập mật khẩu đăng nhập">
-                            <button type="button" id="togglePassBtn" onclick="togglePasswordVisibility()"
-                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
-                                title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
-                                <i id="togglePassIcon" class="fa-regular fa-eye text-sm"></i>
-                            </button>
-                        </div>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-4 flex items-center text-slate-400 pointer-events-none">
+                            <i class="fa-solid fa-lock text-sm"></i>
+                        </span>
+                        <input type="password" id="mat_khau" name="mat_khau" required autocomplete="current-password"
+                            class="w-full h-12 pl-11 pr-12 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:border-brand-500 transition"
+                            placeholder="Nhập mật khẩu đăng nhập">
+                        <button type="button" id="togglePassBtn" onclick="togglePasswordVisibility()"
+                            class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition cursor-pointer"
+                            title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
+                            <i id="togglePassIcon" class="fa-regular fa-eye text-sm"></i>
+                        </button>
                     </div>
-
-                    <!-- Tùy chọn ghi nhớ tài khoản -->
-                    <div class="flex items-center justify-between pt-0.5">
-                        <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none">
-                            <input type="checkbox" id="rememberUser" class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-brand-600 focus:ring-brand-500 cursor-pointer">
-                            <span>Ghi nhớ tên đăng nhập trên máy này</span>
-                        </label>
-                    </div>
-
-                    <!-- Nút đăng nhập chính -->
-                    <button type="submit" id="submitLoginBtn"
-                        class="w-full h-12 mt-2 rounded-2xl bg-gradient-to-r from-brand-600 via-blue-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-bold text-sm shadow-lg shadow-brand-600/25 hover:shadow-xl hover:shadow-brand-600/30 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
-                        <span id="submitLoginText">Đăng nhập vào bàn làm việc</span>
-                        <i id="submitLoginIcon" class="fa-solid fa-arrow-right text-xs"></i>
-                    </button>
-                </form>
-            </div>
-
-            <!-- Thanh chọn nhanh tài khoản demo gọn gàng -->
-            <div class="mt-7 pt-5 border-t border-slate-100 dark:border-slate-800">
-                <div class="flex items-center justify-between gap-2 mb-3">
-                    <span class="text-xs font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                        <i class="fa-solid fa-wand-magic-sparkles text-brand-500 text-[11px]"></i>
-                        <span>Điền nhanh tài khoản mẫu</span>
-                    </span>
-                    <span class="text-[11px] text-slate-400">Mật khẩu: <code class="px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-brand-600 dark:text-sky-400 font-mono font-bold">password</code></span>
                 </div>
-                <div class="grid grid-cols-3 gap-2">
-                    <button type="button" data-role-pill="chutiem1" onclick="selectRoleAccount('chutiem1', 'password', 'Chủ cửa hàng')"
-                        class="role-pill py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/70 hover:border-purple-400 dark:hover:border-purple-500 hover:bg-purple-50/70 dark:hover:bg-purple-950/40 text-slate-700 dark:text-slate-200 transition text-center cursor-pointer">
-                        <div class="text-xs font-bold">Chủ tiệm</div>
-                        <div class="text-[10px] font-mono text-slate-400 mt-0.5">chutiem1</div>
-                    </button>
-                    <button type="button" data-role-pill="letan1" onclick="selectRoleAccount('letan1', 'password', 'Lễ tân quầy')"
-                        class="role-pill py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/70 hover:border-sky-400 dark:hover:border-sky-500 hover:bg-sky-50/70 dark:hover:bg-sky-950/40 text-slate-700 dark:text-slate-200 transition text-center cursor-pointer">
-                        <div class="text-xs font-bold">Lễ tân</div>
-                        <div class="text-[10px] font-mono text-slate-400 mt-0.5">letan1</div>
-                    </button>
-                    <button type="button" data-role-pill="kythuat1" onclick="selectRoleAccount('kythuat1', 'password', 'Kỹ thuật viên')"
-                        class="role-pill py-2 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/70 hover:border-amber-400 dark:hover:border-amber-500 hover:bg-amber-50/70 dark:hover:bg-amber-950/40 text-slate-700 dark:text-slate-200 transition text-center cursor-pointer">
-                        <div class="text-xs font-bold">Kỹ thuật</div>
-                        <div class="text-[10px] font-mono text-slate-400 mt-0.5">kythuat1</div>
-                    </button>
+
+                <!-- Tùy chọn ghi nhớ tài khoản -->
+                <div class="flex items-center justify-between pt-0.5">
+                    <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none">
+                        <input type="checkbox" id="rememberUser" class="w-4 h-4 rounded border-slate-300 dark:border-slate-600 text-brand-600 focus:ring-brand-500 cursor-pointer">
+                        <span>Ghi nhớ tên đăng nhập trên máy này</span>
+                    </label>
                 </div>
-            </div>
+
+                <!-- Nút đăng nhập chính -->
+                <button type="submit" id="submitLoginBtn"
+                    class="w-full h-12 mt-2 rounded-2xl bg-gradient-to-r from-brand-600 via-blue-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-bold text-sm shadow-lg shadow-brand-600/25 hover:shadow-xl hover:shadow-brand-600/30 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
+                    <span id="submitLoginText">Đăng nhập vào bàn làm việc</span>
+                    <i id="submitLoginIcon" class="fa-solid fa-arrow-right text-xs"></i>
+                </button>
+            </form>
         </div>
-
     </div>
 </main>
 
@@ -240,35 +126,6 @@
             document.getElementById('togglePassIcon').className = isHidden
                 ? 'fa-regular fa-eye-slash text-sm text-brand-600'
                 : 'fa-regular fa-eye text-sm';
-        };
-
-        window.selectRoleAccount = function (username, pass, roleLabel) {
-            userInput.value = username;
-            passInput.value = pass;
-
-            // Hiển thị nhãn vai trò đang chọn
-            const badge = document.getElementById('selectedRoleBadge');
-            document.getElementById('selectedRoleText').textContent = 'Đã chọn: ' + roleLabel;
-            badge.classList.remove('hidden');
-
-            // Làm nổi bật thẻ bên trái & nút bên phải tương ứng
-            document.querySelectorAll('.role-card').forEach(el => {
-                const active = el.getAttribute('data-role-card') === username;
-                el.classList.toggle('bg-white/20', active);
-                el.classList.toggle('border-sky-400', active);
-                el.classList.toggle('ring-2', active);
-                el.classList.toggle('ring-sky-400/40', active);
-            });
-            document.querySelectorAll('.role-pill').forEach(el => {
-                const active = el.getAttribute('data-role-pill') === username;
-                el.classList.toggle('border-brand-500', active);
-                el.classList.toggle('bg-brand-50', active);
-                el.classList.toggle('dark:bg-brand-950/60', active);
-                el.classList.toggle('ring-2', active);
-                el.classList.toggle('ring-brand-500/25', active);
-            });
-
-            userInput.focus();
         };
     })();
 </script>
