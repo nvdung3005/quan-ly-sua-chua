@@ -1,32 +1,46 @@
 <%- include('../partials/header') %>
 
-<div class="flex-1 flex items-center justify-center p-4 sm:p-6 my-6">
-    <div class="max-w-3xl w-full bg-white dark:bg-slate-900 rounded-3xl shadow-2xl shadow-slate-200/50 dark:shadow-black/50 border border-slate-100 dark:border-slate-800 overflow-hidden grid grid-cols-1 md:grid-cols-2">
-        <!-- Cột ảnh minh họa bên trái -->
-        <div class="relative hidden md:block bg-slate-900 p-8 text-white flex flex-col justify-between overflow-hidden">
-            <img src="/images/banners/cleanroom-lab.svg" alt="Trung tâm kỹ thuật" class="absolute inset-0 w-full h-full object-cover opacity-60">
+<main class="flex-1 w-full flex items-center justify-center px-4 sm:px-6 py-10 sm:py-14">
+    <div class="max-w-4xl w-full bg-white dark:bg-slate-900 rounded-3xl shadow-2xl shadow-slate-200/60 dark:shadow-black/50 border border-slate-100 dark:border-slate-800 overflow-hidden grid grid-cols-1 md:grid-cols-2">
+        <!-- Cột giới thiệu bên trái -->
+        <div class="relative hidden md:flex flex-col justify-between p-8 lg:p-10 bg-gradient-to-br from-[#0F172A] via-[#1E3A8A] to-[#0B1120] text-white overflow-hidden">
+            <!-- Hiệu ứng ánh sáng nền dịu nhẹ, không che chữ -->
+            <div class="pointer-events-none absolute -top-20 -right-20 w-64 h-64 rounded-full bg-sky-500/20 blur-3xl"></div>
+            <div class="pointer-events-none absolute -bottom-24 -left-20 w-64 h-64 rounded-full bg-indigo-500/20 blur-3xl"></div>
+
             <div class="relative z-10">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-500/30 text-sky-300 text-[11px] font-bold uppercase tracking-wider backdrop-blur-sm border border-brand-400/30">
-                    <i class="fa-solid fa-shield-halved"></i> Bảo mật phân quyền
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-sky-200 text-[11px] font-bold uppercase tracking-wider backdrop-blur-sm border border-white/15">
+                    <i class="fa-solid fa-shield-halved text-sky-300"></i> Bảo mật phân quyền
                 </span>
-                <h2 class="text-2xl font-black text-white tracking-tight mt-3 leading-snug">
+                <h2 class="text-2xl lg:text-[26px] font-black text-white tracking-tight mt-4 leading-snug">
                     Hệ Thống Quản Trị FASTFIX Core
                 </h2>
-                <p class="text-xs text-slate-300 mt-2 font-light leading-relaxed">
+                <p class="text-xs sm:text-[13px] text-slate-300 mt-3 leading-relaxed">
                     Nền tảng kiểm soát quy trình sửa chữa theo thời gian thực, quản lý kho linh kiện 3 tầng và định danh Serial chống thất thoát.
                 </p>
             </div>
-            <div class="relative z-10 pt-6 border-t border-white/10 text-[11px] text-slate-400 space-y-1.5">
-                <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Phân quyền 3 vai trò chuẩn SRS</div>
-                <div class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Khóa tải tối đa 5 máy / kỹ thuật</div>
+
+            <div class="relative z-10 mt-8 pt-6 border-t border-white/15 text-xs text-slate-200 space-y-2.5">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fa-solid fa-check"></i></span>
+                    <span>Phân quyền 3 vai trò chuẩn SRS</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fa-solid fa-check"></i></span>
+                    <span>Khóa tải tối đa 5 máy / kỹ thuật viên</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-[10px] flex-shrink-0"><i class="fa-solid fa-check"></i></span>
+                    <span>Theo dõi lịch sử &amp; bảo hành theo mã QR</span>
+                </div>
             </div>
         </div>
 
         <!-- Cột form đăng nhập bên phải -->
-        <div class="p-6 sm:p-8 flex flex-col justify-between">
+        <div class="p-6 sm:p-8 lg:p-10 flex flex-col justify-between">
             <div>
                 <div class="text-center md:text-left mb-6">
-                    <div class="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-sky-400 flex items-center justify-center text-xl mb-3 shadow-inner">
+                    <div class="w-12 h-12 rounded-2xl bg-brand-50 dark:bg-brand-900/40 text-brand-600 dark:text-sky-400 flex items-center justify-center text-xl mb-3 shadow-inner mx-auto md:mx-0">
                         <i class="fa-solid fa-user-shield"></i>
                     </div>
                     <h1 class="text-2xl font-black text-slate-800 dark:text-slate-100 tracking-tight">Cổng Nội Bộ</h1>
@@ -61,39 +75,40 @@
                     </div>
 
                     <button type="submit"
-                        class="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md shadow-brand-500/25 transition flex items-center justify-center space-x-2">
+                        class="w-full py-2.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-bold text-sm shadow-md shadow-brand-500/25 transition flex items-center justify-center space-x-2 cursor-pointer">
                         <span>Đăng nhập hệ thống</span>
                         <i class="fa-solid fa-arrow-right text-xs"></i>
                     </button>
                 </form>
             </div>
 
-        <!-- Hướng dẫn tài khoản demo phục vụ chấm bài / kiểm thử -->
-        <div class="mt-8 pt-6 border-t border-slate-100 text-xs">
-            <div class="font-bold text-slate-700 mb-2 flex items-center justify-between">
-                <span>Tài khoản mẫu thử nghiệm:</span>
-                <span class="text-[11px] font-normal text-slate-400">Mật khẩu chung: <code class="bg-slate-100 px-1 py-0.5 rounded text-brand-600 font-mono font-bold">password</code></span>
-            </div>
-            <div class="grid grid-cols-3 gap-2 text-center">
-                <button type="button" onclick="fillAccount('chutiem1', 'password')"
-                    class="p-2 rounded-xl border border-purple-200 bg-purple-50/60 hover:bg-purple-100 text-purple-700 transition">
-                    <div class="font-bold text-[11px]">Chủ tiệm</div>
-                    <div class="text-[10px] text-purple-600 font-mono">chutiem1</div>
-                </button>
-                <button type="button" onclick="fillAccount('letan1', 'password')"
-                    class="p-2 rounded-xl border border-blue-200 bg-blue-50/60 hover:bg-blue-100 text-blue-700 transition">
-                    <div class="font-bold text-[11px]">Lễ tân</div>
-                    <div class="text-[10px] text-blue-600 font-mono">letan1</div>
-                </button>
-                <button type="button" onclick="fillAccount('kythuat1', 'password')"
-                    class="p-2 rounded-xl border border-amber-200 bg-amber-50/60 hover:bg-amber-100 text-amber-700 transition">
-                    <div class="font-bold text-[11px]">Kỹ thuật</div>
-                    <div class="text-[10px] text-amber-600 font-mono">kythuat1</div>
-                </button>
+            <!-- Hướng dẫn tài khoản demo phục vụ chấm bài / kiểm thử -->
+            <div class="mt-8 pt-6 border-t border-slate-100 dark:border-slate-800 text-xs">
+                <div class="font-bold text-slate-700 dark:text-slate-300 mb-2.5 flex items-center justify-between gap-2 flex-wrap">
+                    <span>Tài khoản mẫu thử nghiệm:</span>
+                    <span class="text-[11px] font-normal text-slate-400">Mật khẩu chung: <code class="bg-slate-100 dark:bg-slate-800 px-1.5 py-0.5 rounded text-brand-600 dark:text-sky-400 font-mono font-bold">password</code></span>
+                </div>
+                <div class="grid grid-cols-3 gap-2 text-center">
+                    <button type="button" onclick="fillAccount('chutiem1', 'password')"
+                        class="p-2 rounded-xl border border-purple-200 dark:border-purple-800/60 bg-purple-50/60 dark:bg-purple-950/40 hover:bg-purple-100 dark:hover:bg-purple-900/50 text-purple-700 dark:text-purple-300 transition cursor-pointer">
+                        <div class="font-bold text-[11px]">Chủ tiệm</div>
+                        <div class="text-[10px] text-purple-600 dark:text-purple-400 font-mono">chutiem1</div>
+                    </button>
+                    <button type="button" onclick="fillAccount('letan1', 'password')"
+                        class="p-2 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/60 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-700 dark:text-blue-300 transition cursor-pointer">
+                        <div class="font-bold text-[11px]">Lễ tân</div>
+                        <div class="text-[10px] text-blue-600 dark:text-blue-400 font-mono">letan1</div>
+                    </button>
+                    <button type="button" onclick="fillAccount('kythuat1', 'password')"
+                        class="p-2 rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/50 text-amber-700 dark:text-amber-300 transition cursor-pointer">
+                        <div class="font-bold text-[11px]">Kỹ thuật</div>
+                        <div class="text-[10px] text-amber-600 dark:text-amber-400 font-mono">kythuat1</div>
+                    </button>
+                </div>
             </div>
         </div>
     </div>
-</div>
+</main>
 
 <script>
     function fillAccount(username, pass) {
