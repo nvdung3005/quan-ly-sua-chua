@@ -414,17 +414,24 @@
                         </button>
 
                         <!-- Bảng thả xuống Trung tâm thông báo -->
-                        <div id="notifPanel" class="hidden absolute right-0 top-full mt-2 w-[340px] sm:w-[390px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-slate-900/25 border border-slate-200/90 dark:border-slate-800 overflow-hidden z-50">
-                            <!-- Tiêu đề phân quyền -->
-                            <div class="px-4 py-3 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex items-start justify-between gap-2">
-                                <div class="min-w-0">
-                                    <div class="flex items-center gap-2">
-                                        <span id="notifRoleHeading" class="text-xs font-extrabold text-slate-900 dark:text-white truncate">Thông báo <%= roleLabel %></span>
-                                        <span id="notifUnreadPill" class="hidden px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-950/70 text-rose-600 dark:text-rose-400 text-[10px] font-extrabold"></span>
-                                    </div>
-                                    <div id="notifRoleSub" class="text-[11px] text-slate-400 mt-0.5 truncate">Đang đồng bộ dữ liệu trực tiếp...</div>
+                        <div id="notifPanel" class="hidden absolute right-0 top-full mt-2 w-[340px] sm:w-[400px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-slate-900/25 border border-slate-200/90 dark:border-slate-800 overflow-hidden z-50">
+                            <!-- Thanh lọc nhanh + nút làm mới & đọc hết gọn trong 1 dòng -->
+                            <div class="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px] bg-slate-50/80 dark:bg-slate-800/50">
+                                <div class="flex items-center gap-1">
+                                    <button type="button" data-notif-filter="all" onclick="setNotifFilter('all')"
+                                        class="notif-filter-btn px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white transition cursor-pointer whitespace-nowrap">
+                                        Tất cả (<span id="notifCountAll">0</span>)
+                                    </button>
+                                    <button type="button" data-notif-filter="urgent" onclick="setNotifFilter('urgent')"
+                                        class="notif-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer whitespace-nowrap">
+                                        Khẩn cấp (<span id="notifCountUrgent">0</span>)
+                                    </button>
+                                    <button type="button" data-notif-filter="unread" onclick="setNotifFilter('unread')"
+                                        class="notif-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer whitespace-nowrap">
+                                        Chưa đọc (<span id="notifCountUnread">0</span>)
+                                    </button>
                                 </div>
-                                <div class="flex items-center gap-1 flex-shrink-0">
+                                <div class="flex items-center gap-0.5 flex-shrink-0">
                                     <button type="button" id="notifRefreshBtn" onclick="fetchNotifications(true)" title="Làm mới thông báo"
                                         class="w-7 h-7 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-brand-600 flex items-center justify-center text-xs transition cursor-pointer">
                                         <i id="notifRefreshIcon" class="fa-solid fa-arrows-rotate"></i>
@@ -436,35 +443,12 @@
                                 </div>
                             </div>
 
-                            <!-- Thanh lọc nhanh trong bảng thông báo -->
-                            <div class="px-3 py-2 border-b border-slate-100 dark:border-slate-800 flex items-center gap-1.5 text-[11px] bg-white dark:bg-slate-900">
-                                <button type="button" data-notif-filter="all" onclick="setNotifFilter('all')"
-                                    class="notif-filter-btn px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white transition cursor-pointer">
-                                    Tất cả (<span id="notifCountAll">0</span>)
-                                </button>
-                                <button type="button" data-notif-filter="urgent" onclick="setNotifFilter('urgent')"
-                                    class="notif-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
-                                    Khẩn cấp (<span id="notifCountUrgent">0</span>)
-                                </button>
-                                <button type="button" data-notif-filter="unread" onclick="setNotifFilter('unread')"
-                                    class="notif-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer">
-                                    Chưa đọc (<span id="notifCountUnread">0</span>)
-                                </button>
-                            </div>
-
                             <!-- Danh sách thông báo -->
-                            <div id="notifList" class="max-h-[340px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                            <div id="notifList" class="max-h-[380px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
                                 <div class="p-6 text-center text-slate-400">
                                     <i class="fa-solid fa-spinner fa-spin text-brand-500 text-base mb-2 block"></i>
                                     <span>Đang tải thông báo...</span>
                                 </div>
-                            </div>
-
-                            <!-- Lối tắt hành động theo đúng vai trò -->
-                            <div id="notifFooterActions" class="p-2.5 bg-slate-50/90 dark:bg-slate-800/60 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2">
-                                <a href="<%= dashHref %>" class="flex-1 text-center px-3 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[11px] font-bold transition">
-                                    Vào <%= dashText %>
-                                </a>
                             </div>
                         </div>
                     </div>
@@ -715,7 +699,6 @@
                 // Cập nhật huy hiệu số chưa đọc trên nút chuông
                 const badge = document.getElementById('notifBadge');
                 const bellIcon = document.getElementById('notifBellIcon');
-                const unreadPill = document.getElementById('notifUnreadPill');
                 if (badge) {
                     if (unreadItems.length > 0) {
                         badge.textContent = unreadItems.length > 99 ? '99+' : String(unreadItems.length);
@@ -726,21 +709,8 @@
                         if (bellIcon) bellIcon.className = 'fa-regular fa-bell text-sm';
                     }
                 }
-                if (unreadPill) {
-                    if (unreadItems.length > 0) {
-                        unreadPill.textContent = unreadItems.length + ' mới';
-                        unreadPill.classList.remove('hidden');
-                    } else {
-                        unreadPill.classList.add('hidden');
-                    }
-                }
 
-                // Cập nhật tiêu đề vai trò & bộ đếm filter
-                const headingEl = document.getElementById('notifRoleHeading');
-                const subEl = document.getElementById('notifRoleSub');
-                if (headingEl && notifData.roleHeading) headingEl.textContent = notifData.roleHeading;
-                if (subEl && notifData.roleSub) subEl.textContent = notifData.roleSub;
-
+                // Cập nhật bộ đếm filter
                 const cAll = document.getElementById('notifCountAll');
                 const cUrg = document.getElementById('notifCountUrgent');
                 const cUnr = document.getElementById('notifCountUnread');
@@ -790,22 +760,6 @@
                             `;
                         }).join('');
                     }
-                }
-
-                // Cập nhật nút hành động chân bảng theo vai trò
-                const footerEl = document.getElementById('notifFooterActions');
-                if (footerEl && notifData.footerActions && notifData.footerActions.length > 0) {
-                    footerEl.innerHTML = notifData.footerActions.map((act, idx) => `
-                        <a href="${escapeHtml(act.href)}"
-                            class="flex-1 text-center px-3 py-2 rounded-xl text-[11px] font-bold transition inline-flex items-center justify-center gap-1.5 ${
-                                idx === 0
-                                    ? 'bg-brand-600 hover:bg-brand-700 text-white'
-                                    : 'bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
-                            }">
-                            <i class="fa-solid ${escapeHtml(act.icon)} text-[10px]"></i>
-                            <span>${escapeHtml(act.label)}</span>
-                        </a>
-                    `).join('');
                 }
             }
 
