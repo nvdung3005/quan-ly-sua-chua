@@ -79,7 +79,7 @@
             cursor: pointer;
             outline: none;
             user-select: none;
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            transition: transform 0.12s ease;
         }
         .theme-btn:hover {
             transform: translateY(-1px);
@@ -87,8 +87,12 @@
         .theme-btn:active {
             transform: scale(0.92);
         }
-        html.theme-anim, html.theme-anim * {
-            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease !important;
+        /* Chuyển Sáng / Tối tức thì trong 1 khung hình (không bị giật, không chờ hiệu ứng chậm trên hàng nghìn phần tử) */
+        html.theme-switching,
+        html.theme-switching *,
+        html.theme-switching *::before,
+        html.theme-switching *::after {
+            transition: none !important;
         }
 
         /* Giao diện tối: ánh xạ lại các lớp Tailwind phổ biến */
@@ -493,14 +497,17 @@
                 btn.setAttribute('aria-expanded', open);
                 icon.className = open ? 'fa-solid fa-xmark text-base' : 'fa-solid fa-bars text-base';
             });
-            // Chế độ Sáng / Tối (lưu vào localStorage)
+            // Chế độ Sáng / Tối tức thì (0ms độ trễ, lưu vào localStorage)
             document.querySelectorAll('.js-theme-toggle').forEach(function (b) {
                 b.addEventListener('click', function () {
                     const root = document.documentElement;
-                    root.classList.add('theme-anim');
+                    root.classList.add('theme-switching');
                     const dark = root.classList.toggle('dark');
+                    void root.offsetWidth;
+                    requestAnimationFrame(function () {
+                        root.classList.remove('theme-switching');
+                    });
                     try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
-                    setTimeout(function () { root.classList.remove('theme-anim'); }, 400);
                 });
             });
         })();
