@@ -18,16 +18,19 @@ const leTanController = {
                 filterStatus = 'HOAN_TAT_CHO_TRA';
             }
 
-            const tickets = await phieuSuaModel.getAllTickets({
-                status: filterStatus,
-                search
-            });
+            const needSeparateFilter = Boolean(filterStatus || search);
+            const [allTickets, filteredTickets, appointments, technicians] = await Promise.all([
+                phieuSuaModel.getAllTickets({ limit: 500 }),
+                needSeparateFilter
+                    ? phieuSuaModel.getAllTickets({ status: filterStatus, search })
+                    : Promise.resolve(null),
+                phieuSuaModel.getAllAppointments(),
+                phieuSuaModel.getTechniciansWorkload()
+            ]);
 
-            // Lấy danh sách lịch hẹn
-            const appointments = await phieuSuaModel.getAllAppointments();
+            const tickets = needSeparateFilter ? filteredTickets : allTickets;
 
             // Đếm số lượng theo trạng thái để hiển thị badge trên các tab
-            const allTickets = await phieuSuaModel.getAllTickets({ limit: 500 });
             const counts = {
                 tatCa: allTickets.length,
                 choThoNhan: allTickets.filter(t => t.trang_thai === 'CHO_THO_NHAN').length,
@@ -39,8 +42,6 @@ const leTanController = {
                 daBanGiao: allTickets.filter(t => t.trang_thai === 'DA_BAN_GIAO').length,
                 lichHenCho: appointments.filter(a => a.trang_thai === 'CHO_XAC_NHAN').length
             };
-
-            const technicians = await phieuSuaModel.getTechniciansWorkload();
 
             res.render('le-tan/dashboard', {
                 title: 'Bàn làm việc Lễ tân',

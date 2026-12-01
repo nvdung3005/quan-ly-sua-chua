@@ -8,8 +8,10 @@ const chuTiemController = {
             const month = Number(req.query.month || now.getMonth() + 1);
             const year = Number(req.query.year || now.getFullYear());
 
-            const report = await taiKhoanModel.getFinancialReport(month, year);
-            const lowStockItems = await khoModel.getAllItems('', '', true);
+            const [report, lowStockItems] = await Promise.all([
+                taiKhoanModel.getFinancialReport(month, year),
+                khoModel.getAllItems('', '', true)
+            ]);
 
             res.render('chu-tiem/dashboard', {
                 title: 'Báo cáo Doanh thu & Quản trị Hệ thống',
@@ -30,9 +32,11 @@ const chuTiemController = {
     async renderKho(req, res) {
         try {
             const { search = '', nhom = '', canh_bao = '' } = req.query;
-            const items = await khoModel.getAllItems(search, nhom, canh_bao === '1');
-            const receiptHistory = await khoModel.getNhapKhoHistory(20);
-            const serials = await khoModel.getSerials();
+            const [items, receiptHistory, serials] = await Promise.all([
+                khoModel.getAllItems(search, nhom, canh_bao === '1'),
+                khoModel.getNhapKhoHistory(20),
+                khoModel.getSerials()
+            ]);
 
             res.render('chu-tiem/kho', {
                 title: 'Quản lý Kho Linh kiện & Dịch vụ',
@@ -148,8 +152,10 @@ const chuTiemController = {
 
     async renderNhanSu(req, res) {
         try {
-            const users = await taiKhoanModel.getAllUsers();
-            const config = await taiKhoanModel.getSystemConfig();
+            const [users, config] = await Promise.all([
+                taiKhoanModel.getAllUsers(),
+                taiKhoanModel.getSystemConfig()
+            ]);
 
             res.render('chu-tiem/nhan-su', {
                 title: 'Quản lý Nhân sự & Cấu hình Vận hành',

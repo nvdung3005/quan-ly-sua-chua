@@ -15,8 +15,11 @@ app.set('views', path.join(__dirname, 'views'));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Cấu hình thư mục tĩnh
-app.use(express.static(path.join(__dirname, 'public')));
+// Cấu hình thư mục tĩnh (bật cache trình duyệt giúp tải ảnh & tài nguyên tức thì)
+app.use(express.static(path.join(__dirname, 'public'), {
+    maxAge: '1d',
+    etag: true
+}));
 
 // Cấu hình Express Session
 app.use(session({

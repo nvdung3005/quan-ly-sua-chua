@@ -6,11 +6,11 @@ const kyThuatController = {
     async renderDashboard(req, res) {
         try {
             const techId = req.session.user.id;
-            const tickets = await baoHanhModel.getTechTickets(techId);
-            const loadInfo = await baoHanhModel.getTechCurrentCount(techId);
-
-            // Lấy danh sách linh kiện/dịch vụ để thợ chọn khi lập báo giá
-            const partsList = await khoModel.getAllItems('', '', false);
+            const [tickets, loadInfo, partsList] = await Promise.all([
+                baoHanhModel.getTechTickets(techId),
+                baoHanhModel.getTechCurrentCount(techId),
+                khoModel.getAllItems('', '', false)
+            ]);
 
             res.render('ky-thuat/dashboard', {
                 title: 'Bàn làm việc Kỹ thuật viên',

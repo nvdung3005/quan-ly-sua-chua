@@ -32,15 +32,52 @@
             }
         }
     </script>
-    <!-- Font Awesome 6 Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- QR Code Scanner Library -->
-    <script src="https://unpkg.com/html5-qrcode"></script>
-    <!-- Chart.js for Dashboards -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Font Awesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <% const _cpHead = (typeof currentPath !== 'undefined' && currentPath) ? currentPath : '/'; %>
+    <% if (_cpHead === '/') { %>
+    <!-- Chỉ tải QR Code Scanner ở trang chủ (không chặn render) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <% } %>
+    <% if (_cpHead === '/chu-tiem/dashboard') { %>
+    <!-- Chỉ tải Chart.js ở Dashboard Tài chính -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <% } %>
+    <!-- Chrome/Edge Speculation Rules: tự động dựng trước trang đích ngay khi rê chuột vào nút menu -> bấm chuyển trang gần như 0ms -->
+    <script type="speculationrules">
+    {
+        "prerender": [
+            {
+                "where": {
+                    "and": [
+                        { "href_matches": "/*" },
+                        { "not": { "href_matches": "/dang-xuat*" } },
+                        { "not": { "href_matches": "/api/*" } },
+                        { "not": { "href_matches": "*/in-phieu/*" } }
+                    ]
+                },
+                "eagerness": "moderate"
+            }
+        ],
+        "prefetch": [
+            {
+                "where": {
+                    "and": [
+                        { "href_matches": "/*" },
+                        { "not": { "href_matches": "/dang-xuat*" } },
+                        { "not": { "href_matches": "/api/*" } }
+                    ]
+                },
+                "eagerness": "eager"
+            }
+        ]
+    }
+    </script>
     <style>
         *, *::before, *::after { box-sizing: border-box; }
         html {
@@ -509,6 +546,39 @@
                     });
                     try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
                 });
+            });
+
+            // Thanh tiến trình siêu mỏng ở đỉnh trang + tải trước khi rê chuột (tăng tốc phản hồi bấm menu)
+            const bar = document.createElement('div');
+            bar.id = 'fastNavBar';
+            bar.style.cssText = 'position:fixed;top:0;left:0;height:2.5px;width:0;background:linear-gradient(90deg,#38bdf8,#2563eb,#7c3aed);z-index:9999;pointer-events:none;opacity:0;transition:width .25s ease,opacity .15s ease;';
+            document.body.appendChild(bar);
+
+            const prefetched = new Set();
+            document.addEventListener('pointerenter', function (e) {
+                const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                if (!a || a.target === '_blank' || a.origin !== location.origin) return;
+                const p = a.pathname;
+                if (p === location.pathname || p.startsWith('/dang-xuat') || p.startsWith('/api/') || prefetched.has(a.href)) return;
+                prefetched.add(a.href);
+                const l = document.createElement('link');
+                l.rel = 'prefetch';
+                l.href = a.href;
+                document.head.appendChild(l);
+            }, true);
+
+            document.addEventListener('click', function (e) {
+                if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                if (!a || a.target === '_blank' || a.origin !== location.origin) return;
+                if (a.pathname === location.pathname && a.hash) return;
+                bar.style.opacity = '1';
+                bar.style.width = '72%';
+            }, true);
+
+            window.addEventListener('pageshow', function () {
+                bar.style.opacity = '0';
+                bar.style.width = '0';
             });
         })();
     </script>
