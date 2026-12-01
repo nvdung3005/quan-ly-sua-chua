@@ -3,30 +3,32 @@ const khachHangModel = require('../models/khachHangModel');
 const khoModel = require('../models/khoModel');
 
 const serviceImageMap = {
-    'Thay màn hình': '/images/services/thay-man-hinh.svg',
-    'Thay pin': '/images/services/thay-pin.svg',
-    'Ép kính': '/images/services/ep-kinh.svg',
-    'Sửa Mainboard': '/images/services/sua-mainboard.svg',
-    'Vệ sinh máy': '/images/services/ve-sinh-may.svg',
-    'Cứu dữ liệu': '/images/services/cuu-du-lieu.svg',
-    'Nâng cấp': '/images/services/cuu-du-lieu.svg',
-    'Sửa phần cứng': '/images/services/sua-mainboard.svg',
-    'Camera': '/images/services/camera.svg'
+    'Thay màn hình': '/images/services/thay-man-hinh.jpg',
+    'Thay pin': '/images/services/thay-pin.jpg',
+    'Ép kính': '/images/services/ep-kinh.jpg',
+    'Sửa Mainboard': '/images/services/sua-mainboard.jpg',
+    'Vệ sinh máy': '/images/services/ve-sinh-may.jpg',
+    'Cứu dữ liệu': '/images/services/cuu-du-lieu.jpg',
+    'Nâng cấp': '/images/services/nang-cap.jpg',
+    'Sửa phần cứng': '/images/services/camera.jpg',
+    'Camera': '/images/services/camera.jpg'
 };
 
 function resolveItemImage(item) {
     const name = (item.ten_linh_kien || '').toLowerCase();
+    const cat = item.nhom_dich_vu || '';
     if (name.includes('camera')) return serviceImageMap['Camera'];
-    if (name.includes('pin')) return serviceImageMap['Thay pin'];
-    if (name.includes('màn')) return serviceImageMap['Thay màn hình'];
-    if (name.includes('kính') || name.includes('cảm ứng')) return serviceImageMap['Ép kính'];
-    if (name.includes('ssd') || name.includes('ổ cứng') || name.includes('dữ liệu') || name.includes('ram')) return serviceImageMap['Cứu dữ liệu'];
-    if (name.includes('vệ sinh') || name.includes('keo') || name.includes('tản nhiệt')) return serviceImageMap['Vệ sinh máy'];
-    if (name.includes('ic') || name.includes('main') || name.includes('nguồn')) return serviceImageMap['Sửa Mainboard'];
-    if (item.nhom_dich_vu && serviceImageMap[item.nhom_dich_vu]) {
-        return serviceImageMap[item.nhom_dich_vu];
+    if (cat === 'Ép kính' || name.includes('ép kính') || name.includes('mặt kính')) return serviceImageMap['Ép kính'];
+    if (cat === 'Nâng cấp' || name.includes('ram') || name.includes('nvme') || name.includes('wi-fi')) return serviceImageMap['Nâng cấp'];
+    if (cat === 'Cứu dữ liệu' || name.includes('dữ liệu') || name.includes('phần mềm') || name.includes('macos')) return serviceImageMap['Cứu dữ liệu'];
+    if (cat === 'Vệ sinh máy' || name.includes('vệ sinh') || name.includes('keo') || name.includes('tản nhiệt')) return serviceImageMap['Vệ sinh máy'];
+    if (cat === 'Thay pin' || name.includes('pin')) return serviceImageMap['Thay pin'];
+    if (cat === 'Thay màn hình' || name.includes('màn hình')) return serviceImageMap['Thay màn hình'];
+    if (cat === 'Sửa Mainboard' || name.includes('ic') || name.includes('main') || name.includes('face id')) return serviceImageMap['Sửa Mainboard'];
+    if (cat && serviceImageMap[cat]) {
+        return serviceImageMap[cat];
     }
-    return '/images/services/sua-mainboard.svg';
+    return '/images/services/sua-mainboard.jpg';
 }
 
 const khachHangController = {
@@ -38,7 +40,7 @@ const khachHangController = {
                     title: 'Thay Màn Hình',
                     icon: 'fa-mobile-screen',
                     desc: 'Màn hình Zin, OLED, Super AMOLED chính hãng bảo hành tới 12 tháng',
-                    image: '/images/services/thay-man-hinh.svg',
+                    image: '/images/services/thay-man-hinh.jpg',
                     tag: 'Phổ biến nhất'
                 },
                 {
@@ -46,7 +48,7 @@ const khachHangController = {
                     title: 'Thay Pin Lấy Ngay',
                     icon: 'fa-battery-full',
                     desc: 'Pin dung lượng cao, pin chuẩn dung lượng, bảo hành 6 - 12 tháng',
-                    image: '/images/services/thay-pin.svg',
+                    image: '/images/services/thay-pin.jpg',
                     tag: 'Lấy ngay 15p'
                 },
                 {
@@ -54,7 +56,7 @@ const khachHangController = {
                     title: 'Ép Kính - Ép Cảm Ứng',
                     icon: 'fa-clone',
                     desc: 'Công nghệ ép kính chân không công nghệ cao, giữ màn hình zin',
-                    image: '/images/services/ep-kinh.svg',
+                    image: '/images/services/ep-kinh.jpg',
                     tag: 'Giữ màn zin'
                 },
                 {
@@ -62,7 +64,7 @@ const khachHangController = {
                     title: 'Sửa Chữa Mainboard',
                     icon: 'fa-microchip',
                     desc: 'Sửa IC nguồn, mất sóng, mất nguồn, chập cháy linh kiện chuyên sâu',
-                    image: '/images/services/sua-mainboard.svg',
+                    image: '/images/services/sua-mainboard.jpg',
                     tag: 'Kỹ thuật cao'
                 },
                 {
@@ -70,7 +72,7 @@ const khachHangController = {
                     title: 'Vệ Sinh & Tra Keo',
                     icon: 'fa-spray-can-sparkles',
                     desc: 'Vệ sinh sạch bụi, tra keo tản nhiệt gốm kim cương cao cấp',
-                    image: '/images/services/ve-sinh-may.svg',
+                    image: '/images/services/ve-sinh-may.jpg',
                     tag: 'Bảo dưỡng định kỳ'
                 },
                 {
@@ -78,13 +80,26 @@ const khachHangController = {
                     title: 'Cứu Dữ Liệu & Nâng Cấp',
                     icon: 'fa-hard-drive',
                     desc: 'Khôi phục dữ liệu ổ cứng, thay SSD, chạy lại phần mềm',
-                    image: '/images/services/cuu-du-lieu.svg',
+                    image: '/images/services/cuu-du-lieu.jpg',
                     tag: 'Bảo mật 100%'
                 }
             ];
 
             const rawServices = await khachHangModel.getEstimatePricing('', '');
-            const popularServices = rawServices.slice(0, 8).map(s => ({
+            // Chọn đa dạng mỗi nhóm dịch vụ 1 hạng mục tiêu biểu để hiển thị phong phú trên trang chủ
+            const seenCats = new Set();
+            const diverse = [];
+            for (const s of rawServices) {
+                if (!seenCats.has(s.nhom_dich_vu)) {
+                    seenCats.add(s.nhom_dich_vu);
+                    diverse.push(s);
+                }
+            }
+            for (const s of rawServices) {
+                if (diverse.length >= 8) break;
+                if (!diverse.includes(s)) diverse.push(s);
+            }
+            const popularServices = diverse.slice(0, 8).map(s => ({
                 ...s,
                 image: resolveItemImage(s)
             }));
