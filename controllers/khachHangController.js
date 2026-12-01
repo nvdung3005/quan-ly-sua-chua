@@ -104,14 +104,16 @@ const khachHangController = {
     async renderEstimate(req, res) {
         try {
             const { device, category } = req.query;
-            const rawItems = await khachHangModel.getEstimatePricing(device || '', category || '');
-            const items = rawItems.map(item => ({
+            const rawAllItems = await khachHangModel.getEstimatePricing('', '');
+            const allItems = rawAllItems.map(item => ({
                 ...item,
+                gia_tron_goi: Number(item.gia_tron_goi || 0),
+                thoi_han_bao_hanh_thang: Number(item.thoi_han_bao_hanh_thang || 0),
                 image: resolveItemImage(item)
             }));
             res.render('khach-hang/uoc-tinh-chi-phi', {
                 title: 'Tra cứu & Ước tính Chi phí Sửa chữa Trọn gói',
-                items,
+                items: allItems,
                 device: device || '',
                 category: category || '',
                 user: req.session.user || null
