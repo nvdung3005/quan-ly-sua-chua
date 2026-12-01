@@ -1,149 +1,273 @@
 <%- include('../partials/header') %>
 
-<div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 flex-1">
-    <!-- Banner hình ảnh minh họa đặt lịch -->
-    <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-blue-900 via-brand-900 to-indigo-900 text-white p-6 sm:p-8 mb-8 shadow-xl flex flex-col sm:flex-row items-center gap-6">
-        <div class="relative w-full sm:w-44 h-36 rounded-2xl overflow-hidden flex-shrink-0 border border-white/20 shadow-md bg-white">
+<main class="max-w-4xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10 flex-1">
+    <!-- Banner giới thiệu đặt lịch hẹn -->
+    <div class="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#172554] to-[#1E3A8A] text-white p-6 sm:p-8 mb-7 shadow-xl border border-white/10 flex flex-col sm:flex-row items-center gap-6">
+        <div class="pointer-events-none absolute -top-20 -right-16 w-60 h-60 rounded-full bg-sky-500/20 blur-3xl"></div>
+        <div class="relative w-36 sm:w-40 h-32 rounded-2xl overflow-hidden flex-shrink-0 border border-white/20 shadow-md bg-white/95">
             <img src="/images/tools/tool-booking.svg" alt="Đặt lịch trực ca" class="w-full h-full object-cover">
             <span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-emerald-500 text-white font-bold text-[10px] shadow">Ưu tiên 1</span>
         </div>
-        <div class="space-y-2 text-center sm:text-left flex-1">
-            <span class="inline-flex items-center space-x-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold uppercase tracking-wider">
-                <i class="fa-solid fa-clock-rotate-left"></i>
-                <span>Ưu Tiên Tiếp Nhận &amp; Khám Máy Miễn Phí</span>
+        <div class="relative z-10 space-y-2 text-center sm:text-left flex-1">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-[11px] font-bold uppercase tracking-wider">
+                <i class="fa-solid fa-clock-rotate-left text-[10px]"></i>
+                <span>Ưu Tiên Tiếp Nhận &amp; Kiểm Tra Miễn Phí</span>
             </span>
             <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">Đặt Lịch Hẹn Sửa Chữa</h1>
-            <p class="text-xs sm:text-sm text-slate-200 font-light">
-                Đặt trước khung giờ để được bố trí kỹ thuật viên chuyên trách, kiểm tra ngoại quan ngay tại quầy và giữ sẵn linh kiện thay thế chính hãng.
+            <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+                Đặt trước khung giờ để được bố trí kỹ thuật viên trực ca, kiểm tra ngoại quan ngay tại quầy và giữ sẵn linh kiện chính hãng.
             </p>
         </div>
     </div>
 
     <%- include('../partials/alert') %>
 
-    <div class="bg-white rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 p-6 sm:p-10">
-        <form action="/dat-lich" method="POST" id="bookingForm" class="space-y-6">
-            <!-- Thông tin khách hàng & thiết bị -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div>
-                    <label for="ten_khach" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Họ và tên khách hàng <span class="text-rose-500">*</span></label>
-                    <input type="text" id="ten_khach" name="ten_khach" required
-                        value="<%= typeof formData !== 'undefined' && formData.ten_khach ? formData.ten_khach : '' %>"
-                        placeholder="Nguyễn Văn A"
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
+    <!-- Khung Form Đặt Lịch Hẹn -->
+    <div class="bg-white dark:bg-slate-900 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-black/40 border border-slate-200/80 dark:border-slate-800 p-6 sm:p-9">
+        <form action="/dat-lich" method="POST" id="bookingForm" class="space-y-8">
+
+            <!-- BƯỚC 1: THÔNG TIN LIÊN HỆ & THIẾT BỊ -->
+            <section class="space-y-5">
+                <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <span class="w-7 h-7 rounded-xl bg-brand-600 text-white text-xs font-black flex items-center justify-center shadow-xs flex-shrink-0">1</span>
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">Thông tin khách hàng &amp; thiết bị</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Điền chính xác thông tin để lễ tân giữ linh kiện và xác nhận lịch hẹn</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label for="ten_khach" class="block text-[13px] font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                            Họ và tên khách hàng <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                                <i class="fa-regular fa-user text-sm"></i>
+                            </span>
+                            <input type="text" id="ten_khach" name="ten_khach" required
+                                value="<%= typeof formData !== 'undefined' && formData.ten_khach ? formData.ten_khach : '' %>"
+                                placeholder="VD: Nguyễn Văn An"
+                                class="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:border-brand-500 transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="so_dien_thoai" class="block text-[13px] font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                            Số điện thoại liên hệ <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                                <i class="fa-solid fa-phone text-xs"></i>
+                            </span>
+                            <input type="tel" id="so_dien_thoai" name="so_dien_thoai" required pattern="[0-9]{10,11}"
+                                value="<%= typeof formData !== 'undefined' && formData.so_dien_thoai ? formData.so_dien_thoai : '' %>"
+                                placeholder="VD: 0912345678"
+                                class="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:border-brand-500 transition">
+                        </div>
+                        <span class="text-[11.5px] text-slate-400 mt-1.5 flex items-center gap-1">
+                            <i class="fa-solid fa-headset text-[10px] text-brand-500"></i>
+                            Lễ tân sẽ gọi xác nhận lịch hẹn qua số này
+                        </span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                        <label for="ten_thiet_bi" class="block text-[13px] font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                            Tên dòng máy / Thiết bị <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                                <i class="fa-solid fa-mobile-screen text-sm"></i>
+                            </span>
+                            <input type="text" id="ten_thiet_bi" name="ten_thiet_bi" required
+                                value="<%= typeof formData !== 'undefined' && formData.ten_thiet_bi ? formData.ten_thiet_bi : '' %>"
+                                placeholder="VD: iPhone 13 Pro Max, Dell XPS 13..."
+                                class="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:border-brand-500 transition">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="ngay_hen" class="block text-[13px] font-bold text-slate-700 dark:text-slate-200 mb-1.5">
+                            Ngày hẹn mang máy đến <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                                <i class="fa-regular fa-calendar text-sm"></i>
+                            </span>
+                            <input type="date" id="ngay_hen" name="ngay_hen" required min="<%= today %>"
+                                value="<%= typeof formData !== 'undefined' && formData.ngay_hen ? formData.ngay_hen : today %>"
+                                onchange="loadSlotAvailability(this.value)"
+                                class="w-full h-11 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 text-sm font-medium focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:border-brand-500 transition">
+                        </div>
+                    </div>
                 </div>
 
                 <div>
-                    <label for="so_dien_thoai" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Số điện thoại liên hệ <span class="text-rose-500">*</span></label>
-                    <input type="tel" id="so_dien_thoai" name="so_dien_thoai" required pattern="[0-9]{10,11}"
-                        value="<%= typeof formData !== 'undefined' && formData.so_dien_thoai ? formData.so_dien_thoai : '' %>"
-                        placeholder="0912345678"
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
-                    <span class="text-[11px] text-slate-400 mt-1 block">Lễ tân sẽ gọi điện thoại xác nhận lịch hẹn vào số này</span>
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                        <label for="mo_ta_loi" class="block text-[13px] font-bold text-slate-700 dark:text-slate-200">
+                            Mô tả tình trạng lỗi / nhu cầu sửa chữa <span class="text-rose-500">*</span>
+                        </label>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="text-[11px] text-slate-400">Gợi ý nhanh:</span>
+                            <button type="button" onclick="appendIssueTag('Thay pin lấy ngay')" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-950/60 hover:text-brand-600 dark:hover:text-sky-400 text-[11px] font-medium text-slate-600 dark:text-slate-300 transition cursor-pointer">Thay pin</button>
+                            <button type="button" onclick="appendIssueTag('Vỡ mặt kính / ép kính')" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-950/60 hover:text-brand-600 dark:hover:text-sky-400 text-[11px] font-medium text-slate-600 dark:text-slate-300 transition cursor-pointer">Ép kính</button>
+                            <button type="button" onclick="appendIssueTag('Màn hình sọc / chảy mực')" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-950/60 hover:text-brand-600 dark:hover:text-sky-400 text-[11px] font-medium text-slate-600 dark:text-slate-300 transition cursor-pointer">Thay màn hình</button>
+                            <button type="button" onclick="appendIssueTag('Vệ sinh máy & tra keo tản nhiệt')" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-brand-950/60 hover:text-brand-600 dark:hover:text-sky-400 text-[11px] font-medium text-slate-600 dark:text-slate-300 transition cursor-pointer">Vệ sinh máy</button>
+                        </div>
+                    </div>
+                    <textarea id="mo_ta_loi" name="mo_ta_loi" rows="3" required
+                        placeholder="Mô tả ngắn gọn tình trạng máy (VD: Rơi nứt mặt kính ngoài, cảm ứng vẫn bình thường; cần thay pin dung lượng cao...)"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/80 text-slate-900 dark:text-slate-100 placeholder:text-slate-400 text-sm font-medium leading-relaxed focus:bg-white dark:focus:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:border-brand-500 transition"><%= typeof formData !== 'undefined' && formData.mo_ta_loi ? formData.mo_ta_loi : '' %></textarea>
                 </div>
-            </div>
+            </section>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div>
-                    <label for="ten_thiet_bi" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Tên dòng máy thiết bị <span class="text-rose-500">*</span></label>
-                    <input type="text" id="ten_thiet_bi" name="ten_thiet_bi" required
-                        value="<%= typeof formData !== 'undefined' && formData.ten_thiet_bi ? formData.ten_thiet_bi : '' %>"
-                        placeholder="VD: iPhone 13 Pro Max, Dell XPS 13..."
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm">
-                </div>
-
-                <div>
-                    <label for="ngay_hen" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Ngày hẹn mang máy đến <span class="text-rose-500">*</span></label>
-                    <input type="date" id="ngay_hen" name="ngay_hen" required min="<%= today %>"
-                        value="<%= typeof formData !== 'undefined' && formData.ngay_hen ? formData.ngay_hen : today %>"
-                        onchange="loadSlotAvailability(this.value)"
-                        class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm bg-white">
-                </div>
-            </div>
-
-            <div>
-                <label for="mo_ta_loi" class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Mô tả tình trạng lỗi / nhu cầu sửa chữa <span class="text-rose-500">*</span></label>
-                <textarea id="mo_ta_loi" name="mo_ta_loi" rows="3" required
-                    placeholder="VD: Rơi nứt mặt kính ngoài, màn hình bên trong hiển thị bình thường; muốn thay pin dung lượng cao..."
-                    class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 text-sm"><%= typeof formData !== 'undefined' && formData.mo_ta_loi ? formData.mo_ta_loi : '' %></textarea>
-            </div>
-
-            <!-- Lưới chọn khung giờ hẹn (chia ca 1 tiếng) -->
-            <div>
-                <div class="flex items-center justify-between mb-2">
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600">Chọn khung giờ đến quầy <span class="text-rose-500">*</span></label>
-                    <span class="text-[11px] text-slate-400" id="slotInfo">Mỗi ca giờ giới hạn theo số thợ trực ca để tránh quá tải</span>
+            <!-- BƯỚC 2: CHỌN KHUNG GIỜ ĐẾN QUẦY -->
+            <section class="space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <span class="w-7 h-7 rounded-xl bg-brand-600 text-white text-xs font-black flex items-center justify-center shadow-xs flex-shrink-0">2</span>
+                        <div>
+                            <h2 class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">
+                                Chọn khung giờ đến quầy <span class="text-rose-500">*</span>
+                            </h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5" id="slotInfo">Mỗi ca giờ giới hạn theo số thợ trực ca để phục vụ ngay không cần chờ đợi</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 pl-10 sm:pl-0">
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> Còn chỗ</span>
+                        <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-400"></span> Kín lịch</span>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="slotsContainer">
                     <% slots.forEach(slot => { %>
-                        <label class="relative flex flex-col p-3 rounded-2xl border text-center transition cursor-pointer select-none
-                            <%= slot.isFull 
-                                ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-60' 
-                                : 'bg-white border-slate-200 hover:border-brand-500 hover:bg-blue-50/30 text-slate-700' %>">
+                        <label class="group relative flex flex-col items-center justify-center p-3.5 rounded-2xl border text-center transition-all duration-200 select-none
+                            <%= slot.isFull
+                                ? 'bg-slate-100/90 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 text-slate-400 cursor-not-allowed opacity-65'
+                                : 'bg-white dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-sky-500 hover:bg-brand-50/30 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 cursor-pointer' %>">
                             <input type="radio" name="khung_gio" value="<%= slot.khung_gio %>"
                                 <%= slot.isFull ? 'disabled' : '' %>
                                 required
                                 class="sr-only peer">
-                            <span class="text-xs font-bold peer-checked:text-brand-600"><%= slot.khung_gio %></span>
-                            <span class="text-[10px] mt-1 font-medium
-                                <%= slot.isFull ? 'text-rose-500 font-bold' : 'text-slate-400' %>">
-                                <%= slot.isFull ? 'Đã kín lịch' : `Còn chỗ (${slot.booked}/${slot.max})` %>
+                            <span class="absolute inset-0 rounded-2xl border-2 border-transparent peer-checked:border-brand-600 dark:peer-checked:border-sky-400 peer-checked:bg-brand-50/70 dark:peer-checked:bg-brand-950/50 transition pointer-events-none"></span>
+                            <span class="hidden peer-checked:flex absolute top-2 right-2 w-4 h-4 rounded-full bg-brand-600 text-white items-center justify-center text-[9px] shadow-xs">
+                                <i class="fa-solid fa-check"></i>
                             </span>
-                            <span class="absolute inset-0 rounded-2xl border-2 border-transparent peer-checked:border-brand-600 pointer-events-none"></span>
+                            <span class="relative z-10 inline-flex items-center gap-1.5 text-[13px] font-extrabold peer-checked:text-brand-700 dark:peer-checked:text-sky-300">
+                                <i class="fa-regular fa-clock text-[11px] <%= slot.isFull ? 'text-slate-400' : 'text-brand-500' %>"></i>
+                                <span><%= slot.khung_gio %></span>
+                            </span>
+                            <span class="relative z-10 text-[11px] mt-1 font-semibold inline-flex items-center gap-1
+                                <%= slot.isFull ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400' %>">
+                                <% if (slot.isFull) { %>
+                                    <span>Đã kín lịch</span>
+                                <% } else { %>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <span>Còn chỗ (<%= slot.booked %>/<%= slot.max %>)</span>
+                                <% } %>
+                            </span>
                         </label>
                     <% }) %>
                 </div>
-            </div>
+            </section>
 
-            <!-- Mã xác thực Captcha chống spam tự động -->
-            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <!-- BƯỚC 3: XÁC THỰC BẢO MẬT CAPTCHA (THIẾT KẾ RÕ RÀNG, THOÁNG ĐÃNG) -->
+            <section class="space-y-4">
+                <div class="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+                    <span class="w-7 h-7 rounded-xl bg-brand-600 text-white text-xs font-black flex items-center justify-center shadow-xs flex-shrink-0">3</span>
                     <div>
-                        <div class="text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Mã bảo mật Captcha</div>
-                        <div class="text-[11px] text-slate-500">Nhập các ký tự hiển thị trong hình ảnh bên phải để xác nhận không phải bot</div>
+                        <h2 class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">
+                            Xác thực bảo mật <span class="text-rose-500">*</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Nhập chính xác các ký tự hiển thị trong hình để hoàn tất đặt lịch</p>
                     </div>
-                    <div class="flex items-center space-x-3">
-                        <div class="rounded-xl overflow-hidden border border-slate-300 shadow-inner bg-white">
-                            <img id="captchaImg" src="/api/captcha" alt="Captcha" class="h-10 w-28 object-contain">
+                </div>
+
+                <div class="p-4 sm:p-5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <!-- Khu vực ảnh Captcha & Nút đổi mã -->
+                        <div class="flex items-center gap-3">
+                            <div class="h-12 px-3 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-600 shadow-2xs bg-white flex items-center justify-center flex-shrink-0">
+                                <img id="captchaImg" src="/api/captcha" alt="Mã xác thực Captcha" class="h-10 w-28 object-contain select-none">
+                            </div>
+                            <button type="button" id="refreshCaptchaBtn" onclick="refreshCaptcha()" title="Đổi mã xác thực khác"
+                                class="h-12 px-3.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 hover:border-brand-400 hover:text-brand-600 dark:hover:text-sky-400 text-slate-600 dark:text-slate-300 text-xs font-bold inline-flex items-center gap-1.5 transition shadow-2xs cursor-pointer whitespace-nowrap">
+                                <i id="refreshCaptchaIcon" class="fa-solid fa-arrows-rotate text-xs"></i>
+                                <span>Đổi mã</span>
+                            </button>
                         </div>
-                        <button type="button" onclick="refreshCaptcha()" title="Đổi mã khác"
-                            class="p-2.5 rounded-xl border border-slate-200 hover:bg-white text-slate-600 transition">
-                            <i class="fa-solid fa-arrows-rotate"></i>
-                        </button>
-                        <input type="text" name="captcha" required maxlength="6"
-                            placeholder="Mã..."
-                            class="w-24 px-3 py-2 text-center uppercase tracking-widest font-mono font-bold text-sm rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500 bg-white">
+
+                        <!-- Ô nhập mã Captcha rộng rãi, chữ rõ nét -->
+                        <div class="flex-1 md:max-w-xs">
+                            <div class="relative">
+                                <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-400 pointer-events-none">
+                                    <i class="fa-solid fa-shield-halved text-sm text-brand-500"></i>
+                                </span>
+                                <input type="text" name="captcha" id="captchaInput" required maxlength="6" autocomplete="off"
+                                    placeholder="Nhập mã xác thực..."
+                                    class="w-full h-12 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-900 dark:text-white placeholder:text-slate-400 placeholder:font-sans placeholder:tracking-normal placeholder:font-normal placeholder:text-sm font-mono font-extrabold text-base tracking-[0.2em] focus:outline-none focus:ring-2 focus:ring-brand-500/35 focus:border-brand-500 transition">
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
+            </section>
 
-            <!-- Quy định chống spam -->
-            <div class="text-[11px] text-slate-400 bg-blue-50/40 p-3 rounded-xl border border-blue-100 flex items-start space-x-2">
-                <i class="fa-solid fa-circle-info text-brand-500 mt-0.5 text-xs"></i>
+            <!-- Chính sách đặt lịch -->
+            <div class="p-4 rounded-2xl bg-blue-50/60 dark:bg-brand-950/30 border border-blue-200/70 dark:border-brand-800/50 flex items-start gap-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                <span class="w-6 h-6 rounded-lg bg-brand-600/10 text-brand-600 dark:text-sky-400 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <i class="fa-solid fa-circle-info text-xs"></i>
+                </span>
                 <div>
-                    <strong>Chính sách đặt lịch:</strong> Mỗi số điện thoại chỉ được lưu 1 lịch hẹn đang xử lý. Hệ thống giới hạn tần suất gửi yêu cầu để đảm bảo công bằng cho khách hàng. Sau khi gửi, nhân viên sẽ liên hệ xác nhận trong 15-30 phút.
+                    <strong class="text-slate-800 dark:text-white font-bold">Chính sách đặt lịch:</strong>
+                    Mỗi số điện thoại chỉ lưu 1 lịch hẹn đang xử lý để đảm bảo công bằng cho khách hàng. Sau khi gửi yêu cầu, lễ tân sẽ gọi xác nhận trong vòng <strong class="text-brand-700 dark:text-sky-400">15 – 30 phút</strong>.
                 </div>
             </div>
 
-            <button type="submit"
-                class="w-full py-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-base shadow-xl shadow-brand-600/25 transition flex items-center justify-center space-x-2">
-                <i class="fa-solid fa-paper-plane text-sm"></i>
-                <span>Gửi Yêu Cầu Đặt Lịch Hẹn</span>
+            <!-- Nút gửi yêu cầu -->
+            <button type="submit" id="submitBookingBtn"
+                class="w-full h-13 py-3.5 rounded-2xl bg-gradient-to-r from-brand-600 via-blue-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-brand-600/25 hover:shadow-xl hover:shadow-brand-600/30 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer">
+                <i id="submitBookingIcon" class="fa-solid fa-paper-plane text-sm"></i>
+                <span id="submitBookingText">Gửi Yêu Cầu Đặt Lịch Hẹn</span>
             </button>
         </form>
     </div>
-</div>
+</main>
 
 <script>
     function refreshCaptcha() {
         const img = document.getElementById('captchaImg');
+        const icon = document.getElementById('refreshCaptchaIcon');
+        icon.classList.add('fa-spin');
         img.src = '/api/captcha?t=' + Date.now();
+        setTimeout(() => icon.classList.remove('fa-spin'), 450);
     }
+
+    function appendIssueTag(text) {
+        const area = document.getElementById('mo_ta_loi');
+        const current = area.value.trim();
+        if (!current) {
+            area.value = text;
+        } else if (!current.toLowerCase().includes(text.toLowerCase())) {
+            area.value = current + '; ' + text;
+        }
+        area.focus();
+    }
+
+    document.getElementById('bookingForm').addEventListener('submit', function () {
+        const btn = document.getElementById('submitBookingBtn');
+        const txt = document.getElementById('submitBookingText');
+        const icon = document.getElementById('submitBookingIcon');
+        btn.disabled = true;
+        btn.classList.add('opacity-80', 'cursor-wait');
+        txt.textContent = 'Đang gửi yêu cầu đặt lịch...';
+        icon.className = 'fa-solid fa-spinner fa-spin text-sm';
+    });
 
     async function loadSlotAvailability(selectedDate) {
         try {
-            const res = await fetch(`/api/slot-status?date=${selectedDate}`);
+            const res = await fetch(`/api/slot-status?date=${encodeURIComponent(selectedDate)}`);
             const data = await res.json();
             if (!data.success) return;
 
@@ -152,10 +276,10 @@
 
             data.slots.forEach(slot => {
                 const label = document.createElement('label');
-                label.className = `relative flex flex-col p-3 rounded-2xl border text-center transition cursor-pointer select-none ${
-                    slot.isFull 
-                        ? 'bg-slate-100/80 border-slate-200 text-slate-400 cursor-not-allowed opacity-60' 
-                        : 'bg-white border-slate-200 hover:border-brand-500 hover:bg-blue-50/30 text-slate-700'
+                label.className = `group relative flex flex-col items-center justify-center p-3.5 rounded-2xl border text-center transition-all duration-200 select-none ${
+                    slot.isFull
+                        ? 'bg-slate-100/90 dark:bg-slate-800/40 border-slate-200/80 dark:border-slate-800 text-slate-400 cursor-not-allowed opacity-65'
+                        : 'bg-white dark:bg-slate-800/70 border-slate-200 dark:border-slate-700 hover:border-brand-400 dark:hover:border-sky-500 hover:bg-brand-50/30 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-100 cursor-pointer'
                 }`;
 
                 label.innerHTML = `
@@ -163,11 +287,17 @@
                         ${slot.isFull ? 'disabled' : ''}
                         required
                         class="sr-only peer">
-                    <span class="text-xs font-bold peer-checked:text-brand-600">${slot.khung_gio}</span>
-                    <span class="text-[10px] mt-1 font-medium ${slot.isFull ? 'text-rose-500 font-bold' : 'text-slate-400'}">
-                        ${slot.isFull ? 'Đã kín lịch' : `Còn chỗ (${slot.booked}/${slot.max})`}
+                    <span class="absolute inset-0 rounded-2xl border-2 border-transparent peer-checked:border-brand-600 dark:peer-checked:border-sky-400 peer-checked:bg-brand-50/70 dark:peer-checked:bg-brand-950/50 transition pointer-events-none"></span>
+                    <span class="hidden peer-checked:flex absolute top-2 right-2 w-4 h-4 rounded-full bg-brand-600 text-white items-center justify-center text-[9px] shadow-xs">
+                        <i class="fa-solid fa-check"></i>
                     </span>
-                    <span class="absolute inset-0 rounded-2xl border-2 border-transparent peer-checked:border-brand-600 pointer-events-none"></span>
+                    <span class="relative z-10 inline-flex items-center gap-1.5 text-[13px] font-extrabold peer-checked:text-brand-700 dark:peer-checked:text-sky-300">
+                        <i class="fa-regular fa-clock text-[11px] ${slot.isFull ? 'text-slate-400' : 'text-brand-500'}"></i>
+                        <span>${slot.khung_gio}</span>
+                    </span>
+                    <span class="relative z-10 text-[11px] mt-1 font-semibold inline-flex items-center gap-1 ${slot.isFull ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'}">
+                        ${slot.isFull ? '<span>Đã kín lịch</span>' : `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span><span>Còn chỗ (${slot.booked}/${slot.max})</span>`}
+                    </span>
                 `;
                 container.appendChild(label);
             });
