@@ -226,67 +226,85 @@
                                     </td>
 
                                     <td class="py-4 px-4">
+                                        <%
+                                            const statusMap = {
+                                                'CHO_THO_NHAN': { label: 'Chờ thợ nhận việc', cls: 'bg-sky-50 text-sky-700 border border-sky-200' },
+                                                'DANG_KIEM_TRA': { label: 'Đang kiểm tra lỗi', cls: 'bg-blue-50 text-brand-700 border border-blue-200' },
+                                                'DANG_SUA_CHUA': { label: 'Đang sửa chữa', cls: 'bg-indigo-50 text-indigo-700 border border-indigo-200' },
+                                                'KHACH_TU_CHOI_CHO_DONG_GOI': { label: 'Từ chối — Chờ đóng gói', cls: 'bg-slate-100 text-slate-700 border border-slate-200' },
+                                                'DA_HUY': { label: 'Đã hủy phiếu', cls: 'bg-rose-50 text-rose-600 border border-rose-200' }
+                                            };
+                                            const stMeta = statusMap[p.trang_thai] || { label: p.trang_thai, cls: 'bg-blue-50 text-brand-700 border border-blue-100' };
+                                        %>
                                         <% if (is24hOver) { %>
-                                            <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200 pulse-fast">
+                                            <span class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-rose-100 text-rose-700 border border-rose-200 pulse-fast">
                                                 <i class="fa-solid fa-triangle-exclamation"></i>
                                                 <span>Quá 24h (<%= p.so_gio_cho_duyet %>h)</span>
                                             </span>
                                         <% } else if (p.trang_thai === 'CHO_KHACH_DUYET') { %>
-                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
+                                            <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-amber-100 text-amber-800">
                                                 Chờ khách duyệt (<%= p.so_gio_cho_duyet || 0 %>h)
                                             </span>
                                         <% } else if (['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA'].includes(p.trang_thai)) { %>
-                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                            <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-emerald-100 text-emerald-800">
                                                 Chờ bàn giao máy
                                             </span>
                                         <% } else if (p.trang_thai === 'DA_BAN_GIAO') { %>
-                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-200 text-slate-700">
+                                            <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-slate-200 text-slate-700">
                                                 Đã bàn giao
                                             </span>
                                         <% } else { %>
-                                            <span class="px-2.5 py-1 rounded-full text-[10px] font-medium bg-blue-50 text-brand-700 border border-blue-100">
-                                                <%= p.trang_thai %>
+                                            <span class="px-2.5 py-1 rounded-full text-[10.5px] font-bold <%= stMeta.cls %>">
+                                                <%= stMeta.label %>
                                             </span>
                                         <% } %>
                                     </td>
 
-                                    <td class="py-4 px-4 text-right font-black text-slate-800">
+                                    <td class="py-4 px-4 text-right font-black text-slate-800 whitespace-nowrap">
                                         <%= Number(p.tong_thanh_toan || 0).toLocaleString('vi-VN') %>đ
                                     </td>
 
-                                    <td class="py-4 px-4 text-center">
+                                    <td class="py-4 px-4 text-center whitespace-nowrap">
                                         <a href="/le-tan/in-phieu/<%= p.id %>" target="_blank"
-                                            class="p-2 rounded-xl text-slate-500 hover:text-brand-600 hover:bg-slate-100 transition inline-block" title="In phiếu kèm QR">
-                                            <i class="fa-solid fa-print text-sm"></i>
+                                            class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:border-brand-400 text-slate-500 hover:text-brand-600 transition inline-flex items-center justify-center" title="In biên nhận kèm QR">
+                                            <i class="fa-solid fa-print text-xs"></i>
                                         </a>
                                     </td>
 
-                                    <td class="py-4 px-4 text-right space-y-1">
-                                        <!-- Thao tác tùy theo trạng thái -->
-                                        <% if (p.trang_thai === 'CHO_KHACH_DUYET') { %>
-                                            <!-- Nếu đã có khách duyệt hoặc quá 24h lễ tân gọi xác nhận -->
-                                            <div class="flex items-center justify-end space-x-1">
+                                    <td class="py-4 px-4 whitespace-nowrap">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <!-- Nút xem nhanh chi tiết luôn hoạt động trên mọi phiếu -->
+                                            <button type="button" onclick="openQuickTicketModal(<%= p.id %>)"
+                                                title="Xem chi tiết phiếu & gọi khách"
+                                                class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 hover:bg-brand-600 hover:border-brand-600 text-slate-600 hover:text-white flex items-center justify-center transition cursor-pointer">
+                                                <i class="fa-regular fa-eye text-[11px]"></i>
+                                            </button>
+
+                                            <!-- Thao tác theo trạng thái -->
+                                            <% if (p.trang_thai === 'CHO_KHACH_DUYET') { %>
                                                 <button type="button" onclick="openAssignRepairModal(<%= p.id %>, '<%= p.nhan_vien_kiem_tra_id %>')"
-                                                    class="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shadow-sm">
+                                                    class="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shadow-xs cursor-pointer transition">
                                                     Giao sửa chữa
                                                 </button>
-                                                <% if (is24hOver) { %>
-                                                    <button type="button" onclick="openCall24hModal(<%= p.id %>)"
-                                                        class="px-2 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px]" title="Xử lý gọi điện cho khách">
-                                                        <i class="fa-solid fa-phone"></i>
-                                                    </button>
-                                                <% } %>
-                                            </div>
-                                        <% } else if (['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA'].includes(p.trang_thai)) { %>
-                                            <form action="/le-tan/phieu/<%= p.id %>/ban-giao" method="POST" onsubmit='return confirm("Xác nhận đã thu tiền <%= Number(p.tong_thanh_toan).toLocaleString("vi-VN") %>đ và bàn giao máy cho khách?");'>
-                                                <button type="submit"
-                                                    class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-sm">
-                                                    Thu tiền & Bàn giao
+                                                <button type="button" onclick="openCall24hModal(<%= p.id %>)"
+                                                    class="w-7 h-7 rounded-lg <%= is24hOver ? 'bg-rose-600 hover:bg-rose-700 text-white' : 'border border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-600 hover:text-white' %> flex items-center justify-center transition cursor-pointer"
+                                                    title="Gọi xác nhận báo giá hộ khách / từ chối">
+                                                    <i class="fa-solid fa-phone text-[11px]"></i>
                                                 </button>
-                                            </form>
-                                        <% } else { %>
-                                            <span class="text-[11px] text-slate-400">Đang theo dõi</span>
-                                        <% } %>
+                                            <% } else if (['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA'].includes(p.trang_thai)) { %>
+                                                <form action="/le-tan/phieu/<%= p.id %>/ban-giao" method="POST" onsubmit='return confirm("Xác nhận đã thu tiền <%= Number(p.tong_thanh_toan).toLocaleString("vi-VN") %>đ và bàn giao máy cho khách?");'>
+                                                    <button type="submit"
+                                                        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-xs cursor-pointer transition">
+                                                        Thu tiền &amp; Bàn giao
+                                                    </button>
+                                                </form>
+                                            <% } else { %>
+                                                <a href="/tra-cuu/<%= p.ma_phieu %>" target="_blank"
+                                                    class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-brand-400 text-slate-600 hover:text-brand-600 font-semibold text-[11px] transition">
+                                                    Chi tiết
+                                                </a>
+                                            <% } %>
+                                        </div>
                                     </td>
                                 </tr>
                             <% }) %>
@@ -484,6 +502,152 @@
             console.error(e);
         }
     }
+
+    function getLeTanTickets() {
+        const el = document.getElementById('leTanTicketsJson');
+        return el ? JSON.parse(el.textContent || '[]') : [];
+    }
+
+    function openCall24hModal(ticketId) {
+        const p = getLeTanTickets().find(x => Number(x.id) === Number(ticketId));
+        if (!p) return;
+        document.getElementById('c24Code').textContent = p.ma_phieu;
+        document.getElementById('c24Customer').textContent = `${p.ten_khach} — ${p.ten_thiet_bi}`;
+        document.getElementById('c24Phone').textContent = p.so_dien_thoai;
+        document.getElementById('c24PhoneLink').href = 'tel:' + p.so_dien_thoai;
+        document.getElementById('c24Hours').textContent = `Đã chờ duyệt ${p.so_gio_cho_duyet || 0} giờ • Báo giá: ${Number(p.tong_thanh_toan || 0).toLocaleString('vi-VN')}đ`;
+        document.getElementById('c24ConfirmForm').action = `/le-tan/phieu/${p.id}/xac-nhan-sua-ho`;
+        document.getElementById('c24RejectForm').action = `/le-tan/phieu/${p.id}/chuyen-dong-goi`;
+        document.getElementById('call24hModal').classList.remove('hidden');
+    }
+    function closeCall24hModal() {
+        document.getElementById('call24hModal').classList.add('hidden');
+    }
+
+    function openQuickTicketModal(ticketId) {
+        const p = getLeTanTickets().find(x => Number(x.id) === Number(ticketId));
+        if (!p) return;
+        document.getElementById('qtCode').textContent = p.ma_phieu;
+        document.getElementById('qtCustomer').textContent = p.ten_khach;
+        document.getElementById('qtPhone').textContent = p.so_dien_thoai;
+        document.getElementById('qtPhoneLink').href = 'tel:' + p.so_dien_thoai;
+        document.getElementById('qtDevice').textContent = p.ten_thiet_bi + (p.imei_thiet_bi ? ` (IMEI: ${p.imei_thiet_bi})` : '');
+        document.getElementById('qtTech').textContent = `Kiểm tra: ${p.ten_nv_kiem_tra || 'Chưa gán'} • Sửa: ${p.ten_nv_sua_chua || 'Chưa gán'}`;
+        document.getElementById('qtIssue').textContent = p.mo_ta_loi_ban_dau || 'Không có ghi chú';
+        document.getElementById('qtTotal').textContent = Number(p.tong_thanh_toan || 0).toLocaleString('vi-VN') + 'đ';
+        document.getElementById('qtPrintLink').href = `/le-tan/in-phieu/${p.id}`;
+        document.getElementById('qtTrackLink').href = `/tra-cuu/${p.ma_phieu}`;
+        document.getElementById('quickTicketModal').classList.remove('hidden');
+    }
+    function closeQuickTicketModal() {
+        document.getElementById('quickTicketModal').classList.add('hidden');
+    }
+
+    window.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            closeAssignRepairModal();
+            closeRmaModal();
+            closeCall24hModal();
+            closeQuickTicketModal();
+        }
+    });
 </script>
+
+<script id="leTanTicketsJson" type="application/json"><%- JSON.stringify(tickets).replace(/</g, '\\u003c') %></script>
+
+<!-- Modal Xử Lý Gọi Xác Nhận Báo Giá Hộ Khách (Quá 24h) -->
+<div id="call24hModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeCall24hModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="flex items-start justify-between pb-3 border-b border-slate-100 mb-4">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-rose-600">Xác nhận qua điện thoại</span>
+                <h3 id="c24Code" class="font-mono font-black text-lg text-slate-900"></h3>
+                <p id="c24Customer" class="text-xs text-slate-500"></p>
+            </div>
+            <button type="button" onclick="closeCall24hModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-rose-50/70 border border-rose-200/80 mb-4 flex items-center justify-between gap-3">
+            <div>
+                <div class="text-[11px] text-rose-700 font-semibold" id="c24Hours"></div>
+                <div class="text-sm font-mono font-black text-slate-900 mt-0.5" id="c24Phone"></div>
+            </div>
+            <a id="c24PhoneLink" href="#" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold inline-flex items-center gap-1.5 shadow-xs">
+                <i class="fa-solid fa-phone-volume"></i> Gọi ngay
+            </a>
+        </div>
+
+        <div class="space-y-2.5">
+            <form id="c24ConfirmForm" method="POST" action="">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-circle-check"></i>
+                    <span>Khách đồng ý — Xác nhận duyệt báo giá hộ</span>
+                </button>
+            </form>
+            <form id="c24RejectForm" method="POST" action="" onsubmit="return confirm('Xác nhận khách từ chối sửa và chuyển kỹ thuật viên đóng gói trả máy?');">
+                <button type="submit" class="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-box-archive"></i>
+                    <span>Khách từ chối — Chuyển thợ đóng gói trả máy</span>
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Xem Nhanh Chi Tiết Phiếu -->
+<div id="quickTicketModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeQuickTicketModal()">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="flex items-start justify-between pb-3 border-b border-slate-100 mb-4">
+            <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-brand-600">Thông tin phiếu nhanh</span>
+                <h3 id="qtCode" class="font-mono font-black text-lg text-slate-900"></h3>
+            </div>
+            <button type="button" onclick="closeQuickTicketModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+        <div class="space-y-2 text-xs mb-5">
+            <div class="flex justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span class="text-slate-500">Khách hàng</span>
+                <span id="qtCustomer" class="font-bold text-slate-800"></span>
+            </div>
+            <div class="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span class="text-slate-500">Số điện thoại</span>
+                <a id="qtPhoneLink" href="#" class="font-mono font-bold text-brand-600 hover:underline inline-flex items-center gap-1">
+                    <i class="fa-solid fa-phone text-[10px]"></i><span id="qtPhone"></span>
+                </a>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span class="text-slate-400 block text-[10px] uppercase font-bold">Thiết bị</span>
+                <span id="qtDevice" class="font-bold text-slate-800"></span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span class="text-slate-400 block text-[10px] uppercase font-bold">Phân công kỹ thuật</span>
+                <span id="qtTech" class="text-slate-700 font-medium"></span>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                <span class="text-slate-400 block text-[10px] uppercase font-bold">Mô tả lỗi tiếp nhận</span>
+                <span id="qtIssue" class="text-slate-700"></span>
+            </div>
+            <div class="flex justify-between items-center p-3 rounded-xl bg-brand-50/70 border border-brand-100">
+                <span class="font-bold text-brand-700">Tổng thanh toán dự kiến</span>
+                <span id="qtTotal" class="text-base font-black text-brand-700"></span>
+            </div>
+        </div>
+        <div class="flex items-center justify-between gap-2 pt-3 border-t border-slate-100">
+            <a id="qtPrintLink" href="#" target="_blank" class="px-3.5 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-bold inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-print"></i> In biên nhận
+            </a>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="closeQuickTicketModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer">Đóng</button>
+                <a id="qtTrackLink" href="#" target="_blank" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold inline-flex items-center gap-1.5">
+                    <span>Mở phiếu đầy đủ</span><i class="fa-solid fa-arrow-up-right-from-square text-[10px]"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
 
 <%- include('../partials/footer') %>
