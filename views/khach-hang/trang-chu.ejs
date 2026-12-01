@@ -123,51 +123,283 @@
         <% }) %>
     </div>
 
-    <!-- Dịch vụ & Linh kiện nổi bật kèm ảnh minh họa -->
-    <div class="mt-14 bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-100 dark:border-slate-800 shadow-sm">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-6 pb-4 border-b border-slate-100 dark:border-slate-800 gap-2">
+    <!-- Dịch vụ & Linh kiện nổi bật kèm ảnh thực tế (bấm vào ảnh để xem phóng to & chi tiết) -->
+    <div class="mt-14 bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-end justify-between mb-6 pb-5 border-b border-slate-100 dark:border-slate-800 gap-3">
             <div>
-                <span class="text-[11px] font-bold uppercase tracking-wider text-brand-600 dark:text-sky-400">Báo giá niêm yết</span>
-                <h3 class="font-extrabold text-slate-800 dark:text-slate-100 text-lg sm:text-xl">Bảng giá tham khảo một số dịch vụ tiêu biểu</h3>
-                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Giá trọn gói đã gộp chi phí vật tư và tiền công kỹ thuật</p>
+                <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-brand-600 dark:text-sky-400">
+                    <i class="fa-solid fa-tags text-[10px]"></i> Báo giá niêm yết công khai
+                </span>
+                <h3 class="font-black text-slate-900 dark:text-white text-xl sm:text-2xl tracking-tight mt-1">
+                    Bảng giá tham khảo một số dịch vụ tiêu biểu
+                </h3>
+                <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Giá trọn gói đã gộp chi phí linh kiện chính hãng &amp; tiền công kỹ thuật. <span class="text-brand-600 dark:text-sky-400 font-semibold">Bấm trực tiếp vào ảnh để xem phóng to &amp; cấu thành giá.</span>
+                </p>
             </div>
-            <a href="/uoc-tinh-chi-phi" class="text-xs font-bold text-brand-600 dark:text-sky-400 hover:underline inline-flex items-center space-x-1.5 flex-shrink-0">
-                <span>Xem tất cả bảng giá</span>
-                <i class="fa-solid fa-arrow-right text-[10px]"></i>
-            </a>
+            <div class="flex items-center gap-2.5 flex-shrink-0">
+                <span class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/70 dark:border-emerald-800/60 text-[11px] font-bold text-emerald-700 dark:text-emerald-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                    <span>Sẵn linh kiện tại kho</span>
+                </span>
+                <a href="/uoc-tinh-chi-phi" class="px-3.5 py-2 rounded-xl bg-brand-50 dark:bg-brand-950/60 hover:bg-brand-100 dark:hover:bg-brand-900/60 border border-brand-200/70 dark:border-brand-800 text-xs font-bold text-brand-700 dark:text-sky-300 inline-flex items-center gap-1.5 transition whitespace-nowrap">
+                    <span>Xem tất cả bảng giá</span>
+                    <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                </a>
+            </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <% popularServices.forEach(item => { %>
-                <div class="p-3.5 rounded-2xl border border-slate-100 dark:border-slate-800 hover:border-brand-300 dark:hover:border-slate-700 bg-slate-50/60 dark:bg-slate-800/40 flex flex-col justify-between group transition">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <% popularServices.forEach((item, idx) => {
+                const giaLK = Number(item.gia_ban_linh_kien || 0);
+                const tienCong = Number(item.tien_cong || 0);
+                const giaTong = Number(item.gia_tron_goi || 0);
+                const bhThang = Number(item.thoi_han_bao_hanh_thang || 0);
+            %>
+                <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-brand-400 dark:hover:border-sky-600 bg-slate-50/50 dark:bg-slate-800/40 hover:bg-white dark:hover:bg-slate-800/80 hover:shadow-xl hover:-translate-y-1 flex flex-col justify-between group transition-all duration-300 overflow-hidden">
                     <div>
-                        <div class="relative w-full h-28 rounded-xl overflow-hidden mb-3 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 flex items-center justify-center">
-                            <img src="<%= item.image %>" alt="<%= item.ten_linh_kien %>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
+                        <!-- Khung ảnh bấm vào xem phóng to & chi tiết -->
+                        <div onclick="openServiceLightbox(<%= idx %>)" role="button" tabindex="0"
+                            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openServiceLightbox(<%= idx %>);}"
+                            title="Bấm để xem ảnh lớn và chi tiết dịch vụ"
+                            class="relative w-full h-36 overflow-hidden bg-slate-900 cursor-zoom-in group/img">
+                            <img src="<%= item.image %>" alt="<%= item.ten_linh_kien %>" class="w-full h-full object-cover group-hover/img:scale-108 transition-transform duration-500" loading="lazy" onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');">
                             <div class="hidden absolute inset-0 flex flex-col items-center justify-center text-center p-2 bg-gradient-to-br from-blue-900 via-indigo-950 to-slate-900 text-white">
                                 <i class="fa-solid fa-microchip text-2xl text-sky-400 mb-1"></i>
                                 <span class="text-[11px] font-bold line-clamp-1"><%= item.nhom_dich_vu %></span>
                             </div>
-                            <span class="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-blue-600/90 text-white text-[10px] font-bold shadow pointer-events-none">
-                                BH <%= item.thoi_han_bao_hanh_thang %>T
+                            <!-- Lớp phủ gradient nhẹ + nút Xem ảnh lớn khi rê chuột -->
+                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/10 to-transparent opacity-70 group-hover/img:opacity-90 transition pointer-events-none"></div>
+                            <span class="absolute top-2.5 left-2.5 px-2 py-0.5 rounded-lg bg-slate-950/75 backdrop-blur-xs border border-white/15 text-slate-200 font-mono text-[10px] font-semibold pointer-events-none">
+                                <%= item.ma_linh_kien %>
+                            </span>
+                            <% if (bhThang > 0) { %>
+                                <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-brand-600/95 text-white text-[10px] font-bold shadow pointer-events-none">
+                                    BH <%= bhThang %> Tháng
+                                </span>
+                            <% } else { %>
+                                <span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-200 border border-white/15 text-[10px] font-semibold pointer-events-none">
+                                    Dịch vụ lẻ
+                                </span>
+                            <% } %>
+                            <span class="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-xl bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-white text-[10.5px] font-bold shadow-md inline-flex items-center gap-1 opacity-0 translate-y-1 group-hover/img:opacity-100 group-hover/img:translate-y-0 transition-all duration-200 pointer-events-none">
+                                <i class="fa-solid fa-magnifying-glass-plus text-brand-600 dark:text-sky-400"></i>
+                                <span>Xem ảnh</span>
                             </span>
                         </div>
-                        <span class="text-[10px] font-bold text-brand-600 dark:text-sky-400 uppercase tracking-wider block mb-0.5"><%= item.nhom_dich_vu %></span>
-                        <h4 class="font-bold text-slate-800 dark:text-slate-100 text-sm line-clamp-1"><%= item.ten_linh_kien %></h4>
-                        <div class="text-[11px] text-slate-400 truncate mt-0.5"><%= item.dong_may_tuong_thich || 'Đa dòng máy' %></div>
-                    </div>
-                    <div class="pt-3 mt-3 border-t border-slate-200/60 dark:border-slate-700/60 flex items-center justify-between">
-                        <div>
-                            <span class="text-[9px] text-slate-400 block uppercase font-medium">Giá trọn gói</span>
-                            <span class="font-black text-brand-600 dark:text-sky-400 text-sm sm:text-base"><%= Number(item.gia_tron_goi).toLocaleString('vi-VN') %>đ</span>
+
+                        <!-- Thông tin chi tiết dịch vụ -->
+                        <div class="p-4 pb-3">
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <span class="text-[10.5px] font-extrabold text-brand-600 dark:text-sky-400 uppercase tracking-wider truncate"><%= item.nhom_dich_vu %></span>
+                                <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex-shrink-0">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Sẵn sàng
+                                </span>
+                            </div>
+
+                            <h4 onclick="openServiceLightbox(<%= idx %>)" class="font-extrabold text-slate-900 dark:text-slate-100 text-sm leading-snug line-clamp-2 min-h-[2.5rem] hover:text-brand-600 dark:hover:text-sky-400 cursor-pointer transition">
+                                <%= item.ten_linh_kien %>
+                            </h4>
+
+                            <!-- Hộp thông số cấu thành giá minh bạch -->
+                            <div class="mt-2.5 p-2.5 rounded-xl bg-white dark:bg-slate-900/75 border border-slate-100 dark:border-slate-700/80 space-y-1.5 text-[11px]">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-slate-400 flex items-center gap-1 flex-shrink-0"><i class="fa-solid fa-mobile-screen text-[10px]"></i> Dòng máy</span>
+                                    <span class="font-semibold text-slate-700 dark:text-slate-200 truncate"><%= item.dong_may_tuong_thich || 'Đa dòng máy' %></span>
+                                </div>
+                                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                                    <span class="text-slate-400 flex items-center gap-1 flex-shrink-0"><i class="fa-solid fa-receipt text-[10px]"></i> Bao gồm</span>
+                                    <span class="font-medium text-slate-600 dark:text-slate-300 truncate">
+                                        <% if (giaLK > 0) { %>
+                                            LK <%= giaLK.toLocaleString('vi-VN') %>đ + Công <%= tienCong.toLocaleString('vi-VN') %>đ
+                                        <% } else { %>
+                                            Công kỹ thuật trọn gói
+                                        <% } %>
+                                    </span>
+                                </div>
+                            </div>
                         </div>
-                        <a href="/dat-lich" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shadow-sm transition">
-                            Đặt lịch
-                        </a>
+                    </div>
+
+                    <!-- Chân thẻ: Giá trọn gói + Nút xem chi tiết + Đặt lịch -->
+                    <div class="px-4 py-3 border-t border-slate-200/70 dark:border-slate-700/70 bg-white/70 dark:bg-slate-900/40 flex items-center justify-between gap-2">
+                        <div>
+                            <span class="text-[9.5px] text-slate-400 block uppercase font-bold tracking-wider">Giá trọn gói</span>
+                            <span class="font-black text-brand-600 dark:text-sky-400 text-base sm:text-[17px] leading-tight"><%= giaTong.toLocaleString('vi-VN') %>đ</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="openServiceLightbox(<%= idx %>)" title="Xem ảnh & chi tiết"
+                                class="w-8 h-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-brand-400 text-slate-500 dark:text-slate-300 hover:text-brand-600 dark:hover:text-sky-400 flex items-center justify-center text-xs transition cursor-pointer">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                            <a href="/dat-lich?device=<%= encodeURIComponent(item.dong_may_tuong_thich || item.ten_linh_kien) %>"
+                                class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition whitespace-nowrap">
+                                Đặt lịch
+                            </a>
+                        </div>
                     </div>
                 </div>
             <% }) %>
         </div>
     </div>
+
+    <!-- Modal Phóng To Ảnh & Xem Chi Tiết Dịch Vụ (Lightbox) -->
+    <div id="serviceLightboxModal" class="hidden fixed inset-0 z-[100] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-6" onclick="if(event.target===this) closeServiceLightbox()">
+        <div class="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-3xl overflow-hidden shadow-2xl border border-slate-200/20 dark:border-slate-700 animate-[fadeIn_0.15s_ease]">
+            <!-- Nút đóng góc trên phải -->
+            <button type="button" onclick="closeServiceLightbox()" aria-label="Đóng hộp xem ảnh"
+                class="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-slate-950/70 hover:bg-slate-950 text-white flex items-center justify-center text-sm backdrop-blur-sm border border-white/20 transition cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <!-- Vùng hiển thị ảnh độ nét cao + mũi tên chuyển ảnh -->
+            <div class="relative bg-slate-950 flex items-center justify-center overflow-hidden max-h-[58vh] min-h-[240px] sm:min-h-[340px]">
+                <img id="lbImg" src="" alt="" class="w-full max-h-[58vh] object-contain">
+                <button type="button" id="lbPrevBtn" onclick="stepServiceLightbox(-1)" aria-label="Ảnh trước"
+                    class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-950/65 hover:bg-slate-950 text-white flex items-center justify-center border border-white/20 backdrop-blur-xs transition cursor-pointer">
+                    <i class="fa-solid fa-chevron-left text-sm"></i>
+                </button>
+                <button type="button" id="lbNextBtn" onclick="stepServiceLightbox(1)" aria-label="Ảnh tiếp theo"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-slate-950/65 hover:bg-slate-950 text-white flex items-center justify-center border border-white/20 backdrop-blur-xs transition cursor-pointer">
+                    <i class="fa-solid fa-chevron-right text-sm"></i>
+                </button>
+                <span id="lbCounter" class="absolute bottom-3 left-3 px-2.5 py-1 rounded-full bg-slate-950/75 text-white text-[11px] font-mono font-bold border border-white/15"></span>
+            </div>
+
+            <!-- Khung thông tin chi tiết bên dưới ảnh -->
+            <div class="p-5 sm:p-6">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2 mb-1.5">
+                            <span id="lbCat" class="px-2.5 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-sky-300 text-[11px] font-bold uppercase tracking-wider"></span>
+                            <span id="lbCode" class="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 font-mono text-[11px] font-semibold"></span>
+                            <span id="lbWarranty" class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold"></span>
+                        </div>
+                        <h3 id="lbTitle" class="text-lg sm:text-xl font-black text-slate-900 dark:text-white leading-snug"></h3>
+                        <p id="lbDevice" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
+                    </div>
+                    <div id="lbPriceBox" class="text-left sm:text-right flex-shrink-0">
+                        <span class="block text-[10px] uppercase font-bold text-slate-400">Giá trọn gói</span>
+                        <span id="lbTotalPrice" class="text-2xl font-black text-brand-600 dark:text-sky-400"></span>
+                    </div>
+                </div>
+
+                <!-- Chi tiết cấu thành giá (ẩn khi xem ảnh thường không phải dịch vụ) -->
+                <div id="lbBreakdownBox" class="mt-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/80 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                        <span class="text-slate-400 block text-[11px]">Chi phí linh kiện</span>
+                        <span id="lbPartPrice" class="font-bold text-slate-800 dark:text-slate-100 mt-0.5 block"></span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[11px]">Tiền công kỹ thuật</span>
+                        <span id="lbLaborPrice" class="font-bold text-slate-800 dark:text-slate-100 mt-0.5 block"></span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block text-[11px]">Cam kết dịch vụ</span>
+                        <span class="font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5 block">Kiểm tra 0đ • Lấy ngay</span>
+                    </div>
+                </div>
+
+                <!-- Nút thao tác -->
+                <div id="lbActionsBox" class="mt-5 flex flex-wrap items-center justify-between gap-2.5">
+                    <a id="lbCategoryLink" href="/uoc-tinh-chi-phi" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-bold inline-flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-list-ul"></i>
+                        <span>Xem bảng giá cùng nhóm</span>
+                    </a>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeServiceLightbox()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold transition cursor-pointer">
+                            Đóng
+                        </button>
+                        <a id="lbBookLink" href="/dat-lich" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shadow-md shadow-brand-600/25 inline-flex items-center gap-1.5 transition">
+                            <i class="fa-regular fa-calendar-check"></i>
+                            <span>Đặt lịch sửa ngay</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script id="popularServicesJson" type="application/json"><%- JSON.stringify(popularServices).replace(/</g, '\\u003c') %></script>
+    <script>
+        (function () {
+            const SERVICES = JSON.parse(document.getElementById('popularServicesJson').textContent || '[]');
+            let currentIdx = -1;
+
+            function fmtVnd(v) {
+                return Number(v || 0).toLocaleString('vi-VN') + 'đ';
+            }
+
+            window.openServiceLightbox = function (idx) {
+                const item = SERVICES[idx];
+                if (!item) return;
+                currentIdx = idx;
+                const modal = document.getElementById('serviceLightboxModal');
+                document.getElementById('lbImg').src = item.image;
+                document.getElementById('lbImg').alt = item.ten_linh_kien;
+                document.getElementById('lbCat').textContent = item.nhom_dich_vu || 'Dịch vụ';
+                document.getElementById('lbCode').textContent = item.ma_linh_kien || '';
+                document.getElementById('lbCode').classList.toggle('hidden', !item.ma_linh_kien);
+                const bh = Number(item.thoi_han_bao_hanh_thang || 0);
+                document.getElementById('lbWarranty').textContent = bh > 0 ? 'Bảo hành ' + bh + ' tháng' : 'Dịch vụ không vật tư';
+                document.getElementById('lbTitle').textContent = item.ten_linh_kien;
+                document.getElementById('lbDevice').textContent = 'Tương thích: ' + (item.dong_may_tuong_thich || 'Đa dòng máy');
+                document.getElementById('lbTotalPrice').textContent = fmtVnd(item.gia_tron_goi);
+                document.getElementById('lbPartPrice').textContent = Number(item.gia_ban_linh_kien || 0) > 0 ? fmtVnd(item.gia_ban_linh_kien) : 'Không phát sinh linh kiện';
+                document.getElementById('lbLaborPrice').textContent = fmtVnd(item.tien_cong);
+                document.getElementById('lbCounter').textContent = (idx + 1) + ' / ' + SERVICES.length;
+                document.getElementById('lbPrevBtn').classList.remove('hidden');
+                document.getElementById('lbNextBtn').classList.remove('hidden');
+                document.getElementById('lbPriceBox').classList.remove('hidden');
+                document.getElementById('lbBreakdownBox').classList.remove('hidden');
+                document.getElementById('lbActionsBox').classList.remove('hidden');
+                document.getElementById('lbCategoryLink').href = '/uoc-tinh-chi-phi?category=' + encodeURIComponent(item.nhom_dich_vu || '');
+                document.getElementById('lbBookLink').href = '/dat-lich?device=' + encodeURIComponent(item.dong_may_tuong_thich || item.ten_linh_kien || '');
+
+                modal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            };
+
+            window.openImagePreview = function (src, title, subtitle) {
+                currentIdx = -1;
+                const modal = document.getElementById('serviceLightboxModal');
+                document.getElementById('lbImg').src = src;
+                document.getElementById('lbImg').alt = title || 'Xem ảnh';
+                document.getElementById('lbCat').textContent = 'Hình ảnh thực tế';
+                document.getElementById('lbCode').classList.add('hidden');
+                document.getElementById('lbWarranty').textContent = 'FastFix Studio';
+                document.getElementById('lbTitle').textContent = title || 'Hình ảnh dịch vụ';
+                document.getElementById('lbDevice').textContent = subtitle || '';
+                document.getElementById('lbCounter').textContent = 'Phóng to';
+                document.getElementById('lbPrevBtn').classList.add('hidden');
+                document.getElementById('lbNextBtn').classList.add('hidden');
+                document.getElementById('lbPriceBox').classList.add('hidden');
+                document.getElementById('lbBreakdownBox').classList.add('hidden');
+                document.getElementById('lbActionsBox').classList.add('hidden');
+                modal.classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            };
+
+            window.stepServiceLightbox = function (delta) {
+                if (currentIdx < 0 || SERVICES.length === 0) return;
+                const next = (currentIdx + delta + SERVICES.length) % SERVICES.length;
+                window.openServiceLightbox(next);
+            };
+
+            window.closeServiceLightbox = function () {
+                document.getElementById('serviceLightboxModal').classList.add('hidden');
+                document.body.style.overflow = '';
+            };
+
+            window.addEventListener('keydown', function (e) {
+                const modal = document.getElementById('serviceLightboxModal');
+                if (!modal || modal.classList.contains('hidden')) return;
+                if (e.key === 'Escape') closeServiceLightbox();
+                else if (e.key === 'ArrowLeft') stepServiceLightbox(-1);
+                else if (e.key === 'ArrowRight') stepServiceLightbox(1);
+            });
+        })();
+    </script>
 </section>
 
 <!-- Số liệu nổi bật & Cam kết chất lượng -->
@@ -343,7 +575,7 @@
             ['/images/services/camera.jpg', '5. Bàn giao & Bảo hành', 'Test máy toàn diện, vệ sinh sạch sẽ và kích hoạt bảo hành điện tử.']
         ].forEach((s, idx) => { %>
             <div class="bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col group hover:shadow-xl hover:-translate-y-1 transition duration-300">
-                <div class="relative w-full h-32 overflow-hidden bg-slate-100 dark:bg-slate-800">
+                <div onclick="openImagePreview('<%= s[0] %>', '<%= s[1] %>', '<%= s[2] %>')" class="relative w-full h-32 overflow-hidden bg-slate-100 dark:bg-slate-800 cursor-zoom-in">
                     <img src="<%= s[0] %>" alt="<%= s[1] %>" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy">
                     <span class="absolute top-2.5 left-2.5 w-7 h-7 rounded-xl bg-brand-600 text-white font-black text-xs flex items-center justify-center shadow-md">
                         <%= idx + 1 %>
@@ -364,7 +596,7 @@
 <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
     <div class="relative rounded-3xl overflow-hidden bg-gradient-to-r from-slate-900 via-blue-950 to-indigo-950 text-white p-6 sm:p-10 border border-slate-800 shadow-2xl flex flex-col lg:flex-row items-center gap-8">
         <div class="w-full lg:w-1/2 relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 group">
-            <img src="/images/banners/cleanroom-lab.jpg" alt="Phòng kỹ thuật chuyên sâu" class="w-full h-64 sm:h-80 object-cover group-hover:scale-105 transition-transform duration-700">
+            <img onclick="openImagePreview('/images/banners/cleanroom-lab.jpg', 'Phòng Kỹ Thuật Chuyên Sâu FastFix', 'Trang thiết bị kính hiển vi & máy ép chân không đạt chuẩn phòng sạch')" src="/images/banners/cleanroom-lab.jpg" alt="Phòng kỹ thuật chuyên sâu" class="w-full h-64 sm:h-80 object-cover group-hover:scale-105 transition-transform duration-700 cursor-zoom-in">
             <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent flex items-end p-5">
                 <div class="flex items-center gap-3">
                     <span class="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center text-lg"><i class="fa-solid fa-microscope"></i></span>
@@ -693,8 +925,8 @@
                         “<%= r.comment %>”
                     </p>
 
-                    <!-- Thẻ ảnh minh chứng dịch vụ đã thực hiện -->
-                    <div class="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-700/80 flex items-center gap-3 mb-3.5">
+                    <!-- Thẻ ảnh minh chứng dịch vụ đã thực hiện (bấm để xem ảnh lớn) -->
+                    <div onclick="openImagePreview('<%= r.photo %>', '<%= r.service %>', 'Khách hàng <%= r.name %> • <%= r.branch %> • #<%= r.ticket %>')" class="p-2.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 hover:bg-brand-50/50 dark:hover:bg-slate-800 border border-slate-100 dark:border-slate-700/80 flex items-center gap-3 mb-3.5 cursor-zoom-in transition">
                         <img src="<%= r.photo %>" alt="<%= r.service %>" class="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-slate-200/70 dark:border-slate-700" loading="lazy">
                         <div class="min-w-0">
                             <span class="block text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-sky-400"><%= r.cat %></span>
