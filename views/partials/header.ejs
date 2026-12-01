@@ -137,6 +137,47 @@
         html.dark ::-webkit-scrollbar{width:8px;height:8px}
         html.dark ::-webkit-scrollbar-thumb{background:#334155;border-radius:10px}
         html.dark ::-webkit-scrollbar-track{background:#0b1220}
+
+        /* Đường kẻ phân tách nhẹ nhàng cho toàn bộ bảng dữ liệu trên website */
+        table:not(.no-grid) {
+            border-collapse: collapse;
+        }
+        table:not(.no-grid) thead th {
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1.5px solid #cbd5e1;
+        }
+        table:not(.no-grid) thead th:last-child {
+            border-right: none;
+        }
+        table:not(.no-grid) tbody td,
+        table:not(.no-grid) tfoot td {
+            border-right: 1px solid #eef2f6;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        table:not(.no-grid) tbody td:last-child,
+        table:not(.no-grid) tfoot td:last-child {
+            border-right: none;
+        }
+        table:not(.no-grid) tbody:last-child tr:last-child td {
+            border-bottom: none;
+        }
+        table:not(.no-grid) tbody tr:hover {
+            background-color: rgba(241, 245, 249, 0.72);
+        }
+
+        /* Đường kẻ bảng dịu mắt cho chế độ Tối (Dark Mode) */
+        html.dark table:not(.no-grid) thead th {
+            border-right-color: rgba(148, 163, 184, 0.16);
+            border-bottom-color: rgba(148, 163, 184, 0.24);
+        }
+        html.dark table:not(.no-grid) tbody td,
+        html.dark table:not(.no-grid) tfoot td {
+            border-right-color: rgba(148, 163, 184, 0.1);
+            border-bottom-color: rgba(148, 163, 184, 0.14);
+        }
+        html.dark table:not(.no-grid) tbody tr:hover {
+            background-color: rgba(30, 41, 59, 0.55);
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
