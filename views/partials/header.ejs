@@ -443,35 +443,119 @@
                 </button>
 
                 <% if (typeof user !== 'undefined' && user) {
-                    const roleLabel = user.vai_tro === 'CHU_CUA_HANG' ? 'Chủ Cửa Hàng' : (user.vai_tro === 'LE_TAN' ? 'Lễ Tân Quầy' : 'Kỹ Thuật Viên');
+                    const roleLabel = user.vai_tro === 'CHU_CUA_HANG' ? 'Chủ cửa hàng' : (user.vai_tro === 'LE_TAN' ? 'Lễ tân quầy' : 'Kỹ thuật viên');
                     const dashHref = user.vai_tro === 'CHU_CUA_HANG' ? '/chu-tiem/dashboard' : (user.vai_tro === 'LE_TAN' ? '/le-tan/dashboard' : '/ky-thuat/dashboard');
-                    const dashText = user.vai_tro === 'CHU_CUA_HANG' ? 'Quản lý' : (user.vai_tro === 'LE_TAN' ? 'Bàn làm việc' : 'Bàn thợ');
+                    const dashText = user.vai_tro === 'CHU_CUA_HANG' ? 'Dashboard Tài chính' : (user.vai_tro === 'LE_TAN' ? 'Bàn làm việc Lễ tân' : 'Bàn làm việc thợ');
+                    const nameParts = (user.ho_ten || '').trim().split(/\s+/);
+                    const shortName = nameParts.length >= 2 ? nameParts.slice(-2).join(' ') : (user.ho_ten || 'Nhân sự');
                 %>
-                    <!-- Chuông thông báo -->
-                    <button type="button" class="relative w-8 h-8 rounded-xl flex items-center justify-center text-slate-500 hover:text-brand-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Thông báo hệ thống" aria-label="Thông báo">
-                        <i class="fa-regular fa-bell text-sm"></i>
-                        <span class="absolute top-1 right-1.5 flex h-2 w-2">
-                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                            <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-                        </span>
-                    </button>
-
-                    <!-- Thẻ profile rút gọn đẹp mắt với chấm online -->
-                    <div class="flex items-center gap-1.5 pl-1.5 pr-1.5 py-1 rounded-full border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 shadow-xs">
-                        <div class="relative">
-                            <div class="w-6 h-6 rounded-full bg-gradient-to-br from-sky-500 to-brand-700 text-white flex items-center justify-center font-bold text-[11px] uppercase shadow-xs" title="<%= user.ho_ten %> (<%= roleLabel %>)">
-                                <%= user.ho_ten.trim().charAt(0) %>
+                    <!-- Chuông thông báo (đồng bộ khung Squircle h-9 w-9 + popover gọn đẹp) -->
+                    <div class="relative group">
+                        <button type="button" class="relative w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-700/80 shadow-xs transition cursor-pointer" title="Thông báo hệ thống" aria-label="Thông báo">
+                            <i class="fa-regular fa-bell text-sm"></i>
+                            <span class="absolute top-1.5 right-2 flex h-2 w-2">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
+                            </span>
+                        </button>
+                        <div class="absolute right-0 top-full pt-2 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-150 z-50">
+                            <div class="w-72 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-slate-900/20 border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                                <div class="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                                    <span class="text-xs font-extrabold text-slate-800 dark:text-white">Thông báo nhanh</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold">Trực tuyến</span>
+                                </div>
+                                <div class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                                    <a href="<%= dashHref %>" class="flex items-start gap-2.5 p-3 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition">
+                                        <span class="w-7 h-7 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-sky-400 flex items-center justify-center flex-shrink-0 text-[11px]"><i class="fa-solid fa-gauge-high"></i></span>
+                                        <div>
+                                            <div class="font-bold text-slate-800 dark:text-slate-100">Vào <%= dashText %></div>
+                                            <div class="text-[11px] text-slate-400 mt-0.5">Kiểm tra tiến độ phiếu &amp; lịch hẹn mới nhất</div>
+                                        </div>
+                                    </a>
+                                    <% if (user.vai_tro === 'CHU_CUA_HANG') { %>
+                                    <a href="/chu-tiem/kho?canh_bao=1" class="flex items-start gap-2.5 p-3 hover:bg-slate-50 dark:hover:bg-slate-800/70 transition">
+                                        <span class="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0 text-[11px]"><i class="fa-solid fa-triangle-exclamation"></i></span>
+                                        <div>
+                                            <div class="font-bold text-slate-800 dark:text-slate-100">Cảnh báo tồn kho</div>
+                                            <div class="text-[11px] text-slate-400 mt-0.5">Xem nhanh linh kiện sắp dưới định mức</div>
+                                        </div>
+                                    </a>
+                                    <% } %>
+                                </div>
                             </div>
-                            <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 border border-white dark:border-slate-800"></span>
                         </div>
-                        <span class="hidden xl:inline-block text-xs font-bold text-slate-800 dark:text-slate-200 max-w-[85px] truncate"><%= user.ho_ten %></span>
-                        <a href="<%= dashHref %>" class="px-2.5 py-1 rounded-full bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white text-[11px] font-bold shadow-xs transition whitespace-nowrap"><%= dashText %></a>
                     </div>
 
-                    <!-- Đăng xuất -->
-                    <a href="/dang-xuat" class="w-8 h-8 rounded-xl flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-slate-800 transition" aria-label="Đăng xuất" title="Đăng xuất">
-                        <i class="fa-solid fa-right-from-bracket text-xs"></i>
-                    </a>
+                    <span class="hidden sm:block h-5 w-px bg-slate-200 dark:bg-slate-700"></span>
+
+                    <!-- Thẻ tài khoản đồng bộ chuẩn h-9 rounded-xl + Menu thả xuống gọn đẹp -->
+                    <div class="relative group">
+                        <button type="button" class="h-9 pl-1.5 pr-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-brand-400 dark:hover:border-sky-500/70 hover:bg-slate-50/80 dark:hover:bg-slate-800/90 shadow-xs flex items-center gap-2 transition cursor-pointer" title="<%= user.ho_ten %> (<%= roleLabel %>)">
+                            <div class="relative flex-shrink-0">
+                                <div class="w-6.5 h-6.5 w-[26px] h-[26px] rounded-lg bg-gradient-to-br from-brand-600 via-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-[11px] uppercase shadow-xs">
+                                    <%= user.ho_ten.trim().charAt(0) %>
+                                </div>
+                                <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 border-[1.5px] border-white dark:border-slate-800"></span>
+                            </div>
+                            <div class="hidden sm:flex flex-col items-start leading-tight text-left">
+                                <span class="text-[12px] font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap"><%= shortName %></span>
+                                <span class="text-[9.5px] font-semibold text-brand-600 dark:text-sky-400 whitespace-nowrap"><%= roleLabel %></span>
+                            </div>
+                            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 group-hover:text-brand-500 group-hover:rotate-180 transition-transform duration-200 ml-0.5"></i>
+                        </button>
+
+                        <!-- Dropdown tài khoản & điều hướng nhanh -->
+                        <div class="absolute right-0 top-full pt-2 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-150 z-50">
+                            <div class="w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-slate-900/20 border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                                <!-- Thông tin đầy đủ tài khoản -->
+                                <div class="p-3.5 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white font-black text-sm flex items-center justify-center flex-shrink-0 shadow-sm">
+                                        <%= user.ho_ten.trim().charAt(0) %>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate"><%= user.ho_ten %></div>
+                                        <div class="text-[11px] font-semibold text-brand-600 dark:text-sky-400"><%= roleLabel %></div>
+                                        <div class="text-[10px] font-mono text-slate-400">@<%= user.ten_dang_nhap %></div>
+                                    </div>
+                                </div>
+
+                                <!-- Lối tắt bàn làm việc -->
+                                <div class="p-2 space-y-0.5 text-xs font-semibold">
+                                    <a href="<%= dashHref %>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-brand-50/80 dark:bg-brand-950/50 text-brand-700 dark:text-sky-300 hover:bg-brand-100/80 dark:hover:bg-brand-900/50 transition">
+                                        <i class="fa-solid fa-table-columns w-4 text-center"></i>
+                                        <span><%= dashText %></span>
+                                    </a>
+                                    <% if (user.vai_tro === 'CHU_CUA_HANG') { %>
+                                        <a href="/chu-tiem/kho" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                            <i class="fa-solid fa-boxes-stacked w-4 text-center text-blue-500"></i>
+                                            <span>Kho Linh kiện &amp; Serial</span>
+                                        </a>
+                                        <a href="/chu-tiem/nhan-su" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                            <i class="fa-solid fa-users-gear w-4 text-center text-emerald-500"></i>
+                                            <span>Nhân sự &amp; Định mức ca</span>
+                                        </a>
+                                        <a href="/chu-tiem/bang-luong" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                            <i class="fa-solid fa-money-check-dollar w-4 text-center text-amber-500"></i>
+                                            <span>Bảng lương &amp; Hoa hồng</span>
+                                        </a>
+                                    <% } else if (user.vai_tro === 'LE_TAN') { %>
+                                        <a href="/le-tan/tao-phieu" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                            <i class="fa-solid fa-plus-circle w-4 text-center text-emerald-500"></i>
+                                            <span>Tiếp nhận máy mới</span>
+                                        </a>
+                                    <% } %>
+                                </div>
+
+                                <!-- Đăng xuất rõ ràng -->
+                                <div class="p-2 border-t border-slate-100 dark:border-slate-800">
+                                    <a href="/dang-xuat" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                                        <i class="fa-solid fa-right-from-bracket w-4 text-center"></i>
+                                        <span>Đăng xuất tài khoản</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 <% } else { %>
                     <a href="/dang-nhap" class="inline-flex items-center gap-1.5 whitespace-nowrap text-xs sm:text-[13px] font-bold px-3.5 py-2 sm:px-4 sm:py-2.2 rounded-xl bg-gradient-to-r from-brand-600 via-blue-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white shadow-md shadow-brand-600/20 hover:shadow-lg hover:shadow-brand-600/30 border border-white/20 transition-all duration-200 hover:-translate-y-0.5">
                         <i class="fa-solid fa-user-shield text-xs"></i>
