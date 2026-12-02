@@ -29,7 +29,7 @@ const taiKhoanModel = {
         let sql = 'SELECT id, ten_dang_nhap, ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, thuong_moi_don, trang_thai FROM nguoi_dung WHERE vai_tro = ?';
         const params = [vai_tro];
         if (chiHoatDong) {
-            sql += ' AND trang_thai = "HOAT_DONG"';
+            sql += " AND trang_thai = 'HOAT_DONG'";
         }
         sql += ' ORDER BY ho_ten ASC';
         const [rows] = await pool.query(sql, params);
@@ -91,9 +91,12 @@ const taiKhoanModel = {
 
     async updateSystemConfig({ so_may_toi_da_moi_tho, so_tho_truc_lich_hen, phi_kiem_tra_tu_choi }) {
         const [result] = await pool.query(
-            `UPDATE cau_hinh_he_thong 
-             SET so_may_toi_da_moi_tho = ?, so_tho_truc_lich_hen = ?, phi_kiem_tra_tu_choi = ? 
-             WHERE id = 1`,
+            `INSERT INTO cau_hinh_he_thong (id, so_may_toi_da_moi_tho, so_tho_truc_lich_hen, phi_kiem_tra_tu_choi)
+             VALUES (1, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE
+                so_may_toi_da_moi_tho = VALUES(so_may_toi_da_moi_tho),
+                so_tho_truc_lich_hen = VALUES(so_tho_truc_lich_hen),
+                phi_kiem_tra_tu_choi = VALUES(phi_kiem_tra_tu_choi)`,
             [so_may_toi_da_moi_tho, so_tho_truc_lich_hen, phi_kiem_tra_tu_choi]
         );
         return result.affectedRows > 0;
@@ -101,8 +104,9 @@ const taiKhoanModel = {
 
     /**
      * Tính lương theo tháng/năm
-     * Lễ tân: Lương cơ bản + (15.000đ × Số phiếu tiếp nhận bàn giao thành công có thu tiền)
+     * Lễ tân: Lương cơ bản + (Thưởng/đơn × Số phiếu tiếp nhận bàn giao thành công có thu tiền)
      * Kỹ thuật viên: Lương cơ bản + (% Hoa hồng × Tổng tiền công các phiếu thợ đó trực tiếp sửa bàn giao thành công)
+     * Lưu ý: Không cộng lương cứng cho tài khoản đã bị khóa (KHOA)
      */
     async calculateMonthlyPayroll(month, year) {
         const [users, [leTanStats], [kyThuatStats]] = await Promise.all([
@@ -134,7 +138,8 @@ const taiKhoanModel = {
         const leTanMap = new Map(leTanStats.map(r => [r.user_id, Number(r.count || 0)]));
         const kyThuatMap = new Map(kyThuatStats.map(r => [r.user_id, { count: Number(r.count || 0), tong_cong: Number(r.tong_cong || 0) }]));
 
-        return users.map(u => {
+        const payroll = [];
+        for (const u of users) {
             let donThanhCong = 0;
             let tongTienCong = 0;
             let tienHoaHong = 0;
@@ -142,7 +147,8 @@ const taiKhoanModel = {
 
             if (u.vai_tro === 'LE_TAN') {
                 donThanhCong = leTanMap.get(u.id) || 0;
-                tienThuongDon = donThanhCong * Number(u.thuong_moi_don || 15000);
+                const mucThuong = u.thuong_moi_don !== null && u.thuong_moi_don !== undefined ? Number(u.thuong_moi_don) : 15000;
+                tienThuongDon = donThanhCong * mucThuong;
             } else if (u.vai_tro === 'KY_THUAT') {
                 const stat = kyThuatMap.get(u.id);
                 donThanhCong = stat ? stat.count : 0;
@@ -150,18 +156,25 @@ const taiKhoanModel = {
                 tienHoaHong = Math.round((tongTienCong * Number(u.phan_tram_hoa_hong || 0)) / 100);
             }
 
-            const luongCoBan = Number(u.luong_co_ban || 0);
+            // Bỏ qua tài khoản đã bị khóa và không có đơn phát sinh trong kỳ
+            if (u.trang_thai === 'KHOA' && donThanhCong === 0) {
+                continue;
+            }
+
+            const luongCoBan = u.trang_thai === 'HOAT_DONG' ? Number(u.luong_co_ban || 0) : 0;
             const tongLuong = luongCoBan + tienHoaHong + tienThuongDon;
 
-            return {
+            payroll.push({
                 ...u,
+                luong_co_ban: luongCoBan,
                 don_thanh_cong: donThanhCong,
                 tong_tien_cong: tongTienCong,
                 tien_hoa_hong: tienHoaHong,
                 tien_thuong_don: tienThuongDon,
                 tong_luong: tongLuong
-            };
-        });
+            });
+        }
+        return payroll;
     },
 
     /**
@@ -209,6 +222,7 @@ const taiKhoanModel = {
                  JOIN phieu_sua_chua p ON ct.phieu_sua_id = p.id
                  WHERE p.trang_thai = 'DA_BAN_GIAO'
                    AND p.la_bao_hanh_0d = 1
+                   AND ct.khach_dong_y = 1
                    AND MONTH(p.ngay_ban_giao) = ?
                    AND YEAR(p.ngay_ban_giao) = ?`,
                 [month, year]
@@ -227,6 +241,7 @@ const taiKhoanModel = {
                  FROM chi_tiet_phieu_sua ct
                  JOIN phieu_sua_chua p ON ct.phieu_sua_id = p.id
                  WHERE p.trang_thai = 'DA_BAN_GIAO'
+                   AND ct.khach_dong_y = 1
                    AND p.ngay_ban_giao >= ? AND p.ngay_ban_giao < ?
                  GROUP BY YEAR(p.ngay_ban_giao), MONTH(p.ngay_ban_giao)`,
                 [start6m, end6m]

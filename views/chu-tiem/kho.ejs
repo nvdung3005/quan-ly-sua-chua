@@ -35,14 +35,9 @@
 
                 <select name="nhom" class="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white">
                     <option value="">-- Tất cả nhóm --</option>
-                    <option value="Thay màn hình" <%= nhom === 'Thay màn hình' ? 'selected' : '' %>>Thay màn hình</option>
-                    <option value="Thay pin" <%= nhom === 'Thay pin' ? 'selected' : '' %>>Thay pin</option>
-                    <option value="Ép kính" <%= nhom === 'Ép kính' ? 'selected' : '' %>>Ép kính</option>
-                    <option value="Sửa Mainboard" <%= nhom === 'Sửa Mainboard' ? 'selected' : '' %>>Sửa Mainboard</option>
-                    <option value="Sửa phần cứng" <%= nhom === 'Sửa phần cứng' ? 'selected' : '' %>>Sửa phần cứng</option>
-                    <option value="Nâng cấp" <%= nhom === 'Nâng cấp' ? 'selected' : '' %>>Nâng cấp</option>
-                    <option value="Vệ sinh máy" <%= nhom === 'Vệ sinh máy' ? 'selected' : '' %>>Vệ sinh máy</option>
-                    <option value="Cứu dữ liệu" <%= nhom === 'Cứu dữ liệu' ? 'selected' : '' %>>Cứu dữ liệu</option>
+                    <% (typeof categoryList !== 'undefined' && categoryList.length > 0 ? categoryList : ['Thay màn hình', 'Thay pin', 'Ép kính', 'Sửa Mainboard', 'Sửa phần cứng', 'Nâng cấp', 'Vệ sinh máy', 'Cứu dữ liệu']).forEach(cat => { %>
+                        <option value="<%= cat %>" <%= nhom === cat ? 'selected' : '' %>><%= cat %></option>
+                    <% }) %>
                 </select>
 
                 <label class="flex items-center space-x-2 px-3 py-2 rounded-xl border border-slate-200 text-xs cursor-pointer select-none">
@@ -213,18 +208,35 @@
                     </button>
                 </div>
                 <div class="space-y-2 max-h-80 overflow-y-auto text-xs">
-                    <% serials.slice(0, 30).forEach(s => { %>
-                        <div class="p-2.5 rounded-xl border border-slate-100 flex items-center justify-between hover:bg-slate-50">
-                            <div>
+                    <% serials.slice(0, 50).forEach(s => { %>
+                        <div class="p-2.5 rounded-xl border border-slate-100 flex items-center justify-between gap-2 hover:bg-slate-50">
+                            <div class="min-w-0">
                                 <span class="font-mono font-bold text-slate-800"><%= s.ma_serial %></span>
-                                <div class="text-[10px] text-slate-400"><%= s.ten_linh_kien %></div>
+                                <div class="text-[10px] text-slate-400 truncate"><%= s.ten_linh_kien %></div>
                             </div>
-                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold
-                                <%= s.trang_thai === 'TRONG_KHO' ? 'bg-emerald-100 text-emerald-800' : '' %>
-                                <%= s.trang_thai === 'DA_SU_DUNG' ? 'bg-slate-200 text-slate-700' : '' %>
-                                <%= s.trang_thai === 'LOI_NSX' ? 'bg-rose-100 text-rose-800' : '' %>">
-                                <%= s.trang_thai %>
-                            </span>
+                            <div class="flex items-center gap-1.5 flex-shrink-0">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold
+                                    <%= s.trang_thai === 'TRONG_KHO' ? 'bg-emerald-100 text-emerald-800' : '' %>
+                                    <%= s.trang_thai === 'DA_SU_DUNG' ? 'bg-slate-200 text-slate-700' : '' %>
+                                    <%= s.trang_thai === 'LOI_NSX' ? 'bg-rose-100 text-rose-800' : '' %>">
+                                    <%= s.trang_thai %>
+                                </span>
+                                <% if (s.trang_thai === 'TRONG_KHO') { %>
+                                    <form method="POST" action="/chu-tiem/kho/serial/<%= s.id %>/status" class="inline" onsubmit="return confirm('Đánh dấu Serial <%= s.ma_serial %> là Lỗi NSX?')">
+                                        <input type="hidden" name="trang_thai" value="LOI_NSX">
+                                        <button type="submit" title="Đánh dấu Lỗi NSX" class="px-1.5 py-0.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[10px] font-bold cursor-pointer">
+                                            Lỗi
+                                        </button>
+                                    </form>
+                                <% } else if (s.trang_thai === 'LOI_NSX') { %>
+                                    <form method="POST" action="/chu-tiem/kho/serial/<%= s.id %>/status" class="inline" onsubmit="return confirm('Chuyển Serial <%= s.ma_serial %> về Trạng thái TRONG_KHO?')">
+                                        <input type="hidden" name="trang_thai" value="TRONG_KHO">
+                                        <button type="submit" title="Khôi phục về kho" class="px-1.5 py-0.5 rounded-lg border border-emerald-200 text-emerald-600 hover:bg-emerald-50 text-[10px] font-bold cursor-pointer">
+                                            Về kho
+                                        </button>
+                                    </form>
+                                <% } %>
+                            </div>
                         </div>
                     <% }) %>
                 </div>

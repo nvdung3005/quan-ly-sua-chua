@@ -145,7 +145,7 @@ if (ticket.items && ticket.items.length > 0) {
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-5">
             <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Thiết bị sửa chữa</div>
-                <div class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-white truncate" title="<%= ticket.ten_thiet_bi %>"><%= ticket.ten_thiet_bi %></div>
+                <div class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-white truncate" title="<%= ticket.ten_thiet_bi || 'Đang bảo mật' %>"><%= ticket.ten_thiet_bi || 'Xác thực SĐT để xem' %></div>
             </div>
             <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Lễ tân tiếp nhận</div>
@@ -153,12 +153,12 @@ if (ticket.items && ticket.items.length > 0) {
             </div>
             <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Kỹ thuật phụ trách</div>
-                <div class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate"><%= ticket.ten_nv_sua_chua || ticket.ten_nv_kiem_tra || 'Đang phân công' %></div>
+                <div class="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate"><%= ticket.ten_nv_sua_chua || ticket.ten_nv_kiem_tra || (isUnlocked ? 'Đang phân công' : 'Đang bảo mật') %></div>
             </div>
             <div class="p-3.5 rounded-2xl bg-brand-50/70 dark:bg-brand-950/40 border border-brand-100 dark:border-brand-900/60">
                 <div class="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-sky-400 mb-1">Tổng chi phí dự kiến</div>
                 <div class="text-sm sm:text-base font-black font-mono text-brand-700 dark:text-sky-300">
-                    <%= ticket.la_bao_hanh_0d ? '0đ (Bảo hành)' : Number(ticket.tong_thanh_toan || 0).toLocaleString('vi-VN') + 'đ' %>
+                    <%= !isUnlocked ? '••••••' : (ticket.la_bao_hanh_0d ? '0đ (Bảo hành)' : Number(ticket.tong_thanh_toan || 0).toLocaleString('vi-VN') + 'đ') %>
                 </div>
             </div>
         </div>
@@ -639,6 +639,7 @@ if (ticket.items && ticket.items.length > 0) {
                                 <i class="fa-solid fa-xmark mr-1"></i>Từ chối sửa (Nhận lại máy)
                             </button>
                             <button type="submit" name="action" value="DONG_Y"
+                                onclick="return validateSelectedQuoteItems();"
                                 class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition cursor-pointer">
                                 <i class="fa-solid fa-check-double mr-1.5"></i>Xác nhận sửa các mục đã chọn
                             </button>
@@ -801,7 +802,7 @@ if (ticket.items && ticket.items.length > 0) {
             </form>
 
             <div class="mt-4 text-[11px] text-slate-400">
-                Gợi ý thử nghiệm: SĐT của phiếu là <span class="font-mono font-bold text-slate-600 dark:text-slate-300"><%= ticket.so_dien_thoai.slice(-4) %></span>
+                Nhập tối đa 5 lần liên tiếp • Liên hệ quầy nếu quên SĐT đăng ký
             </div>
         </div>
     </div>
@@ -894,6 +895,15 @@ if (ticket.items && ticket.items.length > 0) {
     function toggleAllQuoteItems(checked) {
         document.querySelectorAll('.item-checkbox').forEach(cb => { cb.checked = checked; });
         recalculateQuoteTotal();
+    }
+
+    function validateSelectedQuoteItems() {
+        const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+        if (checkedCount === 0) {
+            alert('Vui lòng tích chọn ít nhất 1 hạng mục muốn sửa, hoặc bấm "Từ chối sửa (Nhận lại máy)".');
+            return false;
+        }
+        return true;
     }
 
     // Tính lại tổng tiền báo giá khi khách tích chọn các mục

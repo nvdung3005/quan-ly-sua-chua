@@ -244,6 +244,7 @@
                                         <%
                                             const statusMap = {
                                                 'CHO_THO_NHAN': { label: 'Chờ thợ nhận việc', cls: 'bg-sky-50 text-sky-700 border border-sky-200' },
+                                                'THO_TU_CHOI_CHO_GIAO_LAI': { label: 'Thợ từ chối — Giao lại', cls: 'bg-rose-50 text-rose-700 border border-rose-200' },
                                                 'DANG_KIEM_TRA': { label: 'Đang kiểm tra lỗi', cls: 'bg-blue-50 text-brand-700 border border-blue-200' },
                                                 'DANG_SUA_CHUA': { label: 'Đang sửa chữa', cls: 'bg-indigo-50 text-indigo-700 border border-indigo-200' },
                                                 'KHACH_TU_CHOI_CHO_DONG_GOI': { label: 'Từ chối — Chờ đóng gói', cls: 'bg-slate-100 text-slate-700 border border-slate-200' },
@@ -296,7 +297,12 @@
                                             </button>
 
                                             <!-- Thao tác theo trạng thái -->
-                                            <% if (p.trang_thai === 'CHO_KHACH_DUYET') { %>
+                                            <% if (p.trang_thai === 'THO_TU_CHOI_CHO_GIAO_LAI') { %>
+                                                <button type="button" onclick="openAssignRepairModal(<%= p.id %>, '', 'giao-lai')"
+                                                    class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] shadow-xs cursor-pointer transition">
+                                                    Giao lại thợ
+                                                </button>
+                                            <% } else if (p.trang_thai === 'CHO_KHACH_DUYET') { %>
                                                 <button type="button" onclick="openAssignRepairModal(<%= p.id %>, '<%= p.nhan_vien_kiem_tra_id %>')"
                                                     class="px-2.5 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] shadow-xs cursor-pointer transition">
                                                     Giao sửa chữa
@@ -447,15 +453,18 @@
 </div>
 
 <script>
-    function openAssignRepairModal(ticketId, initialTechId) {
+    function openAssignRepairModal(ticketId, initialTechId, mode) {
         const modal = document.getElementById('assignRepairModal');
         const form = document.getElementById('assignRepairForm');
-        form.action = `/le-tan/phieu/${ticketId}/giao-sua`;
+        form.action = mode === 'giao-lai'
+            ? `/le-tan/phieu/${ticketId}/giao-lai`
+            : `/le-tan/phieu/${ticketId}/giao-sua`;
 
         // Tự động chọn thợ cũ nếu còn suất
         const radios = form.querySelectorAll('input[name="tho_id"]');
         radios.forEach(r => {
-            if (r.value === String(initialTechId) && !r.disabled) {
+            r.checked = false;
+            if (initialTechId && r.value === String(initialTechId) && !r.disabled) {
                 r.checked = true;
             }
         });
