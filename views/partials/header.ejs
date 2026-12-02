@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script>(function(){try{var t=localStorage.getItem('theme');if(t==='dark'){document.documentElement.classList.add('dark');}}catch(e){}})();</script>
+    <title><%= typeof title !== 'undefined' ? title : 'Quản Lý Sửa Chữa & Bảo Hành' %></title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                        display: ['"Plus Jakarta Sans"', '"Be Vietnam Pro"', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Font Awesome 6 Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+    <% const _cpHead = (typeof currentPath !== 'undefined' && currentPath) ? currentPath : '/'; %>
+    <% if (_cpHead === '/') { %>
+    <!-- Chỉ tải QR Code Scanner ở trang chủ (không chặn render) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <% } %>
+    <% if (_cpHead === '/chu-tiem/dashboard') { %>
+    <!-- Chỉ tải Chart.js ở Dashboard Tài chính -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <% } %>
+    <!-- Chrome/Edge Speculation Rules: tự động dựng trước trang đích ngay khi rê chuột vào nút menu -> bấm chuyển trang gần như 0ms -->
+    <script type="speculationrules">
+    {
+        "prerender": [
+            {
+                "where": {
+                    "and": [
+                        { "href_matches": "/*" },
+                        { "not": { "href_matches": "/dang-xuat*" } },
+                        { "not": { "href_matches": "/api/*" } },
+                        { "not": { "href_matches": "*/in-phieu/*" } }
+                    ]
+                },
+                "eagerness": "moderate"
+            }
+        ],
+        "prefetch": [
+            {
+                "where": {
+                    "and": [
+                        { "href_matches": "/*" },
+                        { "not": { "href_matches": "/dang-xuat*" } },
+                        { "not": { "href_matches": "/api/*" } }
+                    ]
+                },
+                "eagerness": "eager"
+            }
+        ]
+    }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html {
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: clip;
+            scroll-behavior: smooth;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            text-rendering: optimizeLegibility;
+        }
+        body {
+            width: 100%;
+            max-width: 100vw;
+            overflow-x: clip;
+            font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+            line-height: 1.55;
+            letter-spacing: -0.012em;
+        }
+        h1, h2, h3, h4, .font-display {
+            font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
+            letter-spacing: -0.02em;
+        }
+        .nav-text {
+            font-family: 'Plus Jakarta Sans', 'Be Vietnam Pro', sans-serif;
+            letter-spacing: -0.015em;
+        }
+        .font-mono, code { font-family: 'JetBrains Mono', ui-monospace, monospace !important; }
+        input::placeholder, textarea::placeholder { text-transform: none !important; letter-spacing: normal; font-weight: 400; }
+        .pulse-fast { animation: pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
+
+        /* Nút bấm chuyển giao diện Sáng / Tối tinh gọn (icon-only button) */
+        .theme-btn {
+            position: relative;
+            cursor: pointer;
+            outline: none;
+            user-select: none;
+            transition: transform 0.12s ease;
+        }
+        .theme-btn:hover {
+            transform: translateY(-1px);
+        }
+        .theme-btn:active {
+            transform: scale(0.92);
+        }
+        /* Chuyển Sáng / Tối tức thì trong 1 khung hình (không bị giật, không chờ hiệu ứng chậm trên hàng nghìn phần tử) */
+        html.theme-switching,
+        html.theme-switching *,
+        html.theme-switching *::before,
+        html.theme-switching *::after {
+            transition: none !important;
+        }
+
+        /* Giao diện tối: ánh xạ lại các lớp Tailwind phổ biến */
+        html.dark{color-scheme:dark}
+        html.dark body{background:#0b1220;color:#e2e8f0}
+        html.dark .bg-white{background-color:#111a2e}
+        html.dark .bg-white\/95{background-color:rgba(11,18,32,.95)}
+        html.dark .bg-slate-50,html.dark .bg-slate-100{background-color:#0f172a}
+        html.dark .bg-slate-50\/40,html.dark .bg-slate-50\/50,html.dark .bg-slate-50\/60,html.dark .bg-slate-50\/80,html.dark .bg-slate-100\/70,html.dark .bg-slate-100\/80{background-color:rgba(30,41,59,.55)}
+        html.dark .bg-slate-200{background-color:#273449}
+        html.dark .bg-blue-50,html.dark .bg-brand-50,html.dark .bg-blue-50\/60,html.dark .bg-blue-50\/70,html.dark .bg-blue-50\/40{background-color:rgba(37,99,235,.18)}
+        html.dark .bg-emerald-50,html.dark .bg-emerald-50\/50{background-color:rgba(16,185,129,.16)}
+        html.dark .bg-amber-50,html.dark .bg-amber-50\/50{background-color:rgba(245,158,11,.16)}
+        html.dark .bg-rose-50,html.dark .bg-rose-50\/30,html.dark .bg-rose-50\/20,html.dark .bg-rose-50\/40{background-color:rgba(244,63,94,.16)}
+        html.dark .bg-purple-50,html.dark .bg-purple-50\/50,html.dark .bg-purple-50\/60{background-color:rgba(168,85,247,.18)}
+        html.dark .bg-indigo-50,html.dark .bg-indigo-50\/50{background-color:rgba(99,102,241,.18)}
+        html.dark .bg-cyan-50{background-color:rgba(6,182,212,.16)}
+        html.dark .bg-blue-100,html.dark .bg-purple-100,html.dark .bg-indigo-100{background-color:rgba(59,130,246,.25)}
+        html.dark .bg-emerald-100{background-color:rgba(16,185,129,.25)}
+        html.dark .bg-amber-100{background-color:rgba(245,158,11,.25)}
+        html.dark .bg-rose-100{background-color:rgba(244,63,94,.25)}
+        html.dark .text-slate-900,html.dark .text-slate-800{color:#f1f5f9}
+        html.dark .text-slate-700,html.dark .text-slate-600{color:#cbd5e1}
+        html.dark .text-slate-500{color:#94a3b8}
+        html.dark .text-slate-400{color:#7c8aa0}
+        html.dark .text-brand-700,html.dark .text-brand-800,html.dark .text-brand-900{color:#93c5fd}
+        html.dark .text-brand-600{color:#60a5fa}
+        html.dark .text-emerald-700,html.dark .text-emerald-800{color:#6ee7b7}
+        html.dark .text-amber-700,html.dark .text-amber-800,html.dark .text-amber-900{color:#fcd34d}
+        html.dark .text-rose-600,html.dark .text-rose-700,html.dark .text-rose-800,html.dark .text-rose-900{color:#fda4af}
+        html.dark .text-purple-700,html.dark .text-purple-900,html.dark .text-indigo-600{color:#c4b5fd}
+        html.dark .border-slate-100,html.dark .border-slate-200,html.dark .border-slate-200\/80,html.dark .border-slate-200\/60{border-color:#1f2b42}
+        html.dark .border-slate-300{border-color:#334155}
+        html.dark .border-blue-100,html.dark .border-blue-200,html.dark .border-purple-100,html.dark .border-purple-200,html.dark .border-emerald-200,html.dark .border-amber-200,html.dark .border-rose-200{border-color:rgba(148,163,184,.3)}
+        html.dark .divide-slate-100>:not([hidden])~:not([hidden]){border-color:#1f2b42}
+        html.dark .ring-white{--tw-ring-color:#111a2e}
+        html.dark .hover\:bg-slate-50:hover,html.dark .hover\:bg-slate-100:hover,html.dark .hover\:bg-slate-100\/80:hover,html.dark .hover\:bg-slate-200:hover{background-color:#1a2640}
+        html.dark .hover\:bg-brand-50:hover,html.dark .hover\:bg-blue-50\/30:hover,html.dark .hover\:bg-brand-50\/40:hover{background-color:rgba(37,99,235,.22)}
+        html.dark .hover\:bg-rose-50:hover{background-color:rgba(244,63,94,.2)}
+        html.dark .hover\:text-slate-800:hover{color:#f8fafc}
+        html.dark input,html.dark textarea,html.dark select{background-color:#0f172a;color:#e2e8f0;border-color:#334155}
+        html.dark input::placeholder,html.dark textarea::placeholder{color:#64748b}
+        html.dark input[type=checkbox],html.dark input[type=radio]{background-color:#0f172a}
+        html.dark .shadow-sm,html.dark .shadow-xl,html.dark .shadow-2xl{--tw-shadow-color:rgba(0,0,0,.5)}
+        html.dark thead{background-color:#0f172a}
+        html.dark ::-webkit-scrollbar{width:8px;height:8px}
+        html.dark ::-webkit-scrollbar-thumb{background:#334155;border-radius:10px}
+        html.dark ::-webkit-scrollbar-track{background:#0b1220}
+
+        /* Đường kẻ phân tách nhẹ nhàng cho toàn bộ bảng dữ liệu trên website */
+        table:not(.no-grid) {
+            border-collapse: collapse;
+        }
+        table:not(.no-grid) thead th {
+            border-right: 1px solid #e2e8f0;
+            border-bottom: 1.5px solid #cbd5e1;
+        }
+        table:not(.no-grid) thead th:last-child {
+            border-right: none;
+        }
+        table:not(.no-grid) tbody td,
+        table:not(.no-grid) tfoot td {
+            border-right: 1px solid #eef2f6;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        table:not(.no-grid) tbody td:last-child,
+        table:not(.no-grid) tfoot td:last-child {
+            border-right: none;
+        }
+        table:not(.no-grid) tbody:last-child tr:last-child td {
+            border-bottom: none;
+        }
+        table:not(.no-grid) tbody tr:hover {
+            background-color: rgba(241, 245, 249, 0.72);
+        }
+
+        /* Đường kẻ bảng dịu mắt cho chế độ Tối (Dark Mode) */
+        html.dark table:not(.no-grid) thead th {
+            border-right-color: rgba(148, 163, 184, 0.16);
+            border-bottom-color: rgba(148, 163, 184, 0.24);
+        }
+        html.dark table:not(.no-grid) tbody td,
+        html.dark table:not(.no-grid) tfoot td {
+            border-right-color: rgba(148, 163, 184, 0.1);
+            border-bottom-color: rgba(148, 163, 184, 0.14);
+        }
+        html.dark table:not(.no-grid) tbody tr:hover {
+            background-color: rgba(30, 41, 59, 0.55);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+    <%
+        const cp = (typeof currentPath !== 'undefined' && currentPath) ? currentPath : '/';
+        const navLink = (active) => active
+            ? 'text-brand-600 dark:text-sky-400 bg-brand-500/10 dark:bg-sky-500/15 font-bold shadow-xs border border-brand-500/25 dark:border-sky-500/30'
+            : 'text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80 font-semibold border border-transparent';
+    %>
+
+    <!-- Header chính: Bố cục thanh thoát, chữ đẹp sắc nét, phân bố đều & cân đối -->
+    <header class="sticky top-0 z-50 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 w-full shadow-xs">
+        <div class="w-full px-4 sm:px-5 lg:px-6 xl:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 xl:gap-4">
+
+            <!-- VÙNG 1 (BÊN TRÁI): LOGO THƯƠNG HIỆU -->
+            <div class="flex items-center flex-shrink-0">
+                <!-- Logo FASTFIX - Tinh tế, sắc nét -->
+                <a href="/" class="group flex items-center gap-2.5 flex-shrink-0" aria-label="FastFix - Repair &amp; Care">
+                    <span class="relative block w-9 h-9 sm:w-10 sm:h-10 transition-all duration-300 group-hover:-rotate-6 group-hover:scale-105">
+                        <span class="absolute inset-0.5 rounded-2xl bg-gradient-to-tr from-brand-600 via-sky-500 to-indigo-600 blur-sm opacity-60 group-hover:opacity-90 transition"></span>
+                        <svg class="relative w-full h-full drop-shadow-sm" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <defs>
+                                <linearGradient id="ffBg" x1="6" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#38BDF8"/>
+                                    <stop offset="45%" stop-color="#2563EB"/>
+                                    <stop offset="100%" stop-color="#4338CA"/>
+                                </linearGradient>
+                                <linearGradient id="ffHl" x1="24" y1="4" x2="24" y2="28" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#fff" stop-opacity=".55"/>
+                                    <stop offset="100%" stop-color="#fff" stop-opacity="0"/>
+                                </linearGradient>
+                                <linearGradient id="ffBolt" x1="20" y1="8" x2="30" y2="40" gradientUnits="userSpaceOnUse">
+                                    <stop offset="0%" stop-color="#FFFFFF"/>
+                                    <stop offset="100%" stop-color="#BAE6FD"/>
+                                </linearGradient>
+                                <filter id="ffShadow" x="-20%" y="-20%" width="140%" height="140%">
+                                    <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#1e3a8a" flood-opacity=".5"/>
+                                </filter>
+                            </defs>
+                            <path d="M24 4.5 41 14.2v19.6L24 43.5 7 33.8V14.2L24 4.5Z" fill="url(#ffBg)" stroke="#38BDF8" stroke-width="1.5" stroke-linejoin="round"/>
+                            <path d="M24 4.5 41 14.2V24c-5.5 2.8-11 4-17 4s-11.5-1.2-17-4v-9.8L24 4.5Z" fill="url(#ffHl)"/>
+                            <circle cx="24" cy="24" r="12" stroke="#fff" stroke-opacity=".3" stroke-width="1.3" stroke-dasharray="2.5 3"/>
+                            <path filter="url(#ffShadow)" d="M26.5 9.8 15.2 26.5h7.2l-2 11.8 12.8-17h-7.4l1.4-11.5Z" fill="url(#ffBolt)"/>
+                            <circle cx="38" cy="15" r="1.5" fill="#fff"/>
+                            <circle cx="10" cy="33" r="1.5" fill="#fff"/>
+                        </svg>
+                    </span>
+                    <div class="leading-none select-none">
+                        <span class="block text-xl sm:text-[22px] font-black tracking-tight text-slate-900 dark:text-white font-display">
+                            FAST<span class="bg-gradient-to-r from-sky-500 via-brand-600 to-indigo-600 bg-clip-text text-transparent">FIX</span>
+                        </span>
+                        <span class="block text-[8.5px] sm:text-[9px] font-extrabold tracking-[0.22em] text-slate-400 dark:text-slate-400 group-hover:text-brand-600 transition-colors uppercase mt-0.5">REPAIR &amp; CARE</span>
+                    </div>
+                </a>
+            </div>
+
+            <!-- VÙNG 2 (Ở GIỮA): MENU ĐIỀU HƯỚNG CĂN GIỮA TOÀN MÀN HÌNH -->
+            <nav class="hidden lg:flex items-center gap-0.5 xl:gap-1.5 text-[13px] xl:text-[13.5px] whitespace-nowrap nav-text min-w-0">
+                    <!-- Trang chủ -->
+                    <a href="/" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp === '/') %>">
+                        <i class="fa-solid fa-house text-xs text-brand-500"></i>
+                        <span>Trang chủ</span>
+                    </a>
+
+                    <!-- Dropdown Dịch vụ (Mega-menu phong phú) -->
+                    <div class="relative group">
+                        <button type="button" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 text-slate-700 dark:text-slate-200 group-hover:text-brand-600 dark:group-hover:text-white group-hover:bg-slate-100/80 dark:group-hover:bg-slate-800/80 transition-all duration-200 font-semibold border border-transparent cursor-pointer">
+                            <i class="fa-solid fa-screwdriver-wrench text-xs text-blue-500"></i>
+                            <span>Dịch vụ</span>
+                            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 group-hover:rotate-180 transition-transform duration-200"></i>
+                        </button>
+                        <div class="absolute left-0 top-full pt-2 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-200 z-50">
+                            <div class="w-[450px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-slate-900/20 border border-slate-100 dark:border-slate-800 p-3.5 backdrop-blur-xl">
+                                <div class="px-2 py-1.5 mb-2 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                                    <span>Hạng mục sửa chữa &amp; linh kiện</span>
+                                    <span class="text-emerald-500 font-semibold normal-case flex items-center gap-1">
+                                        <i class="fa-solid fa-bolt text-[10px]"></i> Lấy ngay 15-30p
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <a href="/uoc-tinh-chi-phi?device=iPhone" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-brand-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-900/40 text-brand-600 dark:text-sky-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-mobile-screen"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-brand-600 truncate">Sửa Điện thoại</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">iPhone, Samsung, Xiaomi</span>
+                                        </div>
+                                    </a>
+                                    <a href="/uoc-tinh-chi-phi?device=Laptop" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-indigo-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-laptop"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-indigo-600 truncate">Sửa Laptop &amp; PC</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">MacBook, Dell, ThinkPad</span>
+                                        </div>
+                                    </a>
+                                    <a href="/uoc-tinh-chi-phi?category=Thay+pin" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-emerald-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-battery-full"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-emerald-600 truncate">Thay Pin Chính Hãng</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">Dung lượng chuẩn • BH 12T</span>
+                                        </div>
+                                    </a>
+                                    <a href="/uoc-tinh-chi-phi?category=%C3%89p+k%C3%ADnh" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-cyan-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-cyan-50 dark:bg-cyan-900/40 text-cyan-600 dark:text-cyan-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-clone"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-cyan-600 truncate">Ép Kính &amp; Cảm Ứng</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">Ép chân không • Giữ màn zin</span>
+                                        </div>
+                                    </a>
+                                    <a href="/uoc-tinh-chi-phi?category=S%E1%BB%ADa+Mainboard" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-purple-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-microchip"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-purple-600 truncate">Sửa Chữa Mainboard</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">Sửa IC nguồn, mất sóng vi mạch</span>
+                                        </div>
+                                    </a>
+                                    <a href="/uoc-tinh-chi-phi?category=V%E1%BB%87+sinh+m%C3%A1y" class="p-2.5 rounded-xl hover:bg-brand-50/70 dark:hover:bg-slate-800/90 flex items-start gap-2.5 transition group/item border border-transparent hover:border-amber-200/50">
+                                        <span class="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-900/40 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0 text-xs shadow-xs"><i class="fa-solid fa-spray-can-sparkles"></i></span>
+                                        <div class="min-w-0">
+                                            <span class="block text-xs font-bold text-slate-800 dark:text-slate-100 group-hover/item:text-amber-600 truncate">Vệ Sinh &amp; Tra Keo</span>
+                                            <span class="block text-[10.5px] text-slate-400 truncate">Keo kim cương • Mát máy êm ru</span>
+                                        </div>
+                                    </a>
+                                </div>
+                                <div class="mt-2.5 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs px-2">
+                                    <span class="text-slate-500 text-[11px]"><i class="fa-solid fa-headset text-sky-500 mr-1"></i> Hotline: <b class="text-slate-700 dark:text-slate-200">1900 6868</b></span>
+                                    <a href="/uoc-tinh-chi-phi" class="text-brand-600 dark:text-sky-400 hover:underline font-bold text-[11px] inline-flex items-center gap-1">
+                                        <span>Xem tất cả bảng giá</span>
+                                        <i class="fa-solid fa-arrow-right text-[9px]"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bảng giá dịch vụ -->
+                    <a href="/uoc-tinh-chi-phi" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/uoc-tinh-chi-phi')) %>">
+                        <i class="fa-solid fa-tags text-xs text-amber-500"></i>
+                        <span>Bảng giá dịch vụ</span>
+                    </a>
+
+                    <!-- Tra cứu bảo hành -->
+                    <a href="/#tra-cuu" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/tra-cuu')) %>">
+                        <i class="fa-solid fa-shield-halved text-xs text-indigo-500"></i>
+                        <span>Tra cứu bảo hành</span>
+                    </a>
+
+                    <!-- Đặt lịch hẹn -->
+                    <a href="/dat-lich" class="px-2.5 xl:px-3 py-1.5 rounded-xl flex items-center gap-1.5 transition-all duration-200 <%= navLink(cp.startsWith('/dat-lich')) %>">
+                        <span class="relative flex h-2 w-2">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                        </span>
+                        <span>Đặt lịch hẹn</span>
+                    </a>
+
+                    <!-- Chi nhánh -->
+                    <a href="#lien-he" class="hidden xl:flex px-2.5 xl:px-3 py-1.5 rounded-xl items-center gap-1.5 text-slate-700 dark:text-slate-200 hover:text-brand-600 dark:hover:text-white hover:bg-slate-100/80 dark:hover:bg-slate-800/80 transition-all duration-200 font-semibold border border-transparent">
+                        <i class="fa-solid fa-location-dot text-xs text-rose-500"></i>
+                        <span>Chi nhánh</span>
+                    </a>
+                </nav>
+
+            <!-- VÙNG 3 (BÊN PHẢI): TÌM KIẾM NHANH + GIAO DIỆN SÁNG/TỐI + TÀI KHOẢN -->
+            <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
+                <!-- Nút Tra cứu nhanh dạng pill thanh thoát (không dùng ký hiệu phím tắt) -->
+                <button type="button" onclick="focusQuickSearch()" class="hidden xl:flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 hover:text-brand-600 dark:hover:text-white hover:border-brand-300 dark:hover:border-slate-600 transition shadow-2xs group cursor-pointer whitespace-nowrap" title="Tra cứu tiến độ phiếu sửa chữa">
+                    <i class="fa-solid fa-magnifying-glass text-xs text-slate-400 group-hover:text-brand-500 transition"></i>
+                    <span class="text-xs font-medium">Tra cứu phiếu</span>
+                </button>
+
+                <!-- Nút ấn Sáng / Tối: Thiết kế Squircle tinh tế, 1 chạm chuyển đổi -->
+                <button type="button" class="js-theme-toggle theme-btn w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-slate-700/80 shadow-xs hover:shadow-sm transition cursor-pointer" title="Chuyển chế độ Sáng / Tối" aria-label="Chuyển chế độ Sáng / Tối">
+                    <!-- Biểu tượng mặt trăng (chế độ Sáng -> bấm chuyển sang Tối) -->
+                    <i class="fa-solid fa-moon text-sm inline dark:hidden text-slate-600"></i>
+                    <!-- Biểu tượng mặt trời (chế độ Tối -> bấm chuyển sang Sáng) -->
+                    <i class="fa-solid fa-sun text-sm hidden dark:inline text-amber-400"></i>
+                </button>
+
+                <% if (typeof user !== 'undefined' && user) {
+                    const roleLabel = user.vai_tro === 'CHU_CUA_HANG' ? 'Chủ cửa hàng' : (user.vai_tro === 'LE_TAN' ? 'Lễ tân quầy' : 'Kỹ thuật viên');
+                    const dashHref = user.vai_tro === 'CHU_CUA_HANG' ? '/chu-tiem/dashboard' : (user.vai_tro === 'LE_TAN' ? '/le-tan/dashboard' : '/ky-thuat/dashboard');
+                    const dashText = user.vai_tro === 'CHU_CUA_HANG' ? 'Dashboard Tài chính' : (user.vai_tro === 'LE_TAN' ? 'Bàn làm việc Lễ tân' : 'Bàn làm việc thợ');
+                    const nameParts = (user.ho_ten || '').trim().split(/\s+/);
+                    const shortName = nameParts.length >= 2 ? nameParts.slice(-2).join(' ') : (user.ho_ten || 'Nhân sự');
+                %>
+                    <!-- Chuông thông báo thời gian thực phân quyền theo từng vai trò -->
+                    <div class="relative" id="notifWrapper" data-user-id="<%= user.id %>" data-user-role="<%= user.vai_tro %>">
+                        <button type="button" id="notifBellBtn" onclick="toggleNotifPanel(event)"
+                            class="relative w-9 h-9 rounded-xl flex items-center justify-center border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-brand-600 dark:hover:text-sky-400 hover:bg-slate-100 dark:hover:bg-slate-700/80 shadow-xs transition cursor-pointer"
+                            title="Trung tâm thông báo (<%= roleLabel %>)" aria-label="Thông báo" aria-expanded="false">
+                            <i class="fa-regular fa-bell text-sm" id="notifBellIcon"></i>
+                            <span id="notifBadge" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-black flex items-center justify-center shadow-sm ring-2 ring-white dark:ring-slate-900 leading-none">0</span>
+                        </button>
+
+                        <!-- Bảng thả xuống Trung tâm thông báo -->
+                        <div id="notifPanel" class="hidden absolute right-0 top-full mt-2 w-[340px] sm:w-[400px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-slate-900/25 border border-slate-200/90 dark:border-slate-800 overflow-hidden z-50">
+                            <!-- Thanh lọc nhanh + nút làm mới & đọc hết gọn trong 1 dòng -->
+                            <div class="px-3 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 text-[11px] bg-slate-50/80 dark:bg-slate-800/50">
+                                <div class="flex items-center gap-1">
+                                    <button type="button" data-notif-filter="all" onclick="setNotifFilter('all')"
+                                        class="notif-filter-btn px-2.5 py-1 rounded-lg font-bold bg-brand-600 text-white transition cursor-pointer whitespace-nowrap">
+                                        Tất cả (<span id="notifCountAll">0</span>)
+                                    </button>
+                                    <button type="button" data-notif-filter="urgent" onclick="setNotifFilter('urgent')"
+                                        class="notif-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer whitespace-nowrap">
+                                        Khẩn cấp (<span id="notifCountUrgent">0</span>)
+                                    </button>
+                                    <button type="button" data-notif-filter="unread" onclick="setNotifFilter('unread')"
+                                        class="notif-filter-btn px-2.5 py-1 rounded-lg font-bold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition cursor-pointer whitespace-nowrap">
+                                        Chưa đọc (<span id="notifCountUnread">0</span>)
+                                    </button>
+                                </div>
+                                <div class="flex items-center gap-0.5 flex-shrink-0">
+                                    <button type="button" id="notifRefreshBtn" onclick="fetchNotifications(true)" title="Làm mới thông báo"
+                                        class="w-7 h-7 rounded-lg hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 hover:text-brand-600 flex items-center justify-center text-xs transition cursor-pointer">
+                                        <i id="notifRefreshIcon" class="fa-solid fa-arrows-rotate"></i>
+                                    </button>
+                                    <button type="button" id="notifMarkAllBtn" onclick="markAllNotifsRead()" title="Đánh dấu đã đọc tất cả"
+                                        class="px-2 py-1 rounded-lg hover:bg-brand-50 dark:hover:bg-slate-700 text-[11px] font-bold text-brand-600 dark:text-sky-400 transition cursor-pointer whitespace-nowrap">
+                                        <i class="fa-solid fa-check-double mr-0.5"></i>Đọc hết
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Danh sách thông báo -->
+                            <div id="notifList" class="max-h-[380px] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                                <div class="p-6 text-center text-slate-400">
+                                    <i class="fa-solid fa-spinner fa-spin text-brand-500 text-base mb-2 block"></i>
+                                    <span>Đang tải thông báo...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <span class="hidden sm:block h-5 w-px bg-slate-200 dark:bg-slate-700"></span>
+
+                    <!-- Thẻ tài khoản đồng bộ chuẩn h-9 rounded-xl + Menu thả xuống gọn đẹp -->
+                    <div class="relative group">
+                        <button type="button" class="h-9 pl-1.5 pr-2.5 rounded-xl border border-slate-200/90 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-brand-400 dark:hover:border-sky-500/70 hover:bg-slate-50/80 dark:hover:bg-slate-800/90 shadow-xs flex items-center gap-2 transition cursor-pointer" title="<%= user.ho_ten %> (<%= roleLabel %>)">
+                            <div class="relative flex-shrink-0">
+                                <div class="w-6.5 h-6.5 w-[26px] h-[26px] rounded-lg bg-gradient-to-br from-brand-600 via-blue-600 to-indigo-600 text-white flex items-center justify-center font-extrabold text-[11px] uppercase shadow-xs">
+                                    <%= user.ho_ten.trim().charAt(0) %>
+                                </div>
+                                <span class="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 border-[1.5px] border-white dark:border-slate-800"></span>
+                            </div>
+                            <div class="hidden sm:flex flex-col items-start leading-tight text-left">
+                                <span class="text-[12px] font-bold text-slate-800 dark:text-slate-100 whitespace-nowrap"><%= shortName %></span>
+                                <span class="text-[9.5px] font-semibold text-brand-600 dark:text-sky-400 whitespace-nowrap"><%= roleLabel %></span>
+                            </div>
+                            <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 group-hover:text-brand-500 group-hover:rotate-180 transition-transform duration-200 ml-0.5"></i>
+                        </button>
+
+                        <!-- Dropdown tài khoản & điều hướng nhanh -->
+                        <div class="absolute right-0 top-full pt-2 opacity-0 invisible translate-y-1 group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 transition-all duration-150 z-50">
+                            <div class="w-64 bg-white dark:bg-slate-900 rounded-2xl shadow-2xl shadow-slate-900/20 border border-slate-200/80 dark:border-slate-800 overflow-hidden">
+                                <!-- Thông tin đầy đủ tài khoản -->
+                                <div class="p-3.5 bg-slate-50/90 dark:bg-slate-800/60 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3">
+                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-600 to-indigo-600 text-white font-black text-sm flex items-center justify-center flex-shrink-0 shadow-sm">
+                                        <%= user.ho_ten.trim().charAt(0) %>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-extrabold text-slate-900 dark:text-white truncate"><%= user.ho_ten %></div>
+                                        <div class="text-[11px] font-semibold text-brand-600 dark:text-sky-400"><%= roleLabel %></div>
+                                        <div class="text-[10px] font-mono text-slate-400">@<%= user.ten_dang_nhap %></div>
+                                    </div>
+                                </div>
+
+                                <!-- Lối tắt bàn làm việc -->
+                                <div class="p-2 space-y-0.5 text-xs font-semibold">
+                                    <a href="<%= dashHref %>" class="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-brand-50/80 dark:bg-brand-950/50 text-brand-700 dark:text-sky-300 hover:bg-brand-100/80 dark:hover:bg-brand-900/50 transition">
+                                        <i class="fa-solid fa-table-columns w-4 text-center"></i>
+                                        <span><%= dashText %></span>
+                                    </a>
+                                    <% if (user.vai_tro === 'CHU_CUA_HANG') { %>
+                                        <a href="/chu-tiem/kho" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                            <i class="fa-solid fa-boxes-stacked w-4 text-center text-blue-500"></i>
+                                            <span>Kho Linh kiện &amp; Serial</span>
+                                        </a>
+                                        <a href="/chu-tiem/nhan-su" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                            <i class="fa-solid fa-users-gear w-4 text-center text-emerald-500"></i>
+                                            <span>Nhân sự &amp; Định mức ca</span>
+                                        </a>
+                                        <a href="/chu-tiem/bang-luong" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                            <i class="fa-solid fa-money-check-dollar w-4 text-center text-amber-500"></i>
+                                            <span>Bảng lương &amp; Hoa hồng</span>
+                                        </a>
+                                    <% } else if (user.vai_tro === 'LE_TAN') { %>
+                                        <a href="/le-tan/tao-phieu" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                                            <i class="fa-solid fa-plus-circle w-4 text-center text-emerald-500"></i>
+                                            <span>Tiếp nhận máy mới</span>
+                                        </a>
+                                    <% } %>
+                                </div>
+
+                                <!-- Đăng xuất rõ ràng -->
+                                <div class="p-2 border-t border-slate-100 dark:border-slate-800">
+                                    <a href="/dang-xuat" class="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+                                        <i class="fa-solid fa-right-from-bracket w-4 text-center"></i>
+                                        <span>Đăng xuất tài khoản</span>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <% } else { %>
+                    <a href="/dang-nhap" class="inline-flex items-center gap-1.5 whitespace-nowrap text-xs sm:text-[13px] font-bold px-3.5 py-2 sm:px-4 sm:py-2.2 rounded-xl bg-gradient-to-r from-brand-600 via-blue-600 to-indigo-600 hover:from-brand-700 hover:to-indigo-700 text-white shadow-md shadow-brand-600/20 hover:shadow-lg hover:shadow-brand-600/30 border border-white/20 transition-all duration-200 hover:-translate-y-0.5">
+                        <i class="fa-solid fa-user-shield text-xs"></i>
+                        <span>Đăng nhập</span>
+                    </a>
+                <% } %>
+
+                <!-- Nút Hamburger Menu khi màn hình nhỏ (< 1024px) -->
+                <button type="button" id="mobileMenuBtn" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition" aria-label="Mở menu" aria-expanded="false">
+                    <i class="fa-solid fa-bars text-base" id="mobileMenuIcon"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Menu Mobile / Tablet dạng Dropdown kéo xuống -->
+        <div id="mobileMenu" class="hidden lg:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 max-h-[calc(100vh-5rem)] overflow-y-auto">
+            <div class="w-full px-4 sm:px-6 py-4 space-y-1 text-sm font-medium text-slate-700 dark:text-slate-200">
+                <a href="/" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-house w-5 text-brand-600"></i> Trang chủ</a>
+                <div class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Dịch vụ sửa chữa</div>
+                <a href="/uoc-tinh-chi-phi?device=iPhone" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-mobile-screen w-5 text-brand-600"></i> Sửa chữa Điện thoại</a>
+                <a href="/uoc-tinh-chi-phi?device=Laptop" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-laptop w-5 text-indigo-600"></i> Sửa chữa Laptop/PC</a>
+                <a href="/uoc-tinh-chi-phi?category=Thay+pin" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-battery-full w-5 text-emerald-600"></i> Thay pin lấy ngay</a>
+                <a href="/uoc-tinh-chi-phi?category=%C3%89p+k%C3%ADnh" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-clone w-5 text-cyan-600"></i> Ép kính &amp; Màn hình</a>
+                <a href="/uoc-tinh-chi-phi?category=V%E1%BB%87+sinh+m%C3%A1y" class="flex items-center gap-3 px-3 py-2 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-spray-can-sparkles w-5 text-amber-600"></i> Bảo dưỡng định kỳ</a>
+                <div class="border-t border-slate-100 dark:border-slate-800 my-2"></div>
+                <a href="/uoc-tinh-chi-phi" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-tags w-5 text-brand-600"></i> Bảng giá dịch vụ</a>
+                <a href="/#tra-cuu" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-shield-halved w-5 text-brand-600"></i> Tra cứu bảo hành</a>
+                <a href="/dat-lich" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-regular fa-calendar-check w-5 text-brand-600"></i> Đặt lịch hẹn <span class="px-1.5 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-bold">Nhanh</span></a>
+                <a href="#lien-he" class="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800"><i class="fa-solid fa-location-dot w-5 text-brand-600"></i> Liên hệ</a>
+            </div>
+        </div>
+    </header>
+
+    <script>
+        function focusQuickSearch() {
+            const input = document.getElementById('maPhieuInput') || document.getElementById('ma_phieu_input') || document.querySelector('input[name="ma_phieu"]') || document.querySelector('input[type="text"]');
+            if (input && window.location.pathname === '/') {
+                input.focus();
+                input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+                window.location.href = '/#tra-cuu';
+            }
+        }
+
+        (function () {
+            // Phím tắt Ctrl+K để tra cứu nhanh
+            window.addEventListener('keydown', function (e) {
+                if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    focusQuickSearch();
+                }
+            });
+
+            // Menu mobile
+            const btn = document.getElementById('mobileMenuBtn');
+            const menu = document.getElementById('mobileMenu');
+            const icon = document.getElementById('mobileMenuIcon');
+            if (btn) btn.addEventListener('click', function () {
+                const open = menu.classList.toggle('hidden') === false;
+                btn.setAttribute('aria-expanded', open);
+                icon.className = open ? 'fa-solid fa-xmark text-base' : 'fa-solid fa-bars text-base';
+            });
+            // Chế độ Sáng / Tối tức thì (0ms độ trễ, lưu vào localStorage)
+            document.querySelectorAll('.js-theme-toggle').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    const root = document.documentElement;
+                    root.classList.add('theme-switching');
+                    const dark = root.classList.toggle('dark');
+                    void root.offsetWidth;
+                    requestAnimationFrame(function () {
+                        root.classList.remove('theme-switching');
+                    });
+                    try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (e) {}
+                });
+            });
+
+            // Thanh tiến trình siêu mỏng ở đỉnh trang + tải trước khi rê chuột (tăng tốc phản hồi bấm menu)
+            const bar = document.createElement('div');
+            bar.id = 'fastNavBar';
+            bar.style.cssText = 'position:fixed;top:0;left:0;height:2.5px;width:0;background:linear-gradient(90deg,#38bdf8,#2563eb,#7c3aed);z-index:9999;pointer-events:none;opacity:0;transition:width .25s ease,opacity .15s ease;';
+            document.body.appendChild(bar);
+
+            const prefetched = new Set();
+            document.addEventListener('pointerenter', function (e) {
+                const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                if (!a || a.target === '_blank' || a.origin !== location.origin) return;
+                const p = a.pathname;
+                if (p === location.pathname || p.startsWith('/dang-xuat') || p.startsWith('/api/') || prefetched.has(a.href)) return;
+                prefetched.add(a.href);
+                const l = document.createElement('link');
+                l.rel = 'prefetch';
+                l.href = a.href;
+                document.head.appendChild(l);
+            }, true);
+
+            document.addEventListener('click', function (e) {
+                if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+                const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                if (!a || a.target === '_blank' || a.origin !== location.origin) return;
+                if (a.pathname === location.pathname && a.hash) return;
+                bar.style.opacity = '1';
+                bar.style.width = '72%';
+            }, true);
+
+            window.addEventListener('pageshow', function () {
+                bar.style.opacity = '0';
+                bar.style.width = '0';
+            });
+        })();
+
+        // ===== HỆ THỐNG THÔNG BÁO THỜI GIAN THỰC PHÂN QUYỀN THEO VAI TRÒ =====
+        (function () {
+            const wrapper = document.getElementById('notifWrapper');
+            if (!wrapper) return;
+
+            const userId = wrapper.getAttribute('data-user-id') || '0';
+            const storageKey = 'fastfix_read_notifs_u' + userId;
+            let notifData = { items: [], footerActions: [], roleHeading: '', roleSub: '' };
+            let activeFilter = 'all';
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function getReadSet() {
+                try {
+                    const arr = JSON.parse(localStorage.getItem(storageKey) || '[]');
+                    return new Set(Array.isArray(arr) ? arr : []);
+                } catch (e) {
+                    return new Set();
+                }
+            }
+
+            function saveReadSet(set) {
+                try {
+                    localStorage.setItem(storageKey, JSON.stringify(Array.from(set).slice(-200)));
+                } catch (e) {}
+            }
+
+            const COLOR_STYLES = {
+                rose: {
+                    iconBg: 'bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400',
+                    tag: 'bg-rose-100/80 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300'
+                },
+                amber: {
+                    iconBg: 'bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400',
+                    tag: 'bg-amber-100/80 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300'
+                },
+                blue: {
+                    iconBg: 'bg-blue-50 dark:bg-blue-950/60 text-brand-600 dark:text-sky-400',
+                    tag: 'bg-blue-100/80 dark:bg-blue-950/80 text-brand-700 dark:text-sky-300'
+                },
+                emerald: {
+                    iconBg: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400',
+                    tag: 'bg-emerald-100/80 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300'
+                },
+                purple: {
+                    iconBg: 'bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400',
+                    tag: 'bg-purple-100/80 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300'
+                }
+            };
+
+            function renderNotifications() {
+                const readSet = getReadSet();
+                const items = notifData.items || [];
+                const unreadItems = items.filter(it => !readSet.has(it.id));
+                const urgentItems = items.filter(it => it.priority === 'urgent');
+
+                // Cập nhật huy hiệu số chưa đọc trên nút chuông
+                const badge = document.getElementById('notifBadge');
+                const bellIcon = document.getElementById('notifBellIcon');
+                if (badge) {
+                    if (unreadItems.length > 0) {
+                        badge.textContent = unreadItems.length > 99 ? '99+' : String(unreadItems.length);
+                        badge.classList.remove('hidden');
+                        if (bellIcon) bellIcon.className = 'fa-solid fa-bell text-sm text-brand-600 dark:text-sky-400';
+                    } else {
+                        badge.classList.add('hidden');
+                        if (bellIcon) bellIcon.className = 'fa-regular fa-bell text-sm';
+                    }
+                }
+
+                // Cập nhật bộ đếm filter
+                const cAll = document.getElementById('notifCountAll');
+                const cUrg = document.getElementById('notifCountUrgent');
+                const cUnr = document.getElementById('notifCountUnread');
+                if (cAll) cAll.textContent = String(items.length);
+                if (cUrg) cUrg.textContent = String(urgentItems.length);
+                if (cUnr) cUnr.textContent = String(unreadItems.length);
+
+                // Lọc theo tab đang chọn
+                let visible = items;
+                if (activeFilter === 'urgent') visible = urgentItems;
+                else if (activeFilter === 'unread') visible = unreadItems;
+
+                const listEl = document.getElementById('notifList');
+                if (listEl) {
+                    if (visible.length === 0) {
+                        listEl.innerHTML = `
+                            <div class="p-7 text-center text-slate-400">
+                                <span class="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 text-emerald-500 mx-auto flex items-center justify-center text-base mb-2">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                </span>
+                                <div class="font-bold text-slate-700 dark:text-slate-200 text-xs">
+                                    ${activeFilter === 'unread' ? 'Bạn đã đọc hết mọi thông báo!' : (activeFilter === 'urgent' ? 'Không có cảnh báo khẩn cấp nào' : 'Hiện chưa có thông báo mới')}
+                                </div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">Hệ thống tự động cập nhật theo thời gian thực</div>
+                            </div>
+                        `;
+                    } else {
+                        listEl.innerHTML = visible.map(it => {
+                            const isUnread = !readSet.has(it.id);
+                            const st = COLOR_STYLES[it.color] || COLOR_STYLES.blue;
+                            return `
+                                <a href="${escapeHtml(it.href)}" onclick="markSingleNotifRead('${escapeHtml(it.id)}')"
+                                    class="flex items-start gap-3 p-3.5 transition hover:bg-slate-50 dark:hover:bg-slate-800/70 ${isUnread ? 'bg-blue-50/40 dark:bg-brand-950/20' : ''}">
+                                    <span class="w-8 h-8 rounded-xl ${st.iconBg} flex items-center justify-center flex-shrink-0 text-xs mt-0.5">
+                                        <i class="fa-solid ${escapeHtml(it.icon)}"></i>
+                                    </span>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center justify-between gap-2 mb-0.5">
+                                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-bold ${st.tag}">${escapeHtml(it.tag)}</span>
+                                            <span class="text-[10px] text-slate-400 whitespace-nowrap">${escapeHtml(it.time)}</span>
+                                        </div>
+                                        <div class="font-bold text-slate-800 dark:text-slate-100 leading-snug line-clamp-2">${escapeHtml(it.title)}</div>
+                                        <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-2 leading-relaxed">${escapeHtml(it.desc)}</div>
+                                    </div>
+                                    ${isUnread ? '<span class="w-2 h-2 rounded-full bg-brand-600 dark:bg-sky-400 flex-shrink-0 mt-2" title="Chưa đọc"></span>' : ''}
+                                </a>
+                            `;
+                        }).join('');
+                    }
+                }
+            }
+
+            window.fetchNotifications = async function (showSpin) {
+                const icon = document.getElementById('notifRefreshIcon');
+                if (showSpin && icon) icon.classList.add('fa-spin');
+                try {
+                    const res = await fetch('/api/notifications', { credentials: 'same-origin' });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (data.success) {
+                        notifData = data;
+                        renderNotifications();
+                    }
+                } catch (e) {
+                    console.error('Lỗi tải thông báo:', e);
+                } finally {
+                    if (showSpin && icon) setTimeout(() => icon.classList.remove('fa-spin'), 350);
+                }
+            };
+
+            window.toggleNotifPanel = function (e) {
+                if (e) e.stopPropagation();
+                const panel = document.getElementById('notifPanel');
+                const btn = document.getElementById('notifBellBtn');
+                if (!panel) return;
+                const willOpen = panel.classList.contains('hidden');
+                panel.classList.toggle('hidden', !willOpen);
+                if (btn) btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+                if (willOpen) fetchNotifications(false);
+            };
+
+            window.setNotifFilter = function (filter) {
+                activeFilter = filter;
+                document.querySelectorAll('.notif-filter-btn').forEach(btn => {
+                    const isActive = btn.getAttribute('data-notif-filter') === filter;
+                    btn.className = 'notif-filter-btn px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ' + (
+                        isActive
+                            ? 'bg-brand-600 text-white'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    );
+                });
+                renderNotifications();
+            };
+
+            window.markSingleNotifRead = function (id) {
+                const set = getReadSet();
+                set.add(id);
+                saveReadSet(set);
+                renderNotifications();
+            };
+
+            window.markAllNotifsRead = function () {
+                const set = getReadSet();
+                (notifData.items || []).forEach(it => set.add(it.id));
+                saveReadSet(set);
+                renderNotifications();
+            };
+
+            // Đóng bảng thông báo khi click ra ngoài hoặc nhấn ESC
+            document.addEventListener('click', function (e) {
+                const panel = document.getElementById('notifPanel');
+                if (panel && !panel.classList.contains('hidden') && !wrapper.contains(e.target)) {
+                    panel.classList.add('hidden');
+                    const btn = document.getElementById('notifBellBtn');
+                    if (btn) btn.setAttribute('aria-expanded', 'false');
+                }
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    const panel = document.getElementById('notifPanel');
+                    if (panel && !panel.classList.contains('hidden')) {
+                        panel.classList.add('hidden');
+                    }
+                }
+            });
+
+            // Tải ngay số lượng thông báo chưa đọc & tự làm mới mỗi 60 giây
+            fetchNotifications(false);
+            setInterval(() => fetchNotifications(false), 60000);
+        })();
+    </script>

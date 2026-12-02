@@ -1,0 +1,47 @@
+<%- include('../partials/header') %>
+
+<div class="max-w-2xl mx-auto px-4 sm:px-6 py-12 flex-1 flex items-center justify-center">
+    <div class="bg-white rounded-3xl shadow-xl shadow-slate-100 border border-slate-100 p-8 sm:p-10 text-center w-full">
+        <div class="w-16 h-16 rounded-full bg-emerald-50 text-emerald-500 mx-auto flex items-center justify-center text-3xl mb-4 shadow-sm">
+            <i class="fa-solid fa-check"></i>
+        </div>
+        <span class="text-xs font-bold uppercase tracking-widest text-emerald-600">Đăng ký thành công</span>
+        <h1 class="text-2xl font-black text-slate-800 tracking-tight mt-1 mb-2">Đã Nhận Yêu Cầu Đặt Lịch Hẹn</h1>
+        <p class="text-xs sm:text-sm text-slate-500 max-w-md mx-auto mb-6">
+            Lễ tân cửa hàng sẽ gọi điện thoại vào số <strong class="text-slate-800"><%= appointment.so_dien_thoai %></strong> để xác nhận lịch hẹn và giữ chỗ kỹ thuật viên cho bạn.
+        </p>
+
+        <!-- Thông tin tóm tắt lịch hẹn -->
+        <div class="bg-slate-50 rounded-2xl p-5 border border-slate-100 text-left text-xs space-y-3 mb-6">
+            <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+                <span class="text-slate-500">Mã lịch hẹn:</span>
+                <span class="font-mono font-black text-brand-600 text-sm"><%= appointment.ma_lich_hen %></span>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="text-slate-500">Khách hàng:</span>
+                <span class="font-bold text-slate-800"><%= appointment.ten_khach %></span>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="text-slate-500">Thiết bị:</span>
+                <span class="font-bold text-slate-800"><%= appointment.ten_thiet_bi %></span>
+            </div>
+            <div class="flex items-center justify-between">
+                <span class="text-slate-500">Thời gian hẹn:</span>
+                <span class="font-bold text-emerald-600">
+                    <%= appointment.khung_gio %> ngày <%= appointment.ngay_hen %>
+                </span>
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+            <a href="/" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition">
+                Về Trang chủ
+            </a>
+            <a href="/uoc-tinh-chi-phi" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-md shadow-brand-600/20 transition">
+                Xem Bảng giá Dịch vụ
+            </a>
+        </div>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

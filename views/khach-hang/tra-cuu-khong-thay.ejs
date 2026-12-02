@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+
+<div class="max-w-md mx-auto px-4 py-16 flex-1 flex items-center justify-center">
+    <div class="bg-white rounded-3xl p-8 border border-slate-100 shadow-xl text-center w-full">
+        <div class="w-16 h-16 rounded-2xl bg-amber-50 text-amber-500 mx-auto flex items-center justify-center text-3xl mb-4 shadow-inner">
+            <i class="fa-solid fa-magnifying-glass-chart"></i>
+        </div>
+        <h2 class="text-xl font-black text-slate-800 mb-2">Không Tìm Thấy Phiếu</h2>
+        <p class="text-xs text-slate-500 mb-6 leading-relaxed">
+            Không tìm thấy bản ghi nào khớp với mã phiếu <strong class="text-slate-800 font-mono"><%= maPhieu %></strong>. Vui lòng kiểm tra lại mã in trên biên nhận hoặc quét mã QR.
+        </p>
+
+        <form action="" onsubmit="event.preventDefault(); window.location.href='/tra-cuu/' + encodeURIComponent(document.getElementById('retryInput').value.trim());" class="space-y-3 mb-6">
+            <input type="text" id="retryInput" placeholder="Nhập lại mã phiếu (VD: SC2026-001)"
+                class="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm uppercase text-center font-bold">
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-sm transition">
+                Tra cứu lại
+            </button>
+        </form>
+
+        <a href="/" class="text-xs font-semibold text-slate-500 hover:text-brand-600">&larr; Quay lại trang chủ</a>
+    </div>
+</div>
+
+<%- include('../partials/footer') %>

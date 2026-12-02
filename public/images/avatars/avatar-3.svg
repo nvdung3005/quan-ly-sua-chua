@@ -1,0 +1,11 @@
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="50" r="50" fill="#E0E7FF"/>
+  <!-- Male customer portrait with glasses -->
+  <circle cx="50" cy="40" r="20" fill="#6366F1"/>
+  <path d="M 22 88 C 22 70 35 62 50 62 C 65 62 78 70 78 88 Z" fill="#4338CA"/>
+  <!-- Glasses -->
+  <circle cx="43" cy="38" r="6" stroke="#FFFFFF" stroke-width="2"/>
+  <circle cx="57" cy="38" r="6" stroke="#FFFFFF" stroke-width="2"/>
+  <line x1="49" y1="38" x2="51" y2="38" stroke="#FFFFFF" stroke-width="2"/>
+  <path d="M 46 48 Q 50 52 54 48" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+</svg>

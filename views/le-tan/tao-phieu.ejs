@@ -1,0 +1,183 @@
+<%- include('../partials/header') %>
+
+<div class="flex-1 flex flex-col md:flex-row min-h-screen">
+    <%- include('../partials/sidebar', { activeTab: 'tao-phieu' }) %>
+
+    <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
+        <div class="max-w-4xl mx-auto">
+            <div class="mb-6 flex items-center justify-between pb-4 border-b border-slate-200">
+                <div>
+                    <h1 class="text-2xl font-black text-slate-800 tracking-tight">Tạo Phiếu Nhận Máy Mới</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">Tiếp nhận thiết bị tại quầy, chụp ảnh ngoại quan và phân công kỹ thuật viên kiểm tra</p>
+                </div>
+                <a href="/le-tan/dashboard" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50">
+                    &larr; Quay lại danh sách
+                </a>
+            </div>
+
+            <%- include('../partials/alert') %>
+
+            <% if (typeof appointment !== 'undefined' && appointment) { %>
+                <div class="mb-6 p-4 rounded-2xl bg-blue-50 border border-blue-200 text-blue-900 text-xs flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <i class="fa-solid fa-calendar-check text-brand-600 text-base"></i>
+                        <span>Đang tạo phiếu từ lịch hẹn trực tuyến: <strong class="font-mono"><%= appointment.ma_lich_hen %></strong></span>
+                    </div>
+                    <span class="font-bold text-brand-700">Đã tự động điền thông tin</span>
+                </div>
+            <% } %>
+
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-100 shadow-sm">
+                <form action="/le-tan/tao-phieu" method="POST" enctype="multipart/form-data" class="space-y-6">
+                    <% if (typeof appointment !== 'undefined' && appointment) { %>
+                        <input type="hidden" name="lich_hen_id" value="<%= appointment.id %>">
+                    <% } %>
+
+                    <!-- Nhóm 1: Thông tin khách hàng -->
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-3 flex items-center space-x-1.5">
+                            <i class="fa-solid fa-user"></i>
+                            <span>1. Thông Tin Khách Hàng</span>
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Số điện thoại khách hàng <span class="text-rose-500">*</span></label>
+                                <input type="tel" name="so_dien_thoai" required pattern="[0-9]{10,11}"
+                                    value="<%= typeof appointment !== 'undefined' && appointment ? appointment.so_dien_thoai : (typeof formData !== 'undefined' ? formData.so_dien_thoai : '') %>"
+                                    placeholder="0912345678"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500">
+                                <span class="text-[10px] text-slate-400 mt-1 block">4 số cuối dùng để mở khóa tra cứu tiến độ online</span>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Họ và tên khách hàng <span class="text-rose-500">*</span></label>
+                                <input type="text" name="ten_khach" required
+                                    value="<%= typeof appointment !== 'undefined' && appointment ? appointment.ten_khach : (typeof formData !== 'undefined' ? formData.ten_khach : '') %>"
+                                    placeholder="Nguyễn Văn A"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Nhóm 2: Thông tin thiết bị -->
+                    <div class="pt-4 border-t border-slate-100">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-3 flex items-center space-x-1.5">
+                            <i class="fa-solid fa-mobile-screen"></i>
+                            <span>2. Thông Tin Thiết Bị Tiếp Nhận</span>
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Tên dòng máy <span class="text-rose-500">*</span></label>
+                                <input type="text" name="ten_thiet_bi" required
+                                    value="<%= typeof appointment !== 'undefined' && appointment ? appointment.ten_thiet_bi : (typeof formData !== 'undefined' ? formData.ten_thiet_bi : '') %>"
+                                    placeholder="VD: iPhone 13 Pro Max"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Số IMEI / Serial</label>
+                                <input type="text" name="imei_thiet_bi"
+                                    value="<%= typeof formData !== 'undefined' ? formData.imei_thiet_bi : '' %>"
+                                    placeholder="356789012345..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Mật khẩu màn hình (nếu có)</label>
+                                <input type="text" name="mat_khau_man_hinh"
+                                    value="<%= typeof formData !== 'undefined' ? formData.mat_khau_man_hinh : '' %>"
+                                    placeholder="Mã PIN để thợ test máy"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Phụ kiện nhận kèm</label>
+                                <input type="text" name="phu_kien_kem_theo"
+                                    value="<%= typeof formData !== 'undefined' ? formData.phu_kien_kem_theo : '' %>"
+                                    placeholder="VD: Ốp lưng trong, cáp sạc, khay sim..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Hẹn trả máy dự kiến <span class="text-rose-500">*</span></label>
+                                <input type="datetime-local" name="hen_tra_du_kien" required id="henTraInput"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500 bg-white">
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Mô tả tình trạng lỗi ghi nhận tại quầy <span class="text-rose-500">*</span></label>
+                            <textarea name="mo_ta_loi_ban_dau" rows="3" required
+                                placeholder="Ghi nhận chi tiết lỗi do khách mô tả và hiện trạng ngoại quan lúc nhận..."
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500"><%= typeof appointment !== 'undefined' && appointment ? appointment.mo_ta_loi : (typeof formData !== 'undefined' ? formData.mo_ta_loi_ban_dau : '') %></textarea>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Ảnh chụp ngoại quan máy lúc nhận (chọn 1 hoặc nhiều ảnh)</label>
+                            <input type="file" name="anh_tiep_nhan" multiple accept="image/*"
+                                class="w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100">
+                            <span class="text-[10px] text-slate-400 mt-1 block">Khách hàng sẽ nhìn thấy các ảnh này trên trang tra cứu online</span>
+                        </div>
+                    </div>
+
+                    <!-- Nhóm 3: Phân công Kỹ thuật viên (Khóa nếu đã đủ 5/5 máy) -->
+                    <div class="pt-4 border-t border-slate-100">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-brand-600 mb-3 flex items-center space-x-1.5">
+                            <i class="fa-solid fa-user-gear"></i>
+                            <span>3. Phân Công Kỹ Thuật Viên Kiểm Tra & Báo Giá</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-500 mb-3">Mỗi thợ tối đa giữ 5 máy vật lý cùng lúc. Các thợ đã đủ 5 máy sẽ tự động bị khóa chọn.</p>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                            <% technicians.forEach(t => { %>
+                                <label class="relative flex items-center justify-between p-3.5 rounded-2xl border text-xs cursor-pointer select-none transition
+                                    <%= t.is_full 
+                                        ? 'bg-slate-100 border-slate-200 text-slate-400 opacity-60 cursor-not-allowed' 
+                                        : 'bg-white border-slate-200 hover:border-brand-500 hover:bg-blue-50/20 text-slate-800' %>">
+                                    <div class="flex items-center space-x-2.5">
+                                        <input type="radio" name="nhan_vien_kiem_tra_id" value="<%= t.id %>"
+                                            <%= t.is_full ? 'disabled' : '' %> required
+                                            class="text-brand-600 focus:ring-brand-500">
+                                        <div>
+                                            <div class="font-bold"><%= t.ho_ten %></div>
+                                            <div class="text-[10px] text-slate-400"><%= t.so_dien_thoai %></div>
+                                        </div>
+                                    </div>
+                                    <span class="font-mono text-xs font-bold px-2 py-0.5 rounded-lg
+                                        <%= t.is_full ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600' %>">
+                                        <%= t.active_count %> / <%= t.max_load %> máy
+                                    </span>
+                                </label>
+                            <% }) %>
+                        </div>
+                    </div>
+
+                    <div class="pt-6 border-t border-slate-100 flex items-center justify-end space-x-3">
+                        <a href="/le-tan/dashboard" class="px-5 py-3 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-50 transition">
+                            Hủy bỏ
+                        </a>
+                        <button type="submit"
+                            class="px-8 py-3 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs shadow-lg shadow-brand-600/25 transition flex items-center space-x-2">
+                            <i class="fa-solid fa-print"></i>
+                            <span>Lưu Phiếu & Xuất In Biên Nhận QR</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+    // Mặc định hẹn trả máy sau 4 tiếng nếu chưa chọn
+    window.addEventListener('DOMContentLoaded', () => {
+        const input = document.getElementById('henTraInput');
+        if (!input.value) {
+            const d = new Date();
+            d.setHours(d.getHours() + 4);
+            const tzoffset = (new Date()).getTimezoneOffset() * 60000;
+            const localISOTime = (new Date(d - tzoffset)).toISOString().slice(0, 16);
+            input.value = localISOTime;
+        }
+    });
+</script>
+
+<%- include('../partials/footer') %>
