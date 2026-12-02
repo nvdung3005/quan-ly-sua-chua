@@ -1,11 +1,98 @@
 <%- include('../partials/header') %>
 
-<div class="flex-1 flex flex-col md:flex-row min-h-screen">
+<style>
+    .print-only { display: none; }
+    @media print {
+        .print-only { display: block !important; }
+        .print-only-grid { display: grid !important; }
+
+        /* Chế độ in PHIẾU LƯƠNG CÁ NHÂN (chỉ in đúng modal phiếu lương trên 1 tờ) */
+        body.printing-payslip #payrollMainWrapper { display: none !important; }
+        body.printing-payslip #payslipModal {
+            display: flex !important;
+            position: static !important;
+            background: transparent !important;
+            padding: 0 !important;
+            align-items: flex-start !important;
+            justify-content: center !important;
+        }
+        body.printing-payslip #payslipCard {
+            max-width: 100% !important;
+            width: 100% !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 12px !important;
+            padding: 18px 22px !important;
+            page-break-inside: avoid !important;
+        }
+
+        /* Chế độ in TOÀN BỘ BẢNG LƯƠNG (nén gọn đẹp vừa khít đúng 1 tờ A4) */
+        body:not(.printing-payslip) #payslipModal { display: none !important; }
+        #payrollSummaryBanner {
+            background: #f8fafc !important;
+            color: #0f172a !important;
+            border: 1px solid #cbd5e1 !important;
+            border-radius: 10px !important;
+            padding: 8px 12px !important;
+            margin-bottom: 8px !important;
+        }
+        #payrollSummaryBanner * { color: #0f172a !important; }
+        #payrollSummaryBanner .pr-fund-val { font-size: 18px !important; color: #581c87 !important; }
+        #payrollKpiGrid {
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 6px !important;
+            margin-bottom: 8px !important;
+        }
+        #payrollKpiGrid > div {
+            padding: 6px 8px !important;
+            border-radius: 8px !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+        #payrollKpiGrid .text-lg { font-size: 12px !important; margin-top: 2px !important; }
+        #payrollKpiGrid span { font-size: 9px !important; line-height: 1.2 !important; }
+        #payrollTableCard {
+            border-radius: 8px !important;
+            border: 1px solid #cbd5e1 !important;
+        }
+        #payrollTable {
+            font-size: 9.5px !important;
+            width: 100% !important;
+            border-collapse: collapse !important;
+        }
+        #payrollTable th, #payrollTable td {
+            padding: 4px 6px !important;
+            line-height: 1.25 !important;
+            white-space: nowrap !important;
+        }
+        #payrollTable th {
+            font-size: 8.5px !important;
+            background: #f1f5f9 !important;
+        }
+        #payrollTable td.text-sm { font-size: 10px !important; }
+        #payrollTable .pr-emp-sub { font-size: 8.5px !important; }
+    }
+</style>
+
+<div id="payrollMainWrapper" class="flex-1 flex flex-col md:flex-row min-h-screen">
     <%- include('../partials/sidebar', { activeTab: 'bang-luong' }) %>
 
     <main class="flex-1 p-4 sm:p-8 overflow-y-auto">
-        <!-- Tiêu đề & Chọn Tháng Tính Lương -->
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between pb-6 border-b border-slate-200 dark:border-slate-800 mb-6 gap-4">
+        <!-- Đầu trang chính thức chỉ hiển thị khi in -->
+        <div class="print-only pb-2 mb-2 border-b-2 border-slate-800">
+            <div class="flex items-center justify-between">
+                <div>
+                    <div class="text-sm font-black text-slate-900 uppercase">FASTFIX SERVICE CENTER — BẢNG LƯƠNG &amp; HOA HỒNG</div>
+                    <div class="text-[10px] text-slate-600">123 Đường Công Nghệ, Q.1, TP.HCM • Hotline: 1900 6868</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-xs font-extrabold text-purple-800">Kỳ lương: Tháng <%= selectedMonth %> / <%= selectedYear %></div>
+                    <div class="text-[9.5px] text-slate-500">Ngày in: <%= new Date().toLocaleDateString('vi-VN') %></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tiêu đề & Chọn Tháng Tính Lương (ẩn khi in) -->
+        <div class="no-print flex flex-col lg:flex-row lg:items-center justify-between pb-6 border-b border-slate-200 dark:border-slate-800 mb-6 gap-4">
             <div>
                 <h1 class="text-2xl font-black text-slate-800 dark:text-white tracking-tight">Bảng Lương &amp; Hoa Hồng Tự Động</h1>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
@@ -55,10 +142,10 @@
         %>
 
         <!-- Thẻ tổng quỹ lương chi trả trong tháng -->
-        <div class="bg-gradient-to-r from-purple-800 via-indigo-800 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div id="payrollSummaryBanner" class="bg-gradient-to-r from-purple-800 via-indigo-800 to-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
                 <span class="text-xs uppercase tracking-widest text-purple-300 font-bold">Tổng Quỹ Lương Cần Chi Trả</span>
-                <div class="text-3xl sm:text-4xl font-black mt-1">
+                <div class="pr-fund-val text-3xl sm:text-4xl font-black mt-1">
                     <%= totalFund.toLocaleString('vi-VN') %>đ
                 </div>
                 <div class="text-xs text-purple-200 mt-2">
@@ -66,7 +153,7 @@
                 </div>
             </div>
 
-            <div class="bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 text-xs max-w-sm leading-relaxed">
+            <div class="no-print bg-white/10 backdrop-blur-md p-4 rounded-2xl border border-white/20 text-xs max-w-sm leading-relaxed">
                 <div class="font-bold text-amber-300 mb-1 flex items-center space-x-1">
                     <i class="fa-solid fa-calculator"></i>
                     <span>Công thức tính minh bạch:</span>
@@ -78,7 +165,7 @@
         </div>
 
         <!-- 4 Thẻ bóc tách cơ cấu quỹ lương -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div id="payrollKpiGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
             <div class="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 shadow-xs">
                 <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tổng lương cơ bản</span>
                 <div class="text-lg font-black text-slate-900 dark:text-white mt-1"><%= sumBase.toLocaleString('vi-VN') %>đ</div>
@@ -102,8 +189,8 @@
         </div>
 
         <!-- BẢNG KÊ CHI TIẾT TỪNG NHÂN VIÊN -->
-        <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
-            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div id="payrollTableCard" class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden">
+            <div class="no-print p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div>
                     <h3 class="font-bold text-slate-800 dark:text-white text-sm">Chi Tiết Bảng Lương Nhân Sự Tháng <%= selectedMonth %>/<%= selectedYear %></h3>
                     <span class="text-xs text-slate-400">Hiển thị <strong id="visiblePayrollCount"><%= payroll.length %></strong> / <%= payroll.length %> nhân sự — bấm "Phiếu lương" để xem &amp; in chi tiết</span>
@@ -124,17 +211,17 @@
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-left text-xs">
+                <table id="payrollTable" class="w-full text-left text-xs">
                     <thead class="bg-slate-50 uppercase text-[11px] text-slate-500 font-bold border-b border-slate-100">
                         <tr>
                             <th class="py-3.5 px-4">Nhân Viên</th>
                             <th class="py-3.5 px-4">Vị Trí</th>
                             <th class="py-3.5 px-4 text-right">Lương Cơ Bản</th>
-                            <th class="py-3.5 px-4 text-center">Đơn Thành Công</th>
-                            <th class="py-3.5 px-4 text-right">Tổng Tiền Công Sửa</th>
-                            <th class="py-3.5 px-4 text-right">Thưởng Đơn / Hoa Hồng</th>
+                            <th class="py-3.5 px-4 text-center">Đơn</th>
+                            <th class="py-3.5 px-4 text-right">Tiền Công Sửa</th>
+                            <th class="py-3.5 px-4 text-right">Thưởng / Hoa Hồng</th>
                             <th class="py-3.5 px-4 text-right">Thực Lĩnh</th>
-                            <th class="py-3.5 px-4 text-center">Thao Tác</th>
+                            <th class="no-print py-3.5 px-4 text-center">Thao Tác</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-700">
@@ -144,7 +231,7 @@
                                 data-search="<%= (p.ho_ten + ' ' + p.ten_dang_nhap).toLowerCase() %>">
                                 <td class="py-4 px-4">
                                     <div class="font-bold text-slate-900 dark:text-white"><%= p.ho_ten %></div>
-                                    <span class="font-mono text-[11px] text-slate-400">@<%= p.ten_dang_nhap %></span>
+                                    <span class="pr-emp-sub font-mono text-[11px] text-slate-400">@<%= p.ten_dang_nhap %></span>
                                 </td>
 
                                 <td class="py-4 px-4 whitespace-nowrap">
@@ -189,7 +276,7 @@
                                     <%= Number(p.tong_luong).toLocaleString('vi-VN') %>đ
                                 </td>
 
-                                <td class="py-4 px-4 text-center whitespace-nowrap">
+                                <td class="no-print py-4 px-4 text-center whitespace-nowrap">
                                     <button type="button" onclick="openPayslipModal(<%= p.id %>)"
                                         class="px-2.5 py-1.5 rounded-lg border border-purple-200 bg-purple-50/80 hover:bg-purple-700 text-purple-700 hover:text-white text-[11px] font-bold inline-flex items-center gap-1 transition cursor-pointer">
                                         <i class="fa-solid fa-file-invoice-dollar text-[10px]"></i>
@@ -202,19 +289,37 @@
                 </table>
             </div>
         </div>
+
+        <!-- Khối chữ ký xác nhận chỉ hiển thị khi in -->
+        <div class="print-only-grid hidden grid-cols-2 text-center text-[10.5px] mt-4 pt-2">
+            <div>
+                <div class="font-bold uppercase text-slate-800">Người Lập Bảng</div>
+                <div class="text-[9.5px] italic text-slate-500">(Ký, ghi rõ họ tên)</div>
+                <div class="h-12"></div>
+            </div>
+            <div>
+                <div class="font-bold uppercase text-slate-800">Chủ Cửa Hàng Duyệt</div>
+                <div class="text-[9.5px] italic text-slate-500">(Ký, đóng dấu xác nhận)</div>
+                <div class="h-12"></div>
+            </div>
+        </div>
     </main>
 </div>
 
 <!-- Modal Phiếu Lương Cá Nhân Chi Tiết -->
 <div id="payslipModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closePayslipModal()">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+    <div id="payslipCard" class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl">
+        <div class="print-only pb-2 mb-3 border-b-2 border-slate-800 flex items-center justify-between">
+            <span class="text-xs font-black uppercase text-slate-900">FASTFIX SERVICE CENTER</span>
+            <span class="text-[10px] text-slate-500">Ngày in: <%= new Date().toLocaleDateString('vi-VN') %></span>
+        </div>
         <div class="flex items-start justify-between pb-4 border-b border-slate-100 mb-4">
             <div>
                 <span class="text-[10px] font-bold uppercase tracking-widest text-purple-600">Phiếu Lương Kỳ <%= selectedMonth %>/<%= selectedYear %></span>
                 <h3 id="psName" class="text-lg font-black text-slate-900 mt-0.5"></h3>
                 <div id="psMeta" class="text-xs text-slate-400"></div>
             </div>
-            <button type="button" onclick="closePayslipModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+            <button type="button" onclick="closePayslipModal()" class="no-print text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
         </div>
@@ -242,9 +347,20 @@
             </div>
         </div>
 
-        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+        <div class="print-only-grid hidden grid-cols-2 text-center text-[11px] mt-6 pt-3 border-t border-slate-200">
+            <div>
+                <div class="font-bold uppercase text-slate-800">Đại Diện Cửa Hàng</div>
+                <div class="h-14"></div>
+            </div>
+            <div>
+                <div class="font-bold uppercase text-slate-800">Nhân Viên Ký Nhận</div>
+                <div class="h-14"></div>
+            </div>
+        </div>
+
+        <div class="no-print flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
             <button type="button" onclick="closePayslipModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold cursor-pointer">Đóng</button>
-            <button type="button" onclick="window.print()" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
+            <button type="button" onclick="printPersonalPayslip()" class="px-4 py-2 rounded-xl bg-purple-700 hover:bg-purple-800 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer">
                 <i class="fa-solid fa-print"></i> In phiếu
             </button>
         </div>
@@ -298,7 +414,17 @@
 
     function closePayslipModal() {
         document.getElementById('payslipModal').classList.add('hidden');
+        document.body.classList.remove('printing-payslip');
     }
+
+    function printPersonalPayslip() {
+        document.body.classList.add('printing-payslip');
+        window.print();
+    }
+
+    window.addEventListener('afterprint', function () {
+        document.body.classList.remove('printing-payslip');
+    });
 
     function exportPayrollCsv() {
         const rows = [

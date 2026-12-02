@@ -88,7 +88,44 @@ if (ticket.items && ticket.items.length > 0) {
 }
 %>
 
-<div class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
+<style>
+    @media print {
+        #ticketPrintRoot {
+            max-width: 100% !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+        #ticketPrintRoot > div,
+        #ticketDetailsContainer > div {
+            padding: 10px 12px !important;
+            margin-bottom: 8px !important;
+            border-radius: 10px !important;
+            border: 1px solid #cbd5e1 !important;
+            page-break-inside: avoid !important;
+            break-inside: avoid !important;
+        }
+        #ticketTimelineCard,
+        #ticketIntakeChecklist,
+        #ticketWarrantyPillars,
+        #ticketPhotoLightbox,
+        #phoneAuthModal {
+            display: none !important;
+        }
+        #ticketPrintRoot .aspect-\[4\/3\] {
+            aspect-ratio: auto !important;
+            height: 82px !important;
+        }
+        #ticketPrintRoot table {
+            font-size: 9.5px !important;
+        }
+        #ticketPrintRoot table th,
+        #ticketPrintRoot table td {
+            padding: 4px 6px !important;
+        }
+    }
+</style>
+
+<div id="ticketPrintRoot" class="max-w-5xl mx-auto px-4 sm:px-6 py-6 sm:py-8 flex-1">
     <!-- 1. HEADER THÔNG TIN PHIẾU -->
     <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-6">
         <div class="flex flex-col md:flex-row md:items-start justify-between gap-4 pb-5 border-b border-slate-100 dark:border-slate-800">
@@ -96,7 +133,7 @@ if (ticket.items && ticket.items.length > 0) {
                 <div class="flex flex-wrap items-center gap-2.5 mb-2">
                     <span class="font-mono text-2xl sm:text-3xl font-black text-brand-600 dark:text-sky-400 tracking-tight"><%= ticket.ma_phieu %></span>
                     <button type="button" onclick="copyTicketCode('<%= ticket.ma_phieu %>')" title="Sao chép mã phiếu"
-                        class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-brand-600 text-[11px] font-bold transition inline-flex items-center gap-1 cursor-pointer">
+                        class="no-print px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-brand-50 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 hover:text-brand-600 text-[11px] font-bold transition inline-flex items-center gap-1 cursor-pointer">
                         <i class="fa-regular fa-copy"></i>
                         <span id="copyCodeLabel">Sao chép</span>
                     </button>
@@ -128,7 +165,7 @@ if (ticket.items && ticket.items.length > 0) {
                         <span><%= statusTextMap[ticket.trang_thai] || ticket.trang_thai %></span>
                     </span>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="no-print flex items-center gap-2">
                     <a href="tel:19006868" class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold transition inline-flex items-center gap-1.5">
                         <i class="fa-solid fa-headset text-brand-500"></i>
                         <span>Hỗ trợ 1900 6868</span>
@@ -167,7 +204,7 @@ if (ticket.items && ticket.items.length > 0) {
     <%- include('../partials/alert') %>
 
     <!-- 2. TIẾN ĐỘ QUY TRÌNH XỬ LÝ PHIẾU (6 BƯỚC RÕ RÀNG, ĐƯỜNG NỐI CĂN CHUẨN TÂM VÒNG TRÒN) -->
-    <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-6">
+    <div id="ticketTimelineCard" class="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-8 border border-slate-200/80 dark:border-slate-800 shadow-sm mb-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-7">
             <div>
                 <h3 class="font-extrabold text-slate-900 dark:text-white text-base sm:text-lg flex items-center gap-2.5">
@@ -391,7 +428,7 @@ if (ticket.items && ticket.items.length > 0) {
             </div>
 
             <!-- Checklist 6 điểm kiểm tra nhanh ngoại quan tại quầy -->
-            <div class="mb-6 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
+            <div id="ticketIntakeChecklist" class="mb-6 p-4 rounded-2xl bg-slate-50/80 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-800">
                 <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3 flex items-center gap-1.5">
                     <i class="fa-solid fa-list-check text-emerald-500"></i>
                     <span>Ghi nhận kiểm tra ngoại quan 6 điểm tại quầy</span>
@@ -527,7 +564,7 @@ if (ticket.items && ticket.items.length > 0) {
             <!-- Bảng kê chi tiết từng linh kiện / dịch vụ kèm Checkbox duyệt -->
             <form action="/tra-cuu/<%= ticket.ma_phieu %>/duyet-bao-gia" method="POST" id="quoteApprovalForm">
                 <% if (ticket.trang_thai === 'CHO_KHACH_DUYET' && ticket.items && ticket.items.length > 1) { %>
-                    <div class="flex items-center justify-between mb-3 text-xs">
+                    <div class="no-print flex items-center justify-between mb-3 text-xs">
                         <span class="text-slate-500 dark:text-slate-400">Tích chọn các hạng mục bạn muốn thực hiện:</span>
                         <div class="flex items-center gap-2">
                             <button type="button" onclick="toggleAllQuoteItems(true)" class="px-2.5 py-1 rounded-lg bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-sky-300 font-bold hover:underline cursor-pointer">Chọn tất cả</button>
@@ -632,7 +669,7 @@ if (ticket.items && ticket.items.length > 0) {
                     </div>
 
                     <% if (ticket.trang_thai === 'CHO_KHACH_DUYET') { %>
-                        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                        <div class="no-print flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                             <button type="submit" name="action" value="TU_CHOI"
                                 onclick="return confirm('Bạn có chắc chắn muốn TỪ CHỐI sửa chữa? Máy sẽ được lắp lại nguyên trạng và thu phí kiểm tra nếu có.');"
                                 class="px-5 py-2.5 rounded-xl border border-rose-300 dark:border-rose-700 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 font-bold text-xs transition cursor-pointer">
@@ -712,7 +749,7 @@ if (ticket.items && ticket.items.length > 0) {
             </div>
 
             <!-- Cam kết hậu mãi FastFix -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
+            <div id="ticketWarrantyPillars" class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-slate-100 dark:border-slate-800 text-xs">
                 <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex items-start gap-2.5">
                     <i class="fa-solid fa-rotate text-emerald-500 mt-0.5"></i>
                     <div>
