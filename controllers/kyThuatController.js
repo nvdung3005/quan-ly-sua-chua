@@ -69,6 +69,10 @@ const kyThuatController = {
                 }
             }
 
+            if (!ket_luan_kiem_tra || !ket_luan_kiem_tra.trim()) {
+                return res.redirect('/ky-thuat/dashboard?error=' + encodeURIComponent('Vui lòng nhập kết luận chẩn đoán kỹ thuật'));
+            }
+
             if (items.length === 0) {
                 return res.redirect('/ky-thuat/dashboard?error=' + encodeURIComponent('Vui lòng chọn ít nhất 1 linh kiện hoặc dịch vụ để gửi báo giá'));
             }
@@ -133,12 +137,19 @@ const kyThuatController = {
                 anh_bang_chung = `/uploads/${req.file.filename}`;
             }
 
+            if (!ket_luan_kiem_tra || !ket_luan_kiem_tra.trim()) {
+                throw new Error('Vui lòng nhập kết luận kiểm tra kỹ thuật!');
+            }
+            if (!linh_kien_id) {
+                throw new Error('Vui lòng chọn linh kiện / dịch vụ tương ứng!');
+            }
+
             await baoHanhModel.resolveRMA(id, techId, {
                 la_loi_nsx,
-                ket_luan: ket_luan_kiem_tra,
-                linh_kien_id: linh_kien_id ? Number(linh_kien_id) : null,
+                ket_luan: ket_luan_kiem_tra.trim(),
+                linh_kien_id: Number(linh_kien_id),
                 serial_id: serial_id ? Number(serial_id) : null,
-                ly_do_tu_choi: ly_do_tu_choi_bao_hanh || '',
+                ly_do_tu_choi: ly_do_tu_choi_bao_hanh ? ly_do_tu_choi_bao_hanh.trim() : '',
                 anh_bang_chung,
                 gia_lk: don_gia_lk,
                 tien_cong: don_gia_cong

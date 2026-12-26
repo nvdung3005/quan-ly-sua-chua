@@ -13,6 +13,7 @@ router.post('/kho/linh-kien', chuTiemController.handleCreateItem);
 router.post('/kho/linh-kien/:id', chuTiemController.handleUpdateItem);
 router.post('/kho/nhap', chuTiemController.handleNhapKho);
 router.post('/kho/serial', chuTiemController.handleAddSerial);
+router.post('/kho/serial/:id/status', chuTiemController.handleUpdateSerialStatus);
 
 router.get('/nhan-su', chuTiemController.renderNhanSu);
 router.post('/nhan-su', chuTiemController.handleCreateUser);

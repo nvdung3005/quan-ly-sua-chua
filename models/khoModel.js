@@ -64,40 +64,83 @@ const khoModel = {
     },
 
     /**
-     * Nhập kho thêm số lượng & cập nhật giá nhập
+     * Nhập kho thêm số lượng & cập nhật giá nhập (chỉ áp dụng cho vật tư, không ghi đè Serial đã tồn tại)
      */
     async nhapKho({ linh_kien_id, so_luong_nhap, gia_nhap_don_vi, nha_cung_cap, nguoi_nhap_id, serial_list = [] }) {
+        const qty = Number(so_luong_nhap);
+        const unitPrice = Number(gia_nhap_don_vi);
+        if (!Number.isInteger(qty) || qty < 1) {
+            throw new Error('Số lượng nhập phải là số nguyên dương lớn hơn 0');
+        }
+        if (Number.isNaN(unitPrice) || unitPrice < 0) {
+            throw new Error('Đơn giá nhập không hợp lệ');
+        }
+
         const conn = await pool.getConnection();
         try {
             await conn.beginTransaction();
+
+            // Kiểm tra linh kiện có tồn tại và có phải vật tư vật lý không
+            const [itemRows] = await conn.query(
+                `SELECT id, ten_linh_kien, la_dich_vu_khong_vat_tu, gia_nhap FROM linh_kien_dich_vu WHERE id = ? FOR UPDATE`,
+                [linh_kien_id]
+            );
+            if (itemRows.length === 0) {
+                throw new Error('Không tìm thấy linh kiện cần nhập kho');
+            }
+            if (Number(itemRows[0].la_dich_vu_khong_vat_tu) === 1) {
+                throw new Error('Không thể nhập kho cho dịch vụ không dùng vật tư');
+            }
+
+            // Nếu người dùng để đơn giá nhập = 0 mà linh kiện đã có giá nhập > 0, giữ nguyên giá vốn hiện tại
+            const finalUnitPrice = unitPrice > 0 ? unitPrice : Number(itemRows[0].gia_nhap || 0);
 
             // 1. Tạo bản ghi phiếu nhập kho
             const [nhapRes] = await conn.query(
                 `INSERT INTO phieu_nhap_kho (linh_kien_id, so_luong_nhap, gia_nhap_don_vi, nha_cung_cap, nguoi_nhap_id)
                  VALUES (?, ?, ?, ?, ?)`,
-                [linh_kien_id, so_luong_nhap, gia_nhap_don_vi, nha_cung_cap, nguoi_nhap_id]
+                [linh_kien_id, qty, finalUnitPrice, nha_cung_cap, nguoi_nhap_id]
             );
 
-            // 2. Tăng tồn thực tế và cập nhật giá vốn
-            await conn.query(
-                `UPDATE linh_kien_dich_vu 
-                 SET ton_thuc_te = ton_thuc_te + ?, gia_nhap = ?
-                 WHERE id = ?`,
-                [so_luong_nhap, gia_nhap_don_vi, linh_kien_id]
-            );
+            // 2. Tăng tồn thực tế và cập nhật giá vốn (chỉ ghi đè gia_nhap khi đơn giá nhập > 0)
+            if (unitPrice > 0) {
+                await conn.query(
+                    `UPDATE linh_kien_dich_vu 
+                     SET ton_thuc_te = ton_thuc_te + ?, gia_nhap = ?
+                     WHERE id = ?`,
+                    [qty, unitPrice, linh_kien_id]
+                );
+            } else {
+                await conn.query(
+                    `UPDATE linh_kien_dich_vu 
+                     SET ton_thuc_te = ton_thuc_te + ?
+                     WHERE id = ?`,
+                    [qty, linh_kien_id]
+                );
+            }
 
-            // 3. Nếu có danh sách mã serial đi kèm, thêm vào bảng serial_linh_kien
-            if (Array.isArray(serial_list) && serial_list.length > 0) {
-                for (const sn of serial_list) {
-                    if (sn && sn.trim()) {
-                        await conn.query(
-                            `INSERT INTO serial_linh_kien (linh_kien_id, ma_serial, trang_thai)
-                             VALUES (?, ?, 'TRONG_KHO')
-                             ON DUPLICATE KEY UPDATE trang_thai = 'TRONG_KHO'`,
-                            [linh_kien_id, sn.trim()]
-                        );
-                    }
+            // 3. Nếu có danh sách mã serial đi kèm, kiểm tra trùng trước khi thêm (không ghi đè serial cũ)
+            const cleanedSerials = Array.isArray(serial_list)
+                ? [...new Set(serial_list.map(s => String(s || '').trim()).filter(Boolean))]
+                : [];
+
+            if (cleanedSerials.length > qty) {
+                throw new Error(`Số lượng mã Serial (${cleanedSerials.length}) không được vượt quá số lượng nhập (${qty})`);
+            }
+
+            for (const sn of cleanedSerials) {
+                const [existing] = await conn.query(
+                    `SELECT id, trang_thai FROM serial_linh_kien WHERE ma_serial = ?`,
+                    [sn]
+                );
+                if (existing.length > 0) {
+                    throw new Error(`Mã Serial "${sn}" đã tồn tại trong hệ thống (trạng thái: ${existing[0].trang_thai})`);
                 }
+                await conn.query(
+                    `INSERT INTO serial_linh_kien (linh_kien_id, ma_serial, trang_thai)
+                     VALUES (?, ?, 'TRONG_KHO')`,
+                    [linh_kien_id, sn]
+                );
             }
 
             await conn.commit();
@@ -175,16 +218,33 @@ const khoModel = {
     },
 
     /**
-     * Giữ chỗ linh kiện khi chuyển sang ĐANG_SUA_CHUA
+     * Giữ chỗ linh kiện khi chuyển sang ĐANG_SUA_CHUA (kiểm tra đủ tồn khả dụng)
      */
     async reserveStock(items, connection = null) {
         const db = connection || pool;
         for (const item of items) {
+            const qty = Number(item.so_luong || 1);
+            const [rows] = await db.query(
+                `SELECT id, ten_linh_kien, la_dich_vu_khong_vat_tu, ton_thuc_te, dang_giu_cho
+                 FROM linh_kien_dich_vu WHERE id = ? FOR UPDATE`,
+                [item.linh_kien_id]
+            );
+            if (rows.length === 0) {
+                throw new Error(`Không tìm thấy linh kiện ID ${item.linh_kien_id}`);
+            }
+            const lk = rows[0];
+            if (Number(lk.la_dich_vu_khong_vat_tu) === 1) continue;
+
+            const khaDung = Number(lk.ton_thuc_te) - Number(lk.dang_giu_cho);
+            if (khaDung < qty) {
+                throw new Error(`Linh kiện "${lk.ten_linh_kien}" không đủ tồn khả dụng (còn ${khaDung}, cần ${qty}). Vui lòng nhập thêm kho!`);
+            }
+
             await db.query(
                 `UPDATE linh_kien_dich_vu 
                  SET dang_giu_cho = dang_giu_cho + ?
-                 WHERE id = ? AND la_dich_vu_khong_vat_tu = 0`,
-                [item.so_luong || 1, item.linh_kien_id]
+                 WHERE id = ?`,
+                [qty, item.linh_kien_id]
             );
         }
     },
@@ -199,32 +259,65 @@ const khoModel = {
                 `UPDATE linh_kien_dich_vu 
                  SET dang_giu_cho = GREATEST(0, dang_giu_cho - ?)
                  WHERE id = ? AND la_dich_vu_khong_vat_tu = 0`,
-                [item.so_luong || 1, item.linh_kien_id]
+                [Number(item.so_luong || 1), item.linh_kien_id]
             );
         }
     },
 
     /**
-     * Trừ kho thật khi thợ bấm Hoàn tất sửa chữa
+     * Trừ kho thật khi thợ bấm Hoàn tất sửa chữa (hoặc xuất kho RMA khi isReserved = false)
      */
-    async deductStock(items, connection = null) {
+    async deductStock(items, connection = null, isReserved = true) {
         const db = connection || pool;
         for (const item of items) {
-            // Trừ tồn thực tế & giải phóng giữ chỗ
-            await db.query(
-                `UPDATE linh_kien_dich_vu 
-                 SET ton_thuc_te = GREATEST(0, ton_thuc_te - ?),
-                     dang_giu_cho = GREATEST(0, dang_giu_cho - ?)
-                 WHERE id = ? AND la_dich_vu_khong_vat_tu = 0`,
-                [item.so_luong || 1, item.so_luong || 1, item.linh_kien_id]
+            const qty = Number(item.so_luong || 1);
+            const [rows] = await db.query(
+                `SELECT id, ten_linh_kien, la_dich_vu_khong_vat_tu, ton_thuc_te, dang_giu_cho
+                 FROM linh_kien_dich_vu WHERE id = ? FOR UPDATE`,
+                [item.linh_kien_id]
             );
+            if (rows.length === 0) {
+                throw new Error(`Không tìm thấy linh kiện ID ${item.linh_kien_id}`);
+            }
+            const lk = rows[0];
 
-            // Cập nhật trạng thái Serial thành DA_SU_DUNG nếu có gắn mã Serial
+            if (Number(lk.la_dich_vu_khong_vat_tu) === 0) {
+                if (isReserved) {
+                    if (Number(lk.ton_thuc_te) < qty) {
+                        throw new Error(`Linh kiện "${lk.ten_linh_kien}" không đủ tồn thực tế để xuất kho!`);
+                    }
+                    await db.query(
+                        `UPDATE linh_kien_dich_vu 
+                         SET ton_thuc_te = ton_thuc_te - ?,
+                             dang_giu_cho = GREATEST(0, dang_giu_cho - ?)
+                         WHERE id = ?`,
+                        [qty, qty, item.linh_kien_id]
+                    );
+                } else {
+                    const khaDung = Number(lk.ton_thuc_te) - Number(lk.dang_giu_cho);
+                    if (khaDung < qty) {
+                        throw new Error(`Linh kiện "${lk.ten_linh_kien}" không đủ tồn khả dụng để xuất bảo hành (còn ${khaDung}, cần ${qty})!`);
+                    }
+                    await db.query(
+                        `UPDATE linh_kien_dich_vu 
+                         SET ton_thuc_te = ton_thuc_te - ?
+                         WHERE id = ?`,
+                        [qty, item.linh_kien_id]
+                    );
+                }
+            }
+
+            // Cập nhật trạng thái Serial thành DA_SU_DUNG nếu có gắn mã Serial (kiểm tra khớp linh kiện & đang TRONG_KHO)
             if (item.serial_linh_kien_id) {
-                await db.query(
-                    `UPDATE serial_linh_kien SET trang_thai = 'DA_SU_DUNG' WHERE id = ?`,
-                    [item.serial_linh_kien_id]
+                const [snRes] = await db.query(
+                    `UPDATE serial_linh_kien 
+                     SET trang_thai = 'DA_SU_DUNG' 
+                     WHERE id = ? AND linh_kien_id = ? AND trang_thai = 'TRONG_KHO'`,
+                    [item.serial_linh_kien_id, item.linh_kien_id]
                 );
+                if (snRes.affectedRows === 0) {
+                    throw new Error(`Mã Serial đã chọn không hợp lệ hoặc không còn ở trạng thái TRONG_KHO cho "${lk.ten_linh_kien}"`);
+                }
             }
         }
     }

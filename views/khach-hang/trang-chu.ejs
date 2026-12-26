@@ -1133,14 +1133,13 @@
 
         const container = document.getElementById('aiChatMessages');
 
-        // Tin nhắn của user
+        // Tin nhắn của user (dùng textContent chống DOM XSS)
         const userDiv = document.createElement('div');
         userDiv.className = 'flex items-start justify-end space-x-2';
-        userDiv.innerHTML = `
-            <div class="bg-brand-600 text-white p-3 rounded-2xl rounded-tr-none shadow-sm text-slate-100 leading-relaxed max-w-[85%]">
-                ${text}
-            </div>
-        `;
+        const userBubble = document.createElement('div');
+        userBubble.className = 'bg-brand-600 text-white p-3 rounded-2xl rounded-tr-none shadow-sm leading-relaxed max-w-[85%]';
+        userBubble.textContent = text;
+        userDiv.appendChild(userBubble);
         container.appendChild(userDiv);
         input.value = '';
         container.scrollTop = container.scrollHeight;

@@ -7,10 +7,45 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
+        @page {
+            size: A4 portrait;
+            margin: 8mm;
+        }
         @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                box-shadow: none !important;
+            }
             .no-print { display: none !important; }
-            body { background: white !important; }
-            .print-container { box-shadow: none !important; border: none !important; padding: 0 !important; }
+            html, body {
+                background: #ffffff !important;
+                min-height: 0 !important;
+                height: auto !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            .print-container {
+                max-width: 100% !important;
+                width: 100% !important;
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+                border-radius: 12px !important;
+                padding: 14px 18px !important;
+                margin: 0 !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            .print-container .pb-6, .print-container .mb-6 {
+                padding-bottom: 10px !important;
+                margin-bottom: 10px !important;
+            }
+            .print-container .mb-8 {
+                margin-bottom: 10px !important;
+            }
+            .print-container .h-16 {
+                height: 44px !important;
+            }
         }
     </style>
 </head>

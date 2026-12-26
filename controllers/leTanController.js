@@ -15,7 +15,7 @@ const leTanController = {
             } else if (tab === 'cho-giao-sua') {
                 filterStatus = 'CHO_KHACH_DUYET';
             } else if (tab === 'cho-tra-may') {
-                filterStatus = 'HOAN_TAT_CHO_TRA';
+                filterStatus = 'CHO_TRA_MAY';
             }
 
             const needSeparateFilter = Boolean(filterStatus || search);
@@ -120,10 +120,15 @@ const leTanController = {
         } catch (error) {
             console.error('Lỗi tạo phiếu:', error);
             const technicians = await phieuSuaModel.getTechniciansWorkload();
+            let appointmentData = null;
+            if (req.body.lich_hen_id) {
+                const [rows] = await require('../config/db').query('SELECT * FROM lich_hen WHERE id = ?', [req.body.lich_hen_id]);
+                if (rows.length > 0) appointmentData = rows[0];
+            }
             res.render('le-tan/tao-phieu', {
                 title: 'Lập phiếu Tiếp nhận Thiết bị Mới',
                 technicians,
-                appointment: null,
+                appointment: appointmentData,
                 formData: req.body,
                 error: error.message,
                 user: req.session.user
@@ -167,12 +172,38 @@ const leTanController = {
         try {
             const { id } = req.params;
             const { action } = req.body; // 'DA_XAC_NHAN' hoặc 'DA_HUY'
+            if (!['DA_XAC_NHAN', 'DA_HUY'].includes(action)) {
+                throw new Error('Trạng thái cập nhật lịch hẹn không hợp lệ');
+            }
             await phieuSuaModel.updateAppointmentStatus(id, action);
             const msg = action === 'DA_XAC_NHAN' ? 'Đã xác nhận lịch hẹn thành công' : 'Đã hủy lịch hẹn';
             res.redirect('/le-tan/dashboard?tab=lich-hen&success=' + encodeURIComponent(msg));
         } catch (error) {
             console.error('Lỗi cập nhật lịch hẹn:', error);
             res.redirect('/le-tan/dashboard?tab=lich-hen&error=' + encodeURIComponent(error.message));
+        }
+    },
+
+    async handleReassignTech(req, res) {
+        try {
+            const { id } = req.params;
+            const { tho_id } = req.body;
+            await phieuSuaModel.giaoLaiThoKiemTra(id, Number(tho_id));
+            res.redirect('/le-tan/dashboard?success=' + encodeURIComponent('Đã điều phối lại phiếu cho kỹ thuật viên mới thành công'));
+        } catch (error) {
+            console.error('Lỗi giao lại kỹ thuật viên:', error);
+            res.redirect('/le-tan/dashboard?error=' + encodeURIComponent(error.message));
+        }
+    },
+
+    async apiGetTicketDetails(req, res) {
+        try {
+            const { id } = req.params;
+            const ticket = await phieuSuaModel.getTicketById(id);
+            if (!ticket) return res.status(404).json({ success: false, message: 'Không tìm thấy phiếu' });
+            res.json({ success: true, ticket });
+        } catch (error) {
+            res.status(500).json({ success: false, message: error.message });
         }
     },
 
@@ -253,18 +284,17 @@ const leTanController = {
 
             const result = await baoHanhModel.createRMATicket({
                 phieu_goc_id: phieu_goc_id ? Number(phieu_goc_id) : null,
-                ten_khach: ten_khach.trim(),
-                so_dien_thoai: so_dien_thoai.trim(),
-                ten_thiet_bi: ten_thiet_bi.trim(),
+                ten_khach: ten_khach ? ten_khach.trim() : '',
+                so_dien_thoai: so_dien_thoai ? so_dien_thoai.trim() : '',
+                ten_thiet_bi: ten_thiet_bi ? ten_thiet_bi.trim() : '',
                 imei_thiet_bi: imei_thiet_bi || null,
                 mat_khau_man_hinh: mat_khau_man_hinh || null,
                 phu_kien_kem_theo: phu_kien_kem_theo || null,
-                mo_ta_loi_ban_dau: mo_ta_loi_ban_dau.trim(),
+                mo_ta_loi_ban_dau: mo_ta_loi_ban_dau ? mo_ta_loi_ban_dau.trim() : '',
                 anh_tiep_nhan,
                 hen_tra_du_kien,
                 nhan_vien_tiep_nhan_id: req.session.user.id,
-                nhan_vien_kiem_tra_id: Number(nhan_vien_kiem_tra_id),
-                linh_kien_id: linh_kien_id ? Number(linh_kien_id) : null
+                nhan_vien_kiem_tra_id: Number(nhan_vien_kiem_tra_id)
             });
 
             res.redirect(`/le-tan/in-phieu/${result.id}?created=1`);

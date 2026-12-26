@@ -21,7 +21,6 @@ const baoHanhModel = {
             [techId, techId]
         );
 
-        // Lấy items cho từng phiếu
         for (const t of rows) {
             const [items] = await pool.query(
                 `SELECT ct.*, lk.ten_linh_kien, lk.ma_linh_kien, lk.la_dich_vu_khong_vat_tu, s.ma_serial
@@ -32,7 +31,6 @@ const baoHanhModel = {
                 [t.id]
             );
             t.items = items;
-            // Cảnh báo đỏ nếu còn dưới 120 phút hoặc đã quá hạn
             t.sap_tre_sla = t.phut_con_lai_sla <= 120;
         }
 
@@ -67,24 +65,29 @@ const baoHanhModel = {
      * Thợ phản hồi nhận việc: Chấp nhận hoặc Từ chối (kèm lý do)
      */
     async respondAssignment(ticketId, techId, action, ly_do = '') {
-        const [ticket] = await pool.query('SELECT * FROM phieu_sua_chua WHERE id = ?', [ticketId]);
-        if (ticket.length === 0) throw new Error('Không tìm thấy phiếu');
-
         if (action === 'CHAP_NHAN') {
-            await pool.query(
+            const [res] = await pool.query(
                 `UPDATE phieu_sua_chua 
                  SET trang_thai = 'DANG_KIEM_TRA' 
-                 WHERE id = ? AND nhan_vien_kiem_tra_id = ?`,
+                 WHERE id = ? AND nhan_vien_kiem_tra_id = ? AND trang_thai = 'CHO_THO_NHAN'`,
                 [ticketId, techId]
             );
+            if (res.affectedRows === 0) {
+                throw new Error('Phiếu không tồn tại, không thuộc quyền phụ trách của bạn hoặc đã được xử lý trước đó');
+            }
         } else if (action === 'TU_CHOI') {
-            await pool.query(
+            const [res] = await pool.query(
                 `UPDATE phieu_sua_chua 
                  SET trang_thai = 'THO_TU_CHOI_CHO_GIAO_LAI',
                      ly_do_tu_choi_tho = ?
-                 WHERE id = ? AND nhan_vien_kiem_tra_id = ?`,
-                [ly_do || 'Kỹ thuật viên từ chối nhận phiếu', ticketId, techId]
+                 WHERE id = ? AND nhan_vien_kiem_tra_id = ? AND trang_thai = 'CHO_THO_NHAN'`,
+                [ly_do && ly_do.trim() ? ly_do.trim() : 'Kỹ thuật viên từ chối nhận phiếu', ticketId, techId]
             );
+            if (res.affectedRows === 0) {
+                throw new Error('Phiếu không tồn tại, không thuộc quyền phụ trách của bạn hoặc đã được xử lý trước đó');
+            }
+        } else {
+            throw new Error('Hành động phản hồi không hợp lệ');
         }
         return true;
     },
@@ -98,6 +101,19 @@ const baoHanhModel = {
         try {
             await conn.beginTransaction();
 
+            const [tickets] = await conn.query(
+                `SELECT * FROM phieu_sua_chua WHERE id = ? FOR UPDATE`,
+                [ticketId]
+            );
+            if (tickets.length === 0) throw new Error('Không tìm thấy phiếu sửa chữa');
+            const ticket = tickets[0];
+            if (Number(ticket.nhan_vien_kiem_tra_id) !== Number(techId)) {
+                throw new Error('Bạn không phải kỹ thuật viên được phân công kiểm tra phiếu này');
+            }
+            if (ticket.trang_thai !== 'DANG_KIEM_TRA') {
+                throw new Error('Phiếu hiện không ở trạng thái Đang kiểm tra');
+            }
+
             // Xóa các chi tiết cũ nếu có
             await conn.query('DELETE FROM chi_tiet_phieu_sua WHERE phieu_sua_id = ?', [ticketId]);
 
@@ -105,14 +121,17 @@ const baoHanhModel = {
             let tongCong = 0;
 
             for (const item of items) {
-                // Lấy thông tin giá vốn và thời hạn bảo hành từ kho
                 const [lkInfo] = await conn.query('SELECT * FROM linh_kien_dich_vu WHERE id = ?', [item.linh_kien_id]);
+                if (lkInfo.length === 0) {
+                    throw new Error(`Không tìm thấy linh kiện/dịch vụ ID ${item.linh_kien_id}`);
+                }
                 const lk = lkInfo[0];
-                const donGiaLK = Number(item.don_gia_linh_kien || lk.gia_ban_linh_kien || 0);
-                const donGiaCong = Number(item.don_gia_tien_cong || lk.tien_cong || 0);
-                const giaVon = Number(lk ? lk.gia_nhap : 0);
-                const bhThang = Number(lk ? lk.thoi_han_bao_hanh_thang : 0);
-                const soLuong = Number(item.so_luong || 1);
+                // Lấy giá niêm yết chuẩn từ kho để tránh gian lận/sai lệch client
+                const donGiaLK = Number(lk.gia_ban_linh_kien || 0);
+                const donGiaCong = Number(lk.tien_cong || 0);
+                const giaVon = Number(lk.gia_nhap || 0);
+                const bhThang = Number(lk.thoi_han_bao_hanh_thang || 0);
+                const soLuong = Math.max(1, Number(item.so_luong || 1));
 
                 await conn.query(
                     `INSERT INTO chi_tiet_phieu_sua (
@@ -159,6 +178,19 @@ const baoHanhModel = {
         try {
             await conn.beginTransaction();
 
+            const [tickets] = await conn.query(
+                `SELECT * FROM phieu_sua_chua WHERE id = ? FOR UPDATE`,
+                [ticketId]
+            );
+            if (tickets.length === 0) throw new Error('Không tìm thấy phiếu sửa chữa');
+            const ticket = tickets[0];
+            if (Number(ticket.nhan_vien_sua_chua_id) !== Number(techId)) {
+                throw new Error('Bạn không phải kỹ thuật viên đang phụ trách sửa phiếu này');
+            }
+            if (ticket.trang_thai !== 'DANG_SUA_CHUA') {
+                throw new Error('Phiếu hiện không ở trạng thái Đang sửa chữa (hoặc đã hoàn tất trước đó)');
+            }
+
             const [items] = await conn.query(
                 `SELECT ct.*, lk.la_dich_vu_khong_vat_tu 
                  FROM chi_tiet_phieu_sua ct
@@ -167,9 +199,16 @@ const baoHanhModel = {
                 [ticketId]
             );
 
+            const usedSerialsInTicket = new Set();
             for (const item of items) {
-                const assignedSerialId = serialAssignments[item.id] || null;
-                if (assignedSerialId) {
+                const rawSerial = serialAssignments[item.id] ?? serialAssignments[String(item.id)];
+                const assignedSerialId = rawSerial ? Number(rawSerial) : null;
+                if (assignedSerialId && !Number.isNaN(assignedSerialId)) {
+                    if (usedSerialsInTicket.has(assignedSerialId)) {
+                        throw new Error('Không thể gắn trùng 1 mã Serial cho nhiều hạng mục!');
+                    }
+                    usedSerialsInTicket.add(assignedSerialId);
+
                     await conn.query(
                         `UPDATE chi_tiet_phieu_sua SET serial_linh_kien_id = ? WHERE id = ?`,
                         [assignedSerialId, item.id]
@@ -178,8 +217,8 @@ const baoHanhModel = {
                 }
             }
 
-            // Trừ tồn kho thật và giải phóng giữ chỗ
-            await khoModel.deductStock(items, conn);
+            // Trừ tồn kho thật, giải phóng giữ chỗ và đánh dấu serial DA_SU_DUNG
+            await khoModel.deductStock(items, conn, true);
 
             // Chuyển trạng thái sang HOAN_TAT_CHO_TRA
             await conn.query(
@@ -206,10 +245,15 @@ const baoHanhModel = {
         const [res] = await pool.query(
             `UPDATE phieu_sua_chua 
              SET trang_thai = 'DA_DONG_GOI_CHO_TRA' 
-             WHERE id = ? AND (nhan_vien_kiem_tra_id = ? OR nhan_vien_sua_chua_id = ?)`,
+             WHERE id = ?
+               AND trang_thai = 'KHACH_TU_CHOI_CHO_DONG_GOI'
+               AND (nhan_vien_kiem_tra_id = ? OR nhan_vien_sua_chua_id = ?)`,
             [ticketId, techId, techId]
         );
-        return res.affectedRows > 0;
+        if (res.affectedRows === 0) {
+            throw new Error('Phiếu không ở trạng thái chờ đóng gói hoặc không thuộc quyền phụ trách của bạn');
+        }
+        return true;
     },
 
     /**
@@ -247,29 +291,75 @@ const baoHanhModel = {
     async createRMATicket({
         phieu_goc_id, ten_khach, so_dien_thoai, ten_thiet_bi, imei_thiet_bi,
         mat_khau_man_hinh, phu_kien_kem_theo, mo_ta_loi_ban_dau, anh_tiep_nhan = '',
-        hen_tra_du_kien, nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id, linh_kien_id = null
+        hen_tra_du_kien, nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id
     }) {
-        // Sinh mã phiếu BH2026-xxx
-        const [maxRow] = await pool.query("SELECT MAX(id) as max_id FROM phieu_sua_chua WHERE loai_phieu = 'BAO_HANH_RMA'");
-        const nextId = (maxRow[0].max_id || 0) + 1;
-        const ma_phieu = `BH2026-${String(nextId).padStart(3, '0')}`;
+        if (!phieu_goc_id || !ten_khach?.trim() || !so_dien_thoai?.trim() || !ten_thiet_bi?.trim()) {
+            throw new Error('Vui lòng bấm "Kiểm tra hạn" bằng mã phiếu sửa gốc trước khi tạo phiếu RMA!');
+        }
+        if (!mo_ta_loi_ban_dau?.trim()) {
+            throw new Error('Vui lòng nhập mô tả lỗi khiếu nại bảo hành!');
+        }
+        if (!nhan_vien_kiem_tra_id) {
+            throw new Error('Vui lòng chọn kỹ thuật viên tiếp nhận thẩm định RMA!');
+        }
 
-        const [res] = await pool.query(
-            `INSERT INTO phieu_sua_chua (
-                ma_phieu, loai_phieu, phieu_goc_id, ten_khach, so_dien_thoai,
-                ten_thiet_bi, imei_thiet_bi, mat_khau_man_hinh, phu_kien_kem_theo,
-                mo_ta_loi_ban_dau, anh_tiep_nhan, hen_tra_du_kien,
-                nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id, trang_thai
-            ) VALUES (?, 'BAO_HANH_RMA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CHO_THO_NHAN')`,
-            [
-                ma_phieu, phieu_goc_id, ten_khach, so_dien_thoai,
-                ten_thiet_bi, imei_thiet_bi || null, mat_khau_man_hinh || null,
-                phu_kien_kem_theo || null, mo_ta_loi_ban_dau, anh_tiep_nhan || null,
-                hen_tra_du_kien, nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id
-            ]
-        );
+        const conn = await pool.getConnection();
+        try {
+            await conn.beginTransaction();
 
-        return { id: res.insertId, ma_phieu };
+            // Kiểm tra định mức số máy tối đa của kỹ thuật viên được chọn
+            const [configs] = await conn.query('SELECT so_may_toi_da_moi_tho FROM cau_hinh_he_thong WHERE id = 1');
+            const maxMay = configs[0] ? Number(configs[0].so_may_toi_da_moi_tho || 5) : 5;
+
+            const [loadRow] = await conn.query(
+                `SELECT COUNT(*) as active_count 
+                 FROM phieu_sua_chua 
+                 WHERE (
+                    (nhan_vien_kiem_tra_id = ? AND trang_thai IN ('CHO_THO_NHAN', 'DANG_KIEM_TRA'))
+                    OR
+                    (nhan_vien_sua_chua_id = ? AND trang_thai IN ('DANG_SUA_CHUA', 'KHACH_TU_CHOI_CHO_DONG_GOI'))
+                 )`,
+                [nhan_vien_kiem_tra_id, nhan_vien_kiem_tra_id]
+            );
+            if (Number(loadRow[0].active_count || 0) >= maxMay) {
+                throw new Error(`Kỹ thuật viên này đã nhận đủ tối đa ${maxMay}/${maxMay} máy. Vui lòng chọn kỹ thuật viên khác!`);
+            }
+
+            // Sinh mã phiếu BH{YEAR}-xxx an toàn theo số thứ tự lớn nhất hiện có
+            const year = new Date().getFullYear();
+            const prefix = `BH${year}-`;
+            const [maxRow] = await conn.query(
+                `SELECT MAX(CAST(SUBSTRING_INDEX(ma_phieu, '-', -1) AS UNSIGNED)) as max_seq
+                 FROM phieu_sua_chua
+                 WHERE ma_phieu LIKE ? FOR UPDATE`,
+                [`${prefix}%`]
+            );
+            const nextSeq = Number(maxRow[0].max_seq || 0) + 1;
+            const ma_phieu = `${prefix}${String(nextSeq).padStart(3, '0')}`;
+
+            const [res] = await conn.query(
+                `INSERT INTO phieu_sua_chua (
+                    ma_phieu, loai_phieu, phieu_goc_id, ten_khach, so_dien_thoai,
+                    ten_thiet_bi, imei_thiet_bi, mat_khau_man_hinh, phu_kien_kem_theo,
+                    mo_ta_loi_ban_dau, anh_tiep_nhan, hen_tra_du_kien,
+                    nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id, trang_thai
+                ) VALUES (?, 'BAO_HANH_RMA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CHO_THO_NHAN')`,
+                [
+                    ma_phieu, phieu_goc_id, ten_khach.trim(), so_dien_thoai.trim(),
+                    ten_thiet_bi.trim(), imei_thiet_bi || null, mat_khau_man_hinh || null,
+                    phu_kien_kem_theo || null, mo_ta_loi_ban_dau.trim(), anh_tiep_nhan || null,
+                    hen_tra_du_kien, nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id
+                ]
+            );
+
+            await conn.commit();
+            return { id: res.insertId, ma_phieu };
+        } catch (error) {
+            await conn.rollback();
+            throw error;
+        } finally {
+            conn.release();
+        }
     },
 
     /**
@@ -278,46 +368,68 @@ const baoHanhModel = {
      * Nhánh 2: Lỗi người dùng -> Chuyển sang báo giá tính phí (đẩy về Lễ tân chờ khách duyệt)
      */
     async resolveRMA(ticketId, techId, { la_loi_nsx, ket_luan, linh_kien_id, serial_id, ly_do_tu_choi, anh_bang_chung, gia_lk = 0, tien_cong = 0 }) {
+        if (!linh_kien_id) {
+            throw new Error('Vui lòng chọn linh kiện / dịch vụ áp dụng cho phiếu bảo hành RMA!');
+        }
+
         const conn = await pool.getConnection();
         try {
             await conn.beginTransaction();
 
-            if (la_loi_nsx) {
-                // Nhánh 1: Lỗi nhà sản xuất (Bảo hành 0đ hợp lệ)
-                let giaVon = 0;
-                let bhThang = 12;
+            const [tickets] = await conn.query(
+                `SELECT * FROM phieu_sua_chua WHERE id = ? FOR UPDATE`,
+                [ticketId]
+            );
+            if (tickets.length === 0) throw new Error('Không tìm thấy phiếu bảo hành RMA');
+            const ticket = tickets[0];
+            if (ticket.loai_phieu !== 'BAO_HANH_RMA' || ticket.trang_thai !== 'DANG_KIEM_TRA') {
+                throw new Error('Phiếu RMA hiện không ở trạng thái Đang kiểm tra');
+            }
+            if (Number(ticket.nhan_vien_kiem_tra_id) !== Number(techId)) {
+                throw new Error('Bạn không phải kỹ thuật viên đang phụ trách phiếu RMA này');
+            }
 
-                if (linh_kien_id) {
-                    const [lk] = await conn.query('SELECT gia_nhap, thoi_han_bao_hanh_thang FROM linh_kien_dich_vu WHERE id = ?', [linh_kien_id]);
-                    if (lk.length > 0) {
-                        giaVon = Number(lk[0].gia_nhap || 0);
-                        bhThang = Number(lk[0].thoi_han_bao_hanh_thang || 12);
+            const [lkRows] = await conn.query('SELECT * FROM linh_kien_dich_vu WHERE id = ?', [linh_kien_id]);
+            if (lkRows.length === 0) {
+                throw new Error('Linh kiện được chọn không tồn tại trong kho!');
+            }
+            const lk = lkRows[0];
+            const giaVon = Number(lk.gia_nhap || 0);
+            const bhThang = Number(lk.thoi_han_bao_hanh_thang || 0);
+
+            if (la_loi_nsx) {
+                // Kế thừa ngày hết hạn bảo hành từ phiếu gốc (nếu có)
+                let ngayHetHanGoc = null;
+                if (ticket.phieu_goc_id) {
+                    const [origRows] = await conn.query(
+                        `SELECT ngay_het_han_bao_hanh FROM chi_tiet_phieu_sua
+                         WHERE phieu_sua_id = ? AND khach_dong_y = 1 AND ngay_het_han_bao_hanh IS NOT NULL
+                         ORDER BY (linh_kien_id = ?) DESC, ngay_het_han_bao_hanh DESC
+                         LIMIT 1`,
+                        [ticket.phieu_goc_id, linh_kien_id]
+                    );
+                    if (origRows.length > 0) {
+                        ngayHetHanGoc = origRows[0].ngay_het_han_bao_hanh;
                     }
                 }
 
-                // Ghi nhận chi tiết hạng mục bảo hành 0đ (đơn giá = 0, nhưng ghi nhận giá vốn xuất)
+                // Kiểm tra tồn khả dụng, trừ ton_thuc_te (không trừ dang_giu_cho của phiếu khác) & cập nhật Serial
+                await khoModel.deductStock(
+                    [{ linh_kien_id, so_luong: 1, serial_linh_kien_id: serial_id || null }],
+                    conn,
+                    false
+                );
+
+                // Ghi nhận chi tiết hạng mục bảo hành 0đ (đơn giá = 0, ghi nhận giá vốn xuất)
                 await conn.query('DELETE FROM chi_tiet_phieu_sua WHERE phieu_sua_id = ?', [ticketId]);
                 await conn.query(
                     `INSERT INTO chi_tiet_phieu_sua (
                         phieu_sua_id, linh_kien_id, serial_linh_kien_id, so_luong,
-                        don_gia_linh_kien, don_gia_tien_cong, gia_von_luc_xuat, khach_dong_y, thoi_han_bao_hanh_thang
-                    ) VALUES (?, ?, ?, 1, 0, 0, ?, 1, ?)`,
-                    [ticketId, linh_kien_id, serial_id || null, giaVon, bhThang]
+                        don_gia_linh_kien, don_gia_tien_cong, gia_von_luc_xuat, khach_dong_y,
+                        thoi_han_bao_hanh_thang, ngay_het_han_bao_hanh
+                    ) VALUES (?, ?, ?, 1, 0, 0, ?, 1, ?, ?)`,
+                    [ticketId, linh_kien_id, serial_id || null, giaVon, bhThang, ngayHetHanGoc]
                 );
-
-                // Trừ kho linh kiện mới và cập nhật trạng thái serial
-                if (linh_kien_id) {
-                    await conn.query(
-                        `UPDATE linh_kien_dich_vu SET ton_thuc_te = GREATEST(0, ton_thuc_te - 1) WHERE id = ?`,
-                        [linh_kien_id]
-                    );
-                }
-                if (serial_id) {
-                    await conn.query(
-                        `UPDATE serial_linh_kien SET trang_thai = 'DA_SU_DUNG' WHERE id = ?`,
-                        [serial_id]
-                    );
-                }
 
                 // Chuyển trạng thái sang HOAN_TAT_CHO_TRA
                 await conn.query(
@@ -334,19 +446,12 @@ const baoHanhModel = {
                 );
             } else {
                 // Nhánh 2: Lỗi người dùng (rơi vỡ, vào nước...) -> Chuyển sang báo giá tính phí
-                let giaVon = 0;
-                let bhThang = 0;
-
-                if (linh_kien_id) {
-                    const [lk] = await conn.query('SELECT gia_nhap, thoi_han_bao_hanh_thang FROM linh_kien_dich_vu WHERE id = ?', [linh_kien_id]);
-                    if (lk.length > 0) {
-                        giaVon = Number(lk[0].gia_nhap || 0);
-                        bhThang = Number(lk[0].thoi_han_bao_hanh_thang || 0);
-                    }
-                }
-
-                const donGiaLK = Number(gia_lk || 0);
-                const donGiaCong = Number(tien_cong || 0);
+                const donGiaLK = gia_lk !== '' && gia_lk !== undefined && Number(gia_lk) > 0
+                    ? Number(gia_lk)
+                    : Number(lk.gia_ban_linh_kien || 0);
+                const donGiaCong = tien_cong !== '' && tien_cong !== undefined && Number(tien_cong) > 0
+                    ? Number(tien_cong)
+                    : Number(lk.tien_cong || 0);
                 const tongThanhToan = donGiaLK + donGiaCong;
 
                 await conn.query('DELETE FROM chi_tiet_phieu_sua WHERE phieu_sua_id = ?', [ticketId]);
@@ -370,7 +475,7 @@ const baoHanhModel = {
                          tong_tien_cong = ?,
                          tong_thanh_toan = ?
                      WHERE id = ?`,
-                    [ket_luan, ly_do_tu_choi, anh_bang_chung || null, donGiaLK, donGiaCong, tongThanhToan, ticketId]
+                    [ket_luan, ly_do_tu_choi || 'Lỗi do người dùng (từ chối bảo hành 0đ)', anh_bang_chung || null, donGiaLK, donGiaCong, tongThanhToan, ticketId]
                 );
             }
 

@@ -219,6 +219,54 @@
         html.dark table:not(.no-grid) tbody tr:hover {
             background-color: rgba(30, 41, 59, 0.55);
         }
+
+        /* ===== CẤU HÌNH IN ẤN CHUẨN 1 TỜ A4 TOÀN HỆ THỐNG ===== */
+        @page {
+            size: A4 portrait;
+            margin: 8mm;
+        }
+        @media print {
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                box-shadow: none !important;
+                text-shadow: none !important;
+            }
+            html, body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                min-height: 0 !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                overflow: visible !important;
+            }
+            header, footer, aside, #mobileMenu, #fastNavBar, .no-print {
+                display: none !important;
+            }
+            .min-h-screen {
+                min-height: 0 !important;
+                height: auto !important;
+            }
+            main {
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+                max-width: 100% !important;
+                width: 100% !important;
+            }
+            .overflow-x-auto, .overflow-y-auto, .overflow-hidden {
+                overflow: visible !important;
+            }
+            table {
+                width: 100% !important;
+                page-break-inside: auto;
+            }
+            tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
