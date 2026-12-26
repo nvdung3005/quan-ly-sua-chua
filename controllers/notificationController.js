@@ -67,6 +67,7 @@ const notificationController = {
                         SELECT id, ma_phieu, ten_khach, ten_thiet_bi, thoi_diem_gui_bao_gia
                         FROM phieu_sua_chua
                         WHERE trang_thai = 'CHO_KHACH_DUYET'
+                          AND thoi_diem_khach_duyet IS NULL
                           AND thoi_diem_gui_bao_gia IS NOT NULL
                           AND TIMESTAMPDIFF(HOUR, thoi_diem_gui_bao_gia, NOW()) >= 24
                         ORDER BY thoi_diem_gui_bao_gia ASC
@@ -175,6 +176,7 @@ const notificationController = {
                         SELECT id, ma_phieu, ten_khach, so_dien_thoai, ten_thiet_bi, thoi_diem_gui_bao_gia
                         FROM phieu_sua_chua
                         WHERE trang_thai = 'CHO_KHACH_DUYET'
+                          AND thoi_diem_khach_duyet IS NULL
                           AND thoi_diem_gui_bao_gia IS NOT NULL
                           AND TIMESTAMPDIFF(HOUR, thoi_diem_gui_bao_gia, NOW()) >= 24
                         ORDER BY thoi_diem_gui_bao_gia ASC
@@ -242,7 +244,7 @@ const notificationController = {
                         title: `${a.ten_khach} đặt lịch ${a.khung_gio} (${dateStr})`,
                         desc: `${a.ten_thiet_bi} • SĐT ${a.so_dien_thoai} chờ gọi xác nhận`,
                         time: formatShortTime(a.ngay_tao),
-                        href: '/le-tan/dashboard?tab=appointments'
+                        href: '/le-tan/dashboard?tab=lich-hen'
                     });
                 });
 

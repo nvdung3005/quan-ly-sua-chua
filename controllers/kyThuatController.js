@@ -48,7 +48,7 @@ const kyThuatController = {
         try {
             const { id } = req.params;
             const techId = req.session.user.id;
-            const { ket_luan_kiem_tra, linh_kien_ids, so_luongs, don_gia_lks, don_gia_congs } = req.body;
+            const { ket_luan_kiem_tra, linh_kien_ids, so_luongs, don_gia_lks, don_gia_congs, ten_dich_vu_khacs, gia_khacs } = req.body;
 
             const items = [];
             if (linh_kien_ids) {
@@ -56,10 +56,20 @@ const kyThuatController = {
                 const sls = Array.isArray(so_luongs) ? so_luongs : [so_luongs];
                 const lkPrices = Array.isArray(don_gia_lks) ? don_gia_lks : [don_gia_lks];
                 const congPrices = Array.isArray(don_gia_congs) ? don_gia_congs : [don_gia_congs];
+                const customNames = Array.isArray(ten_dich_vu_khacs) ? ten_dich_vu_khacs : (ten_dich_vu_khacs !== undefined ? [ten_dich_vu_khacs] : []);
+                const customPrices = Array.isArray(gia_khacs) ? gia_khacs : (gia_khacs !== undefined ? [gia_khacs] : []);
 
                 for (let i = 0; i < ids.length; i++) {
-                    if (ids[i]) {
+                    if (ids[i] === 'OTHER') {
                         items.push({
+                            is_custom: true,
+                            ten_dich_vu_khac: (customNames[i] || '').trim(),
+                            gia_khac: Number(customPrices[i] || 0),
+                            so_luong: Number(sls[i] || 1)
+                        });
+                    } else if (ids[i]) {
+                        items.push({
+                            is_custom: false,
                             linh_kien_id: Number(ids[i]),
                             so_luong: Number(sls[i] || 1),
                             don_gia_linh_kien: Number(lkPrices[i] || 0),

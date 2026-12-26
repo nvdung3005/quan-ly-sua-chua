@@ -7,39 +7,38 @@ const khoModel = require('../models/khoModel');
 const leTanController = {
     async renderDashboard(req, res) {
         try {
-            const { tab = 'tat-ca', search = '', status = '' } = req.query;
+            const { tab = 'tat-ca', search = '', appt_search = '', status = '' } = req.query;
 
             let filterStatus = status;
             if (tab === 'canh-bao-24h') {
                 filterStatus = 'CANH_BAO_24H';
             } else if (tab === 'cho-giao-sua') {
-                filterStatus = 'CHO_KHACH_DUYET';
+                filterStatus = 'DA_DUYET_CHO_GIAO';
             } else if (tab === 'cho-tra-may') {
                 filterStatus = 'CHO_TRA_MAY';
             }
 
             const needSeparateFilter = Boolean(filterStatus || search);
-            const [allTickets, filteredTickets, appointments, technicians] = await Promise.all([
-                phieuSuaModel.getAllTickets({ limit: 500 }),
+            const [activeTickets, filteredTickets, appointments, technicians] = await Promise.all([
+                phieuSuaModel.getAllTickets({ limit: 500, includeCompleted: false }),
                 needSeparateFilter
                     ? phieuSuaModel.getAllTickets({ status: filterStatus, search })
                     : Promise.resolve(null),
-                phieuSuaModel.getAllAppointments(),
+                phieuSuaModel.getAllAppointments({ search: appt_search }),
                 phieuSuaModel.getTechniciansWorkload()
             ]);
 
-            const tickets = needSeparateFilter ? filteredTickets : allTickets;
+            const tickets = needSeparateFilter ? filteredTickets : activeTickets;
 
-            // Đếm số lượng theo trạng thái để hiển thị badge trên các tab
             const counts = {
-                tatCa: allTickets.length,
-                choThoNhan: allTickets.filter(t => t.trang_thai === 'CHO_THO_NHAN').length,
-                dangKiemTra: allTickets.filter(t => t.trang_thai === 'DANG_KIEM_TRA').length,
-                canhBao24h: allTickets.filter(t => t.trang_thai === 'CHO_KHACH_DUYET' && t.so_gio_cho_duyet >= 24).length,
-                choKhachDuyet: allTickets.filter(t => t.trang_thai === 'CHO_KHACH_DUYET').length,
-                dangSuaChua: allTickets.filter(t => t.trang_thai === 'DANG_SUA_CHUA').length,
-                choTraMay: allTickets.filter(t => ['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA'].includes(t.trang_thai)).length,
-                daBanGiao: allTickets.filter(t => t.trang_thai === 'DA_BAN_GIAO').length,
+                tatCa: activeTickets.length,
+                choThoNhan: activeTickets.filter(t => t.trang_thai === 'CHO_THO_NHAN').length,
+                dangKiemTra: activeTickets.filter(t => t.trang_thai === 'DANG_KIEM_TRA').length,
+                canhBao24h: activeTickets.filter(t => t.trang_thai === 'CHO_KHACH_DUYET' && !t.thoi_diem_khach_duyet && t.so_gio_cho_duyet >= 24).length,
+                choKhachDuyet: activeTickets.filter(t => t.trang_thai === 'CHO_KHACH_DUYET' && !t.thoi_diem_khach_duyet).length,
+                daDuyetChoGiao: activeTickets.filter(t => t.trang_thai === 'CHO_KHACH_DUYET' && Boolean(t.thoi_diem_khach_duyet)).length,
+                dangSuaChua: activeTickets.filter(t => t.trang_thai === 'DANG_SUA_CHUA').length,
+                choTraMay: activeTickets.filter(t => ['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA'].includes(t.trang_thai)).length,
                 lichHenCho: appointments.filter(a => a.trang_thai === 'CHO_XAC_NHAN').length
             };
 
@@ -51,6 +50,7 @@ const leTanController = {
                 counts,
                 technicians,
                 search: search || '',
+                apptSearch: appt_search || '',
                 user: req.session.user,
                 success: req.query.success || null,
                 error: req.query.error || null
@@ -90,7 +90,8 @@ const leTanController = {
         try {
             const {
                 ten_khach, so_dien_thoai, ten_thiet_bi, imei_thiet_bi, mat_khau_man_hinh,
-                phu_kien_kem_theo, mo_ta_loi_ban_dau, hen_tra_du_kien, nhan_vien_kiem_tra_id,
+                phu_kien_kem_theo, tinh_trang_ngoai_quan, sao_luu_du_lieu,
+                mo_ta_loi_ban_dau, hen_tra_du_kien, nhan_vien_kiem_tra_id,
                 lich_hen_id
             } = req.body;
 
@@ -107,6 +108,8 @@ const leTanController = {
                 imei_thiet_bi: imei_thiet_bi ? imei_thiet_bi.trim() : null,
                 mat_khau_man_hinh: mat_khau_man_hinh ? mat_khau_man_hinh.trim() : null,
                 phu_kien_kem_theo: phu_kien_kem_theo ? phu_kien_kem_theo.trim() : null,
+                tinh_trang_ngoai_quan: tinh_trang_ngoai_quan ? tinh_trang_ngoai_quan.trim() : null,
+                sao_luu_du_lieu: sao_luu_du_lieu || 'RUI_RO',
                 mo_ta_loi_ban_dau: mo_ta_loi_ban_dau.trim(),
                 anh_tiep_nhan,
                 hen_tra_du_kien,
@@ -223,7 +226,7 @@ const leTanController = {
         try {
             const { id } = req.params;
             await phieuSuaModel.banGiaoThuTien(id);
-            res.redirect('/le-tan/dashboard?success=' + encodeURIComponent('Đã xác nhận thu tiền, bàn giao máy, kích hoạt bảo hành và ghi nhận 15.000đ thưởng'));
+            res.redirect('/le-tan/dashboard?success=' + encodeURIComponent('Đã xác nhận thu tiền, bàn giao máy và kích hoạt bảo hành điện tử thành công!'));
         } catch (error) {
             console.error('Lỗi bàn giao thu tiền:', error);
             res.redirect('/le-tan/dashboard?error=' + encodeURIComponent(error.message));

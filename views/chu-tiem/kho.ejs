@@ -198,18 +198,33 @@
 
             <!-- Quản lý mã Serial linh kiện -->
             <div class="bg-white rounded-3xl border border-slate-100 shadow-sm p-6">
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <h3 class="font-bold text-slate-800 text-sm flex items-center space-x-2">
                         <i class="fa-solid fa-barcode text-purple-600"></i>
-                        <span>Tra Cứu Mã Serial Linh Kiện (<%= serials.length %>)</span>
+                        <span>Tra Cứu Mã Serial Linh Kiện (<span id="visibleSerialCount"><%= serials.length %></span>/<%= serials.length %>)</span>
                     </h3>
-                    <button type="button" onclick="openAddSerialModal()" class="text-xs font-bold text-purple-600 hover:underline">
+                    <button type="button" onclick="openAddSerialModal()" class="text-xs font-bold text-purple-600 hover:underline cursor-pointer">
                         + Thêm mã Serial lẻ
                     </button>
                 </div>
-                <div class="space-y-2 max-h-80 overflow-y-auto text-xs">
-                    <% serials.slice(0, 50).forEach(s => { %>
-                        <div class="p-2.5 rounded-xl border border-slate-100 flex items-center justify-between gap-2 hover:bg-slate-50">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3">
+                    <div class="relative sm:col-span-2">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+                        <input type="text" id="serialSearchInput" oninput="filterSerialList()" placeholder="Tìm mã Serial hoặc tên linh kiện..."
+                            class="w-full h-8 pl-8 pr-3 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-1 focus:ring-purple-500">
+                    </div>
+                    <select id="serialStatusFilter" onchange="filterSerialList()" class="h-8 px-2.5 rounded-xl border border-slate-200 text-xs bg-white">
+                        <option value="ALL">Tất cả trạng thái</option>
+                        <option value="TRONG_KHO">Trong kho</option>
+                        <option value="DA_SU_DUNG">Đã sử dụng</option>
+                        <option value="LOI_NSX">Lỗi NSX</option>
+                    </select>
+                </div>
+                <div id="serialListBox" class="space-y-2 max-h-72 overflow-y-auto text-xs">
+                    <% serials.slice(0, 100).forEach(s => { %>
+                        <div class="serial-row p-2.5 rounded-xl border border-slate-100 flex items-center justify-between gap-2 hover:bg-slate-50"
+                            data-status="<%= s.trang_thai %>"
+                            data-search="<%= ((s.ma_serial || '') + ' ' + (s.ten_linh_kien || '')).toLowerCase() %>">
                             <div class="min-w-0">
                                 <span class="font-mono font-bold text-slate-800"><%= s.ma_serial %></span>
                                 <div class="text-[10px] text-slate-400 truncate"><%= s.ten_linh_kien %></div>
@@ -219,17 +234,19 @@
                                     <%= s.trang_thai === 'TRONG_KHO' ? 'bg-emerald-100 text-emerald-800' : '' %>
                                     <%= s.trang_thai === 'DA_SU_DUNG' ? 'bg-slate-200 text-slate-700' : '' %>
                                     <%= s.trang_thai === 'LOI_NSX' ? 'bg-rose-100 text-rose-800' : '' %>">
-                                    <%= s.trang_thai %>
+                                    <%= s.trang_thai === 'TRONG_KHO' ? 'Trong kho' : (s.trang_thai === 'LOI_NSX' ? 'Lỗi NSX' : 'Đã sử dụng') %>
                                 </span>
                                 <% if (s.trang_thai === 'TRONG_KHO') { %>
-                                    <form method="POST" action="/chu-tiem/kho/serial/<%= s.id %>/status" class="inline" onsubmit="return confirm('Đánh dấu Serial <%= s.ma_serial %> là Lỗi NSX?')">
+                                    <form method="POST" action="/chu-tiem/kho/serial/<%= s.id %>/status" class="inline"
+                                        onsubmit="return window.confirmFormSubmit(event, { title: 'Đánh dấu Lỗi NSX', message: 'Xác nhận chuyển mã Serial <%= s.ma_serial %> sang trạng thái Lỗi NSX?', confirmText: 'Xác nhận', tone: 'danger' })">
                                         <input type="hidden" name="trang_thai" value="LOI_NSX">
                                         <button type="submit" title="Đánh dấu Lỗi NSX" class="px-1.5 py-0.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[10px] font-bold cursor-pointer">
                                             Lỗi
                                         </button>
                                     </form>
                                 <% } else if (s.trang_thai === 'LOI_NSX') { %>
-                                    <form method="POST" action="/chu-tiem/kho/serial/<%= s.id %>/status" class="inline" onsubmit="return confirm('Chuyển Serial <%= s.ma_serial %> về Trạng thái TRONG_KHO?')">
+                                    <form method="POST" action="/chu-tiem/kho/serial/<%= s.id %>/status" class="inline"
+                                        onsubmit="return window.confirmFormSubmit(event, { title: 'Khôi phục về kho', message: 'Chuyển mã Serial <%= s.ma_serial %> về lại trạng thái Trong kho?', confirmText: 'Khôi phục', tone: 'success' })">
                                         <input type="hidden" name="trang_thai" value="TRONG_KHO">
                                         <button type="submit" title="Khôi phục về kho" class="px-1.5 py-0.5 rounded-lg border border-emerald-200 text-emerald-600 hover:bg-emerald-50 text-[10px] font-bold cursor-pointer">
                                             Về kho
@@ -264,8 +281,17 @@
                 </div>
                 <div>
                     <label class="block text-xs font-bold text-slate-600 mb-1">Nhóm dịch vụ <span class="text-rose-500">*</span></label>
-                    <input type="text" name="nhom_dich_vu" id="im_nhom" required placeholder="VD: Thay màn hình, Thay pin..."
-                        class="w-full px-3 py-2 border rounded-xl text-xs">
+                    <%
+                        const defaultCats = ['Thay màn hình', 'Thay pin', 'Ép kính', 'Sửa Mainboard', 'Sửa phần cứng', 'Nâng cấp', 'Vệ sinh máy', 'Cứu dữ liệu'];
+                        const mergedCats = [...new Set([...defaultCats, ...(typeof categoryList !== 'undefined' ? categoryList : [])])];
+                    %>
+                    <select name="nhom_dich_vu" id="im_nhom" required
+                        class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+                        <option value="">-- Chọn nhóm dịch vụ --</option>
+                        <% mergedCats.forEach(cat => { %>
+                            <option value="<%= cat %>"><%= cat %></option>
+                        <% }) %>
+                    </select>
                 </div>
             </div>
 
@@ -343,11 +369,25 @@
         </div>
 
         <form method="POST" action="/chu-tiem/kho/nhap" class="space-y-4">
+            <%
+                const physicalList = (typeof allPhysicalItems !== 'undefined' && allPhysicalItems.length > 0)
+                    ? allPhysicalItems
+                    : items.filter(i => !i.la_dich_vu_khong_vat_tu);
+            %>
             <div>
-                <label class="block text-xs font-bold text-slate-600 mb-1">Chọn linh kiện cần nhập kho <span class="text-rose-500">*</span></label>
-                <select name="linh_kien_id" id="nk_linh_kien_id" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
-                    <% items.filter(i => !i.la_dich_vu_khong_vat_tu).forEach(i => { %>
-                        <option value="<%= i.id %>"><%= i.ten_linh_kien %> (Hiện tồn: <%= i.ton_thuc_te %>)</option>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Tìm kiếm & Chọn linh kiện cần nhập kho <span class="text-rose-500">*</span></label>
+                <div class="relative mb-2">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+                    <input type="text" id="nkPartSearchInput" oninput="filterNhapKhoParts()" placeholder="Gõ tên linh kiện, mã kho hoặc dòng máy để lọc..."
+                        class="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+                </div>
+                <select name="linh_kien_id" id="nk_linh_kien_id" onchange="syncNhapKhoDefaultPrice()" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-xs bg-white">
+                    <% physicalList.forEach(i => { %>
+                        <option value="<%= i.id %>"
+                            data-price="<%= Number(i.gia_nhap || 0) %>"
+                            data-search="<%= ((i.ma_linh_kien || '') + ' ' + (i.ten_linh_kien || '') + ' ' + (i.dong_may_tuong_thich || '')).toLowerCase() %>">
+                            [<%= i.ma_linh_kien %>] <%= i.ten_linh_kien %> (Hiện tồn: <%= i.ton_thuc_te %>)
+                        </option>
                     <% }) %>
                 </select>
             </div>
@@ -430,8 +470,8 @@
             <div>
                 <label class="block text-xs font-bold text-slate-600 mb-1">Linh kiện:</label>
                 <select name="linh_kien_id" required class="w-full px-3 py-2 border rounded-xl text-xs bg-white">
-                    <% items.filter(i => !i.la_dich_vu_khong_vat_tu).forEach(i => { %>
-                        <option value="<%= i.id %>"><%= i.ten_linh_kien %></option>
+                    <% ((typeof allPhysicalItems !== 'undefined' && allPhysicalItems.length > 0) ? allPhysicalItems : items.filter(i => !i.la_dich_vu_khong_vat_tu)).forEach(i => { %>
+                        <option value="<%= i.id %>">[<%= i.ma_linh_kien %>] <%= i.ten_linh_kien %></option>
                     <% }) %>
                 </select>
             </div>
@@ -493,10 +533,64 @@
     }
 
     function openNhapKhoModal() {
+        const searchInput = document.getElementById('nkPartSearchInput');
+        if (searchInput) {
+            searchInput.value = '';
+            filterNhapKhoParts();
+        }
+        syncNhapKhoDefaultPrice();
         document.getElementById('nhapKhoModal').classList.remove('hidden');
     }
 
+    function filterNhapKhoParts() {
+        const q = (document.getElementById('nkPartSearchInput')?.value || '').trim().toLowerCase();
+        const sel = document.getElementById('nk_linh_kien_id');
+        if (!sel) return;
+        let firstVisible = null;
+        Array.from(sel.options).forEach(opt => {
+            const hay = opt.getAttribute('data-search') || opt.text.toLowerCase();
+            const match = !q || hay.includes(q);
+            opt.hidden = !match;
+            opt.disabled = !match;
+            if (match && !firstVisible) firstVisible = opt;
+        });
+        if (sel.selectedOptions[0]?.hidden && firstVisible) {
+            sel.value = firstVisible.value;
+            syncNhapKhoDefaultPrice();
+        }
+    }
+
+    function syncNhapKhoDefaultPrice() {
+        const sel = document.getElementById('nk_linh_kien_id');
+        const giaInput = document.getElementById('nk_gia_nhap');
+        if (!sel || !giaInput) return;
+        const opt = sel.selectedOptions[0];
+        if (opt && opt.dataset.price !== undefined) {
+            giaInput.value = Number(opt.dataset.price || 0);
+        }
+    }
+
+    function filterSerialList() {
+        const q = (document.getElementById('serialSearchInput')?.value || '').trim().toLowerCase();
+        const st = document.getElementById('serialStatusFilter')?.value || 'ALL';
+        let visible = 0;
+        document.querySelectorAll('.serial-row').forEach(row => {
+            const okSt = st === 'ALL' || row.getAttribute('data-status') === st;
+            const okQ = !q || (row.getAttribute('data-search') || '').includes(q);
+            const show = okSt && okQ;
+            row.classList.toggle('hidden', !show);
+            if (show) visible++;
+        });
+        const cntEl = document.getElementById('visibleSerialCount');
+        if (cntEl) cntEl.textContent = visible;
+    }
+
     function openNhapKhoForItem(itemId) {
+        const searchInput = document.getElementById('nkPartSearchInput');
+        if (searchInput) {
+            searchInput.value = '';
+            filterNhapKhoParts();
+        }
         const item = KHO_ITEMS.find(i => Number(i.id) === Number(itemId));
         const sel = document.getElementById('nk_linh_kien_id');
         const giaInput = document.getElementById('nk_gia_nhap');

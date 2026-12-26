@@ -22,15 +22,24 @@ async function verifyActiveSession(req, res) {
             return null;
         }
 
+        // Nếu tài khoản đang bị yêu cầu đổi mật khẩu lần đầu (hoặc vừa bị reset về mặc định) -> bắt đổi mật khẩu
+        const mustChange = Boolean(req.session.user.must_change_password) || Number(freshUser.can_doi_mat_khau) === 1;
+
         // Đồng bộ lại thông tin mới nhất vào session và res.locals
         req.session.user = {
             id: freshUser.id,
             ten_dang_nhap: freshUser.ten_dang_nhap,
             ho_ten: freshUser.ho_ten,
             vai_tro: freshUser.vai_tro,
-            trang_thai: freshUser.trang_thai
+            trang_thai: freshUser.trang_thai,
+            must_change_password: mustChange
         };
         res.locals.user = req.session.user;
+
+        if (mustChange && req.path !== '/doi-mat-khau') {
+            res.redirect('/doi-mat-khau');
+            return null;
+        }
         return req.session.user;
     } catch (err) {
         console.error('Lỗi kiểm tra trạng thái phiên đăng nhập:', err);

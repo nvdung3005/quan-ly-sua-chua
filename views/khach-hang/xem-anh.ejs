@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+
+<main class="flex-1 bg-slate-950 text-white py-6 px-4 sm:px-6 flex flex-col items-center justify-center">
+    <div class="w-full max-w-5xl flex items-center justify-between gap-3 mb-4">
+        <a href="<%= backUrl %>"
+            class="px-4 py-2 rounded-xl bg-white/10 hover:bg-brand-600 text-white text-xs font-bold inline-flex items-center gap-2 transition">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Quay lại trang gốc</span>
+        </a>
+        <div class="text-xs text-slate-300 truncate max-w-md font-semibold">
+            <%= caption || 'Ảnh gốc thiết bị' %>
+        </div>
+        <a href="<%= imgSrc %>" download
+            class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-bold inline-flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-download"></i>
+            <span>Tải ảnh</span>
+        </a>
+    </div>
+
+    <div class="w-full max-w-5xl bg-slate-900 rounded-3xl border border-white/10 p-3 flex items-center justify-center min-h-[60vh]">
+        <img src="<%= imgSrc %>" alt="<%= caption || 'Ảnh gốc' %>"
+            onerror="this.onerror=null;this.src='/images/tickets/intake-iphone-front.jpg';"
+            class="max-h-[78vh] w-auto max-w-full object-contain rounded-2xl shadow-2xl">
+    </div>
+</main>
+
+<%- include('../partials/footer') %>

@@ -39,9 +39,131 @@
                 </div>
             </div>
             <div class="pt-6 border-t border-slate-100 dark:border-slate-800 flex items-center justify-center text-xs text-slate-400 text-center">
-                <p>© 2026 FastFix Electronic Repair &amp; Warranty System. All rights reserved.</p>
+                <p>© 2026 - 2027 FastFix Electronic Repair &amp; Warranty System. All rights reserved.</p>
             </div>
         </div>
     </footer>
+
+    <!-- HỆ THỐNG POPUP XÁC NHẬN & THÔNG BÁO DÙNG CHUNG (Thay thế hoàn toàn alert/confirm mặc định của trình duyệt) -->
+    <div id="appDialogModal" class="hidden fixed inset-0 z-[120] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.closeAppDialog()">
+        <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200/80 dark:border-slate-700 animate-[fadeIn_0.15s_ease]">
+            <div class="flex items-start gap-3.5 mb-4">
+                <div id="appDialogIconWrap" class="w-11 h-11 rounded-2xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-sky-400 flex items-center justify-center text-lg flex-shrink-0">
+                    <i id="appDialogIcon" class="fa-solid fa-circle-question"></i>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h3 id="appDialogTitle" class="text-base font-extrabold text-slate-900 dark:text-white leading-snug">Xác nhận thao tác</h3>
+                    <div id="appDialogMessage" class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 mt-1.5 leading-relaxed whitespace-pre-line"></div>
+                </div>
+            </div>
+            <div id="appDialogActions" class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
+                <button type="button" id="appDialogCancelBtn" onclick="window.closeAppDialog()"
+                    class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold transition cursor-pointer">
+                    Hủy bỏ
+                </button>
+                <button type="button" id="appDialogConfirmBtn"
+                    class="px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+                    Xác nhận
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            let pendingAction = null;
+
+            function applyVariant(variant) {
+                const iconWrap = document.getElementById('appDialogIconWrap');
+                const icon = document.getElementById('appDialogIcon');
+                const confirmBtn = document.getElementById('appDialogConfirmBtn');
+
+                if (variant === 'danger') {
+                    iconWrap.className = 'w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 flex items-center justify-center text-lg flex-shrink-0';
+                    icon.className = 'fa-solid fa-triangle-exclamation';
+                    confirmBtn.className = 'px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition cursor-pointer';
+                } else if (variant === 'success') {
+                    iconWrap.className = 'w-11 h-11 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg flex-shrink-0';
+                    icon.className = 'fa-solid fa-circle-check';
+                    confirmBtn.className = 'px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition cursor-pointer';
+                } else if (variant === 'warning') {
+                    iconWrap.className = 'w-11 h-11 rounded-2xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center text-lg flex-shrink-0';
+                    icon.className = 'fa-solid fa-circle-exclamation';
+                    confirmBtn.className = 'px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition cursor-pointer';
+                } else {
+                    iconWrap.className = 'w-11 h-11 rounded-2xl bg-brand-50 dark:bg-brand-950/60 text-brand-600 dark:text-sky-400 flex items-center justify-center text-lg flex-shrink-0';
+                    icon.className = 'fa-solid fa-circle-info';
+                    confirmBtn.className = 'px-5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm transition cursor-pointer';
+                }
+            }
+
+            window.openAppConfirm = function ({ title = 'Xác nhận thao tác', message = '', confirmText = 'Xác nhận', cancelText = 'Hủy bỏ', variant = 'primary', onConfirm = null }) {
+                const modal = document.getElementById('appDialogModal');
+                if (!modal) return;
+                document.getElementById('appDialogTitle').textContent = title;
+                document.getElementById('appDialogMessage').textContent = message;
+                document.getElementById('appDialogConfirmBtn').textContent = confirmText;
+                const cancelBtn = document.getElementById('appDialogCancelBtn');
+                cancelBtn.textContent = cancelText;
+                cancelBtn.classList.remove('hidden');
+                applyVariant(variant);
+                pendingAction = onConfirm;
+                modal.classList.remove('hidden');
+            };
+
+            window.openAppAlert = function ({ title = 'Thông báo', message = '', okText = 'Đã hiểu', variant = 'warning', onOk = null }) {
+                const modal = document.getElementById('appDialogModal');
+                if (!modal) return;
+                document.getElementById('appDialogTitle').textContent = title;
+                document.getElementById('appDialogMessage').textContent = message;
+                document.getElementById('appDialogConfirmBtn').textContent = okText;
+                document.getElementById('appDialogCancelBtn').classList.add('hidden');
+                applyVariant(variant);
+                pendingAction = onOk;
+                modal.classList.remove('hidden');
+            };
+
+            window.closeAppDialog = function () {
+                const modal = document.getElementById('appDialogModal');
+                if (modal) modal.classList.add('hidden');
+                pendingAction = null;
+            };
+
+            window.confirmFormSubmit = function (event, form, title, message, variant, confirmText) {
+                if (form.dataset.confirmed === '1') {
+                    form.dataset.confirmed = '';
+                    return true;
+                }
+                event.preventDefault();
+                window.openAppConfirm({
+                    title: title || 'Xác nhận thao tác',
+                    message: message || 'Bạn có chắc chắn muốn thực hiện thao tác này?',
+                    confirmText: confirmText || 'Xác nhận',
+                    variant: variant || 'primary',
+                    onConfirm: function () {
+                        form.dataset.confirmed = '1';
+                        form.submit();
+                    }
+                });
+                return false;
+            };
+
+            const confirmBtn = document.getElementById('appDialogConfirmBtn');
+            if (confirmBtn) {
+                confirmBtn.addEventListener('click', function () {
+                    const fn = pendingAction;
+                    window.closeAppDialog();
+                    if (typeof fn === 'function') fn();
+                });
+            }
+
+            window.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    const modal = document.getElementById('appDialogModal');
+                    if (modal && !modal.classList.contains('hidden')) window.closeAppDialog();
+                }
+            });
+        })();
+    </script>
 </body>
 </html>

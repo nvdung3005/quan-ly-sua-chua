@@ -16,9 +16,6 @@
             </p>
         </div>
         <div class="flex items-center gap-2.5 flex-shrink-0">
-            <div class="px-3.5 py-2 rounded-2xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200/70 dark:border-slate-700 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                Hiển thị <span id="resultCount" class="font-black text-brand-600 dark:text-sky-400">0</span> / <span id="totalCount"><%= items.length %></span> hạng mục
-            </div>
             <a href="/dat-lich" class="px-4 py-2 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold shadow-sm shadow-brand-600/20 transition inline-flex items-center gap-1.5 whitespace-nowrap">
                 <i class="fa-regular fa-calendar-check"></i>
                 <span>Đặt lịch ngay</span>
@@ -92,13 +89,24 @@
                     <div id="categoryChipsContainer" class="rounded-2xl border border-slate-200/80 dark:border-slate-700/80 bg-white dark:bg-slate-900/60 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden"></div>
                 </div>
 
-                <!-- Nhóm 3: Khoảng ngân sách -->
+                <!-- Nhóm 3: Khoảng ngân sách (cho nhập khoảng giá Từ - Đến) -->
                 <div class="pt-5 border-t border-slate-100 dark:border-slate-800">
                     <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5 flex items-center gap-1.5">
                         <i class="fa-solid fa-wallet text-brand-500"></i>
-                        <span>Khoảng ngân sách</span>
+                        <span>Khoảng ngân sách (VNĐ)</span>
                     </h3>
-                    <div id="priceChipsContainer" class="grid grid-cols-2 gap-1.5"></div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Từ giá</label>
+                            <input type="number" id="minPriceInput" min="0" step="50000" placeholder="VD: 200000"
+                                class="w-full h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/35">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-slate-400 mb-1">Đến giá</label>
+                            <input type="number" id="maxPriceInput" min="0" step="50000" placeholder="VD: 2000000"
+                                class="w-full h-9 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/35">
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Nhóm 4: Thời hạn bảo hành -->
@@ -199,7 +207,7 @@
                         <thead class="bg-slate-50/90 dark:bg-slate-800/70 text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-bold border-b border-slate-100 dark:border-slate-800">
                             <tr>
                                 <th class="py-3.5 px-5">Hạng Mục / Linh Kiện</th>
-                                <th class="py-3.5 px-4">Phân Loại</th>
+                                <th class="py-3.5 px-4 text-center">Tình Trạng</th>
                                 <th class="py-3.5 px-4">Dòng Máy</th>
                                 <th class="py-3.5 px-4 text-center">Bảo Hành</th>
                                 <th class="py-3.5 px-4 text-right">Giá Trọn Gói</th>
@@ -285,7 +293,8 @@
         search: '',
         brand: '',
         category: '',
-        priceRange: 'all',
+        minPrice: '',
+        maxPrice: '',
         minWarranty: 0,
         sort: 'default',
         viewMode: 'table'
@@ -343,10 +352,13 @@
         return device.includes(target) || name.includes(target);
     }
 
-    function matchPrice(item, priceKey) {
-        const range = PRICE_RANGES.find(r => r.key === priceKey) || PRICE_RANGES[0];
+    function matchPrice(item) {
         const p = Number(item.gia_tron_goi || 0);
-        return p >= range.min && p <= range.max;
+        const minV = state.minPrice !== '' && !Number.isNaN(Number(state.minPrice)) ? Number(state.minPrice) : null;
+        const maxV = state.maxPrice !== '' && !Number.isNaN(Number(state.maxPrice)) ? Number(state.maxPrice) : null;
+        if (minV !== null && p < minV) return false;
+        if (maxV !== null && p > maxV) return false;
+        return true;
     }
 
     function matchSearch(item, q) {
@@ -363,7 +375,7 @@
             if (ignoreKey !== 'search' && !matchSearch(item, state.search)) return false;
             if (ignoreKey !== 'brand' && !matchBrand(item, state.brand)) return false;
             if (ignoreKey !== 'category' && state.category && item.nhom_dich_vu !== state.category) return false;
-            if (ignoreKey !== 'price' && !matchPrice(item, state.priceRange)) return false;
+            if (ignoreKey !== 'price' && !matchPrice(item)) return false;
             if (ignoreKey !== 'warranty' && state.minWarranty > 0 && Number(item.thoi_han_bao_hanh_thang) < state.minWarranty) return false;
             return true;
         });
@@ -371,9 +383,15 @@
 
     function sortItems(list) {
         const arr = [...list];
-        if (state.sort === 'price_asc') arr.sort((a, b) => a.gia_tron_goi - b.gia_tron_goi);
-        else if (state.sort === 'price_desc') arr.sort((a, b) => b.gia_tron_goi - a.gia_tron_goi);
-        else if (state.sort === 'warranty_desc') arr.sort((a, b) => b.thoi_han_bao_hanh_thang - a.thoi_han_bao_hanh_thang);
+        // Luôn xếp linh kiện Sẵn hàng lên trên, Hết hàng xuống cuối cùng danh sách
+        arr.sort((a, b) => {
+            const availDiff = (b.san_hang ? 1 : 0) - (a.san_hang ? 1 : 0);
+            if (availDiff !== 0) return availDiff;
+            if (state.sort === 'price_asc') return a.gia_tron_goi - b.gia_tron_goi;
+            if (state.sort === 'price_desc') return b.gia_tron_goi - a.gia_tron_goi;
+            if (state.sort === 'warranty_desc') return b.thoi_han_bao_hanh_thang - a.thoi_han_bao_hanh_thang;
+            return 0;
+        });
         return arr;
     }
 
@@ -478,30 +496,8 @@
         });
     }
 
-    // 3. Khoảng ngân sách & Thời hạn bảo hành
+    // 3. Thời hạn bảo hành
     function renderPriceAndWarrantyChips() {
-        const priceBox = document.getElementById('priceChipsContainer');
-        priceBox.innerHTML = PRICE_RANGES.map(p => {
-            const active = state.priceRange === p.key;
-            const spanCls = p.spanFull ? 'col-span-2' : '';
-            const cls = active
-                ? 'bg-brand-50 dark:bg-brand-950/60 text-brand-700 dark:text-sky-300 border-brand-300 dark:border-brand-700 font-bold shadow-2xs'
-                : 'bg-slate-50/90 dark:bg-slate-800/70 text-slate-600 dark:text-slate-300 border-slate-200/80 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 font-medium';
-            return `
-                <button type="button" data-price="${esc(p.key)}"
-                    class="${spanCls} px-2.5 py-2 rounded-xl border text-xs text-center transition cursor-pointer ${cls}">
-                    ${esc(p.label)}
-                </button>
-            `;
-        }).join('');
-
-        priceBox.querySelectorAll('button').forEach(btn => {
-            btn.addEventListener('click', () => {
-                state.priceRange = btn.getAttribute('data-price') || 'all';
-                renderAll();
-            });
-        });
-
         const warrantyBox = document.getElementById('warrantyChipsContainer');
         warrantyBox.innerHTML = WARRANTY_OPTIONS.map(w => {
             const active = state.minWarranty === w.key;
@@ -529,9 +525,18 @@
         if (state.search) tags.push({ label: `Từ khóa: "${state.search}"`, clear: () => { state.search = ''; document.getElementById('filterSearchInput').value = ''; } });
         if (state.brand) tags.push({ label: `Thiết bị: ${state.brand}`, clear: () => { state.brand = ''; } });
         if (state.category) tags.push({ label: `Dịch vụ: ${state.category}`, clear: () => { state.category = ''; } });
-        if (state.priceRange !== 'all') {
-            const pr = PRICE_RANGES.find(r => r.key === state.priceRange);
-            if (pr) tags.push({ label: `Giá: ${pr.label}`, clear: () => { state.priceRange = 'all'; } });
+        if (state.minPrice !== '' || state.maxPrice !== '') {
+            const minTxt = state.minPrice !== '' ? formatVnd(state.minPrice) : '0đ';
+            const maxTxt = state.maxPrice !== '' ? formatVnd(state.maxPrice) : 'trở lên';
+            tags.push({
+                label: `Giá: ${minTxt} – ${maxTxt}`,
+                clear: () => {
+                    state.minPrice = '';
+                    state.maxPrice = '';
+                    document.getElementById('minPriceInput').value = '';
+                    document.getElementById('maxPriceInput').value = '';
+                }
+            });
         }
         if (state.minWarranty > 0) {
             const wo = WARRANTY_OPTIONS.find(w => w.key === state.minWarranty);
@@ -575,8 +580,6 @@
 
     function renderResults() {
         const filtered = sortItems(getFilteredItems(null));
-        document.getElementById('resultCount').textContent = filtered.length;
-        document.getElementById('totalCount').textContent = ALL_ITEMS.length;
 
         // Cập nhật thanh thống kê nhanh ở cột trái
         if (filtered.length > 0) {
@@ -618,9 +621,13 @@
                 const bhBadge = item.thoi_han_bao_hanh_thang > 0
                     ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/60 text-brand-700 dark:text-sky-300 border border-blue-200/80 dark:border-blue-800/70">${item.thoi_han_bao_hanh_thang} Tháng</span>`
                     : `<span class="text-xs text-slate-400">Không BH</span>`;
-                const bookingTarget = encodeURIComponent(item.dong_may_tuong_thich || item.ten_linh_kien);
+                const stockBadge = item.san_hang
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Sẵn hàng</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border border-rose-200/80"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Hết hàng</span>`;
+                const bookingDevice = encodeURIComponent(item.dong_may_tuong_thich || '');
+                const bookingService = encodeURIComponent(item.ten_linh_kien || '');
                 return `
-                    <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition">
+                    <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/50 transition ${!item.san_hang ? 'opacity-70' : ''}">
                         <td class="py-3.5 px-5">
                             <div class="flex items-center gap-3">
                                 <button type="button" onclick="openPricingLightbox(${item.id})" title="Bấm xem ảnh lớn & chi tiết" class="relative group/thumb flex-shrink-0 rounded-xl overflow-hidden cursor-zoom-in">
@@ -634,11 +641,7 @@
                                 </div>
                             </div>
                         </td>
-                        <td class="py-3.5 px-4">
-                            <span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 whitespace-nowrap">
-                                ${esc(item.nhom_dich_vu)}
-                            </span>
-                        </td>
+                        <td class="py-3.5 px-4 text-center whitespace-nowrap">${stockBadge}</td>
                         <td class="py-3.5 px-4 text-xs font-medium text-slate-600 dark:text-slate-400 whitespace-nowrap">
                             ${esc(item.dong_may_tuong_thich || 'Đa dòng máy')}
                         </td>
@@ -647,7 +650,7 @@
                             ${formatVnd(item.gia_tron_goi)}
                         </td>
                         <td class="py-3.5 px-5 text-center whitespace-nowrap">
-                            <a href="/dat-lich?device=${bookingTarget}"
+                            <a href="/dat-lich?device=${bookingDevice}&service=${bookingService}"
                                 class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs transition shadow-xs inline-block">
                                 Đặt lịch
                             </a>
@@ -662,21 +665,22 @@
                 const bhTag = item.thoi_han_bao_hanh_thang > 0
                     ? `<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-brand-600/95 text-white text-[10px] font-bold shadow pointer-events-none">BH ${item.thoi_han_bao_hanh_thang}T</span>`
                     : `<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 text-slate-200 text-[10px] font-semibold pointer-events-none">Không BH</span>`;
-                const bookingTarget = encodeURIComponent(item.dong_may_tuong_thich || item.ten_linh_kien);
+                const bookingDevice = encodeURIComponent(item.dong_may_tuong_thich || '');
+                const bookingService = encodeURIComponent(item.ten_linh_kien || '');
+                const stockLabel = item.san_hang
+                    ? '<span class="text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">● Sẵn hàng</span>'
+                    : '<span class="text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">● Hết hàng</span>';
                 return `
-                    <div class="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/40 hover:border-brand-400 dark:hover:border-sky-600 hover:shadow-md transition flex flex-col justify-between group">
+                    <div class="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/40 dark:bg-slate-800/40 hover:border-brand-400 dark:hover:border-sky-600 hover:shadow-md transition flex flex-col justify-between group ${!item.san_hang ? 'opacity-75' : ''}">
                         <div>
-                            <div onclick="openPricingLightbox(${item.id})" role="button" tabindex="0" title="Bấm để xem ảnh lớn & cấu thành giá"
+                            <div onclick="openPricingLightbox(${item.id})" role="button" tabindex="0" title="Bấm để xem ảnh lớn"
                                 class="relative w-full h-32 rounded-xl overflow-hidden mb-3 bg-slate-900 cursor-zoom-in group/img">
                                 <img src="${esc(item.image)}" alt="${esc(item.ten_linh_kien)}"
                                     class="w-full h-full object-cover group-hover/img:scale-105 transition-transform duration-300"
                                     loading="lazy" onerror="this.onerror=null;this.src='/images/services/sua-mainboard.jpg';">
                                 ${bhTag}
-                                <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded-lg bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-white text-[10px] font-bold shadow inline-flex items-center gap-1 opacity-0 group-hover/img:opacity-100 transition pointer-events-none">
-                                    <i class="fa-solid fa-magnifying-glass-plus text-brand-600 dark:text-sky-400"></i> Xem ảnh
-                                </span>
                             </div>
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-sky-400">${esc(item.nhom_dich_vu)}</span>
+                            ${stockLabel}
                             <h3 onclick="openPricingLightbox(${item.id})" class="font-bold text-slate-900 dark:text-white hover:text-brand-600 dark:hover:text-sky-400 text-sm mt-0.5 line-clamp-2 cursor-pointer transition">${esc(item.ten_linh_kien)}</h3>
                             <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center justify-between gap-2">
                                 <span class="truncate">${esc(item.dong_may_tuong_thich || 'Đa dòng máy')}</span>
@@ -688,7 +692,7 @@
                                 <span class="block text-[9px] uppercase font-semibold text-slate-400">Giá trọn gói</span>
                                 <span class="font-black text-brand-600 dark:text-sky-400 text-base">${formatVnd(item.gia_tron_goi)}</span>
                             </div>
-                            <a href="/dat-lich?device=${bookingTarget}"
+                            <a href="/dat-lich?device=${bookingDevice}&service=${bookingService}"
                                 class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs shadow-xs transition">
                                 Đặt lịch
                             </a>
@@ -718,6 +722,15 @@
         renderAll();
     });
 
+    document.getElementById('minPriceInput').addEventListener('input', function (e) {
+        state.minPrice = e.target.value.trim();
+        renderAll();
+    });
+    document.getElementById('maxPriceInput').addEventListener('input', function (e) {
+        state.maxPrice = e.target.value.trim();
+        renderAll();
+    });
+
     document.getElementById('filterSortSelect').addEventListener('change', function (e) {
         state.sort = e.target.value;
         renderResults();
@@ -739,10 +752,13 @@
         state.search = '';
         state.brand = '';
         state.category = '';
-        state.priceRange = 'all';
+        state.minPrice = '';
+        state.maxPrice = '';
         state.minWarranty = 0;
         state.sort = 'default';
         document.getElementById('filterSearchInput').value = '';
+        document.getElementById('minPriceInput').value = '';
+        document.getElementById('maxPriceInput').value = '';
         document.getElementById('filterSortSelect').value = 'default';
         renderAll();
     };
@@ -753,16 +769,14 @@
         const modal = document.getElementById('pricingLightboxModal');
         document.getElementById('plbImg').src = item.image;
         document.getElementById('plbImg').alt = item.ten_linh_kien;
-        document.getElementById('plbCat').textContent = item.nhom_dich_vu || 'Dịch vụ';
+        document.getElementById('plbCat').textContent = item.san_hang ? 'Sẵn hàng' : 'Hết hàng';
         document.getElementById('plbCode').textContent = item.ma_linh_kien || '';
         const bh = Number(item.thoi_han_bao_hanh_thang || 0);
         document.getElementById('plbWarranty').textContent = bh > 0 ? 'Bảo hành ' + bh + ' tháng' : 'Dịch vụ không vật tư';
         document.getElementById('plbTitle').textContent = item.ten_linh_kien;
         document.getElementById('plbDevice').textContent = 'Tương thích: ' + (item.dong_may_tuong_thich || 'Đa dòng máy');
         document.getElementById('plbTotal').textContent = formatVnd(item.gia_tron_goi);
-        document.getElementById('plbPart').textContent = Number(item.gia_ban_linh_kien || 0) > 0 ? formatVnd(item.gia_ban_linh_kien) : 'Không phát sinh linh kiện';
-        document.getElementById('plbLabor').textContent = formatVnd(item.tien_cong);
-        document.getElementById('plbBook').href = '/dat-lich?device=' + encodeURIComponent(item.dong_may_tuong_thich || item.ten_linh_kien || '');
+        document.getElementById('plbBook').href = '/dat-lich?device=' + encodeURIComponent(item.dong_may_tuong_thich || '') + '&service=' + encodeURIComponent(item.ten_linh_kien || '');
         modal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
     };
@@ -809,10 +823,8 @@
                     <span id="plbTotal" class="text-2xl font-black text-brand-600 dark:text-sky-400"></span>
                 </div>
             </div>
-            <div class="mt-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/80 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div><span class="text-slate-400 block text-[11px]">Chi phí linh kiện</span><span id="plbPart" class="font-bold text-slate-800 dark:text-slate-100 mt-0.5 block"></span></div>
-                <div><span class="text-slate-400 block text-[11px]">Tiền công kỹ thuật</span><span id="plbLabor" class="font-bold text-slate-800 dark:text-slate-100 mt-0.5 block"></span></div>
-                <div><span class="text-slate-400 block text-[11px]">Cam kết</span><span class="font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5 block">Kiểm tra 0đ • Lấy ngay</span></div>
+            <div class="mt-4 p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700/80 text-xs text-slate-600 dark:text-slate-300">
+                <i class="fa-solid fa-circle-check text-emerald-500 mr-1.5"></i>Đơn giá niêm yết trọn gói đã bao gồm linh kiện chính hãng và công thay thế.
             </div>
             <div class="mt-5 flex items-center justify-end gap-2">
                 <button type="button" onclick="closePricingLightbox()" class="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-bold transition cursor-pointer">Đóng</button>

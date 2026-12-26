@@ -1,6 +1,9 @@
 const pool = require('../config/db');
 const bcrypt = require('bcryptjs');
 
+const DAILY_WORK_RATE = 200000;
+const DEFAULT_PASSWORD = 'password';
+
 const taiKhoanModel = {
     async findByUsername(ten_dang_nhap) {
         const [rows] = await pool.query(
@@ -12,7 +15,7 @@ const taiKhoanModel = {
 
     async findById(id) {
         const [rows] = await pool.query(
-            'SELECT id, ten_dang_nhap, ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, thuong_moi_don, trang_thai, ngay_tao FROM nguoi_dung WHERE id = ?',
+            'SELECT id, ten_dang_nhap, ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, thuong_moi_don, trang_thai, can_doi_mat_khau, ngay_tao FROM nguoi_dung WHERE id = ?',
             [id]
         );
         return rows[0] || null;
@@ -20,7 +23,7 @@ const taiKhoanModel = {
 
     async getAllUsers() {
         const [rows] = await pool.query(
-            'SELECT id, ten_dang_nhap, ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, thuong_moi_don, trang_thai, ngay_tao FROM nguoi_dung ORDER BY id ASC'
+            'SELECT id, ten_dang_nhap, ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, thuong_moi_don, trang_thai, can_doi_mat_khau, ngay_tao FROM nguoi_dung ORDER BY id ASC'
         );
         return rows;
     },
@@ -36,37 +39,55 @@ const taiKhoanModel = {
         return rows;
     },
 
-    async createUser({ ten_dang_nhap, mat_khau, ho_ten, so_dien_thoai, vai_tro, luong_co_ban = 0, phan_tram_hoa_hong = 0, thuong_moi_don = 15000 }) {
+    async createUser({ ten_dang_nhap, mat_khau = DEFAULT_PASSWORD, ho_ten, so_dien_thoai, vai_tro, luong_co_ban = 0, phan_tram_hoa_hong = 0 }) {
+        const rawPass = (mat_khau && mat_khau.trim()) ? mat_khau.trim() : DEFAULT_PASSWORD;
         const salt = await bcrypt.genSalt(10);
-        const hashedPassword = await bcrypt.hash(mat_khau, salt);
+        const hashedPassword = await bcrypt.hash(rawPass, salt);
+        const mustChange = rawPass === DEFAULT_PASSWORD ? 1 : 0;
+        const hh = vai_tro === 'KY_THUAT' ? Number(phan_tram_hoa_hong || 0) : 0;
+
         const [result] = await pool.query(
-            `INSERT INTO nguoi_dung (ten_dang_nhap, mat_khau, ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, thuong_moi_don, trang_thai)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'HOAT_DONG')`,
-            [ten_dang_nhap, hashedPassword, ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, thuong_moi_don]
+            `INSERT INTO nguoi_dung (ten_dang_nhap, mat_khau, ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, thuong_moi_don, trang_thai, can_doi_mat_khau)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 0, 'HOAT_DONG', ?)`,
+            [ten_dang_nhap, hashedPassword, ho_ten, so_dien_thoai, vai_tro, luong_co_ban, hh, mustChange]
         );
         return result.insertId;
     },
 
-    async updateUser(id, { ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, thuong_moi_don, mat_khau, trang_thai }) {
-        let sql = `UPDATE nguoi_dung SET ho_ten = ?, so_dien_thoai = ?, vai_tro = ?, luong_co_ban = ?, phan_tram_hoa_hong = ?, thuong_moi_don = ?`;
-        const params = [ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, thuong_moi_don];
+    async updateUser(id, { ho_ten, so_dien_thoai, vai_tro, luong_co_ban, phan_tram_hoa_hong, trang_thai }) {
+        const hh = vai_tro === 'KY_THUAT' ? Number(phan_tram_hoa_hong || 0) : 0;
+        let sql = `UPDATE nguoi_dung SET ho_ten = ?, so_dien_thoai = ?, vai_tro = ?, luong_co_ban = ?, phan_tram_hoa_hong = ?, thuong_moi_don = 0`;
+        const params = [ho_ten, so_dien_thoai, vai_tro, luong_co_ban, hh];
 
         if (trang_thai) {
             sql += `, trang_thai = ?`;
             params.push(trang_thai);
         }
 
-        if (mat_khau && mat_khau.trim() !== '') {
-            const salt = await bcrypt.genSalt(10);
-            const hashedPassword = await bcrypt.hash(mat_khau, salt);
-            sql += `, mat_khau = ?`;
-            params.push(hashedPassword);
-        }
-
         sql += ` WHERE id = ?`;
         params.push(id);
 
         const [result] = await pool.query(sql, params);
+        return result.affectedRows > 0;
+    },
+
+    async resetPasswordToDefault(id) {
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(DEFAULT_PASSWORD, salt);
+        const [result] = await pool.query(
+            `UPDATE nguoi_dung SET mat_khau = ?, can_doi_mat_khau = 1 WHERE id = ?`,
+            [hashedPassword, id]
+        );
+        return result.affectedRows > 0;
+    },
+
+    async changePassword(id, newPassword) {
+        const salt = await bcrypt.genSalt(10);
+        const hashedPassword = await bcrypt.hash(newPassword, salt);
+        const [result] = await pool.query(
+            `UPDATE nguoi_dung SET mat_khau = ?, can_doi_mat_khau = 0 WHERE id = ?`,
+            [hashedPassword, id]
+        );
         return result.affectedRows > 0;
     },
 
@@ -80,11 +101,64 @@ const taiKhoanModel = {
         return result.affectedRows > 0;
     },
 
+    // ==========================================================
+    // CHẤM CÔNG HÀNG NGÀY & TIỀN PHẠT (200.000đ / ngày công)
+    // ==========================================================
+    async recordDailyAttendance(userId) {
+        const vnDate = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
+        await pool.query(
+            `INSERT IGNORE INTO cham_cong (nguoi_dung_id, ngay_lam, gio_dang_nhap, trang_thai, tien_phat)
+             VALUES (?, ?, NOW(), 'CHO_XAC_NHAN', 0)`,
+            [userId, vnDate]
+        );
+    },
+
+    async getAttendanceByUserAndMonth(userId, month, year) {
+        const [rows] = await pool.query(
+            `SELECT cc.*, nxn.ho_ten as ten_nguoi_xac_nhan
+             FROM cham_cong cc
+             LEFT JOIN nguoi_dung nxn ON cc.nguoi_xac_nhan_id = nxn.id
+             WHERE cc.nguoi_dung_id = ?
+               AND MONTH(cc.ngay_lam) = ?
+               AND YEAR(cc.ngay_lam) = ?
+             ORDER BY cc.ngay_lam DESC`,
+            [userId, month, year]
+        );
+        return rows;
+    },
+
+    async updateAttendanceRecord(id, { trang_thai, tien_phat = 0, ly_do_phat = null, nguoi_xac_nhan_id }) {
+        const [res] = await pool.query(
+            `UPDATE cham_cong
+             SET trang_thai = ?,
+                 tien_phat = ?,
+                 ly_do_phat = ?,
+                 nguoi_xac_nhan_id = ?
+             WHERE id = ?`,
+            [trang_thai, Math.max(0, Number(tien_phat || 0)), ly_do_phat ? ly_do_phat.trim() : null, nguoi_xac_nhan_id, id]
+        );
+        return res.affectedRows > 0;
+    },
+
+    async upsertManualAttendance({ nguoi_dung_id, ngay_lam, trang_thai = 'DA_XAC_NHAN', tien_phat = 0, ly_do_phat = null, nguoi_xac_nhan_id }) {
+        const [res] = await pool.query(
+            `INSERT INTO cham_cong (nguoi_dung_id, ngay_lam, gio_dang_nhap, trang_thai, tien_phat, ly_do_phat, nguoi_xac_nhan_id)
+             VALUES (?, ?, NOW(), ?, ?, ?, ?)
+             ON DUPLICATE KEY UPDATE
+                trang_thai = VALUES(trang_thai),
+                tien_phat = VALUES(tien_phat),
+                ly_do_phat = VALUES(ly_do_phat),
+                nguoi_xac_nhan_id = VALUES(nguoi_xac_nhan_id)`,
+            [nguoi_dung_id, ngay_lam, trang_thai, Math.max(0, Number(tien_phat || 0)), ly_do_phat ? ly_do_phat.trim() : null, nguoi_xac_nhan_id]
+        );
+        return res.affectedRows > 0;
+    },
+
     async getSystemConfig() {
         const [rows] = await pool.query('SELECT * FROM cau_hinh_he_thong WHERE id = 1');
         return rows[0] || {
             so_may_toi_da_moi_tho: 5,
-            so_tho_truc_lich_hen: 1,
+            so_tho_truc_lich_hen: 2,
             phi_kiem_tra_tu_choi: 50000
         };
     },
@@ -103,25 +177,13 @@ const taiKhoanModel = {
     },
 
     /**
-     * Tính lương theo tháng/năm
-     * Lễ tân: Lương cơ bản + (Thưởng/đơn × Số phiếu tiếp nhận bàn giao thành công có thu tiền)
-     * Kỹ thuật viên: Lương cơ bản + (% Hoa hồng × Tổng tiền công các phiếu thợ đó trực tiếp sửa bàn giao thành công)
-     * Lưu ý: Không cộng lương cứng cho tài khoản đã bị khóa (KHOA)
+     * Tính lương theo tháng/năm (mới):
+     * - Lễ tân & Quản lý: Lương cơ bản + (Ngày công xác nhận × 200.000đ) - Tiền phạt/bị trừ (KHÔNG hoa hồng đơn)
+     * - Kỹ thuật viên: Lương cơ bản + (Ngày công xác nhận × 200.000đ) + (% Hoa hồng × Tổng tiền công sửa chữa của người trực tiếp sửa) - Tiền phạt/bị trừ
      */
     async calculateMonthlyPayroll(month, year) {
-        const [users, [leTanStats], [kyThuatStats]] = await Promise.all([
+        const [users, [kyThuatStats], [attendanceStats]] = await Promise.all([
             this.getAllUsers(),
-            pool.query(
-                `SELECT nhan_vien_tiep_nhan_id as user_id, COUNT(*) as count
-                 FROM phieu_sua_chua
-                 WHERE trang_thai = 'DA_BAN_GIAO'
-                   AND la_bao_hanh_0d = 0
-                   AND (tong_tien_linh_kien + tong_tien_cong) > 0
-                   AND MONTH(ngay_ban_giao) = ?
-                   AND YEAR(ngay_ban_giao) = ?
-                 GROUP BY nhan_vien_tiep_nhan_id`,
-                [month, year]
-            ),
             pool.query(
                 `SELECT nhan_vien_sua_chua_id as user_id, COUNT(*) as count, COALESCE(SUM(tong_tien_cong), 0) as tong_cong
                  FROM phieu_sua_chua
@@ -132,54 +194,67 @@ const taiKhoanModel = {
                    AND YEAR(ngay_ban_giao) = ?
                  GROUP BY nhan_vien_sua_chua_id`,
                 [month, year]
+            ),
+            pool.query(
+                `SELECT nguoi_dung_id as user_id,
+                        SUM(CASE WHEN trang_thai = 'DA_XAC_NHAN' THEN 1 ELSE 0 END) as so_ngay_cong,
+                        SUM(CASE WHEN trang_thai = 'CHO_XAC_NHAN' THEN 1 ELSE 0 END) as so_ngay_cho_duyet,
+                        COALESCE(SUM(CASE WHEN trang_thai != 'TU_CHOI' THEN tien_phat ELSE 0 END), 0) as tong_tien_phat
+                 FROM cham_cong
+                 WHERE MONTH(ngay_lam) = ? AND YEAR(ngay_lam) = ?
+                 GROUP BY nguoi_dung_id`,
+                [month, year]
             )
         ]);
 
-        const leTanMap = new Map(leTanStats.map(r => [r.user_id, Number(r.count || 0)]));
         const kyThuatMap = new Map(kyThuatStats.map(r => [r.user_id, { count: Number(r.count || 0), tong_cong: Number(r.tong_cong || 0) }]));
+        const attMap = new Map(attendanceStats.map(r => [r.user_id, {
+            so_ngay_cong: Number(r.so_ngay_cong || 0),
+            so_ngay_cho_duyet: Number(r.so_ngay_cho_duyet || 0),
+            tong_tien_phat: Number(r.tong_tien_phat || 0)
+        }]));
 
         const payroll = [];
         for (const u of users) {
             let donThanhCong = 0;
             let tongTienCong = 0;
             let tienHoaHong = 0;
-            let tienThuongDon = 0;
 
-            if (u.vai_tro === 'LE_TAN') {
-                donThanhCong = leTanMap.get(u.id) || 0;
-                const mucThuong = u.thuong_moi_don !== null && u.thuong_moi_don !== undefined ? Number(u.thuong_moi_don) : 15000;
-                tienThuongDon = donThanhCong * mucThuong;
-            } else if (u.vai_tro === 'KY_THUAT') {
+            if (u.vai_tro === 'KY_THUAT') {
                 const stat = kyThuatMap.get(u.id);
                 donThanhCong = stat ? stat.count : 0;
                 tongTienCong = stat ? stat.tong_cong : 0;
                 tienHoaHong = Math.round((tongTienCong * Number(u.phan_tram_hoa_hong || 0)) / 100);
             }
 
-            // Bỏ qua tài khoản đã bị khóa và không có đơn phát sinh trong kỳ
-            if (u.trang_thai === 'KHOA' && donThanhCong === 0) {
+            const att = attMap.get(u.id) || { so_ngay_cong: 0, so_ngay_cho_duyet: 0, tong_tien_phat: 0 };
+            const tienNgayCong = att.so_ngay_cong * DAILY_WORK_RATE;
+            const tienPhat = att.tong_tien_phat;
+
+            if (u.trang_thai === 'KHOA' && donThanhCong === 0 && att.so_ngay_cong === 0 && att.so_ngay_cho_duyet === 0) {
                 continue;
             }
 
             const luongCoBan = u.trang_thai === 'HOAT_DONG' ? Number(u.luong_co_ban || 0) : 0;
-            const tongLuong = luongCoBan + tienHoaHong + tienThuongDon;
+            const tongLuong = Math.max(0, luongCoBan + tienNgayCong + tienHoaHong - tienPhat);
 
             payroll.push({
                 ...u,
                 luong_co_ban: luongCoBan,
+                so_ngay_cong: att.so_ngay_cong,
+                so_ngay_cho_duyet: att.so_ngay_cho_duyet,
+                tien_ngay_cong: tienNgayCong,
                 don_thanh_cong: donThanhCong,
                 tong_tien_cong: tongTienCong,
                 tien_hoa_hong: tienHoaHong,
-                tien_thuong_don: tienThuongDon,
+                tien_thuong_don: 0,
+                tien_phat: tienPhat,
                 tong_luong: tongLuong
             });
         }
         return payroll;
     },
 
-    /**
-     * Báo cáo tài chính Dashboard (chạy song song toàn bộ truy vấn)
-     */
     async getFinancialReport(month, year) {
         const start6m = new Date(year, month - 6, 1);
         const end6m = new Date(year, month, 1);

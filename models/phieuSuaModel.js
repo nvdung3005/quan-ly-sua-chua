@@ -5,7 +5,7 @@ const phieuSuaModel = {
     /**
      * Lấy danh sách phiếu sửa chữa kèm lọc
      */
-    async getAllTickets({ status = '', search = '', tuNgay = '', denNgay = '', techId = '', limit = 100 } = {}) {
+    async getAllTickets({ status = '', search = '', tuNgay = '', denNgay = '', techId = '', includeCompleted = false, limit = 150 } = {}) {
         let sql = `
             SELECT p.*, 
                    nv_tn.ho_ten as ten_nv_tiep_nhan,
@@ -20,22 +20,28 @@ const phieuSuaModel = {
             WHERE 1=1
         `;
         const params = [];
+        const cleanSearch = (search || '').trim();
 
-        if (status) {
-            if (status === 'CANH_BAO_24H') {
-                sql += ` AND p.trang_thai = 'CHO_KHACH_DUYET' AND TIMESTAMPDIFF(HOUR, p.thoi_diem_gui_bao_gia, NOW()) >= 24`;
-            } else if (status === 'CHO_TRA_MAY') {
-                sql += ` AND p.trang_thai IN ('HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA')`;
-            } else {
-                sql += ` AND p.trang_thai = ?`;
-                params.push(status);
+        if (cleanSearch !== '') {
+            // Tìm kiếm chính xác 100% theo Mã phiếu HOẶC SĐT trên toàn bộ dữ liệu cửa hàng
+            sql += ` AND (UPPER(p.ma_phieu) = UPPER(?) OR p.so_dien_thoai = ?)`;
+            params.push(cleanSearch, cleanSearch.replace(/\s+/g, ''));
+        } else {
+            if (status) {
+                if (status === 'CANH_BAO_24H') {
+                    sql += ` AND p.trang_thai = 'CHO_KHACH_DUYET' AND p.thoi_diem_khach_duyet IS NULL AND TIMESTAMPDIFF(HOUR, p.thoi_diem_gui_bao_gia, NOW()) >= 24`;
+                } else if (status === 'DA_DUYET_CHO_GIAO') {
+                    sql += ` AND p.trang_thai = 'CHO_KHACH_DUYET' AND p.thoi_diem_khach_duyet IS NOT NULL`;
+                } else if (status === 'CHO_TRA_MAY') {
+                    sql += ` AND p.trang_thai IN ('HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA')`;
+                } else {
+                    sql += ` AND p.trang_thai = ?`;
+                    params.push(status);
+                }
+            } else if (!includeCompleted) {
+                // Mặc định chỉ hiển thị các phiếu đang cần quản lý / xử lý (loại bỏ phiếu đã hoàn thành bàn giao)
+                sql += ` AND p.trang_thai != 'DA_BAN_GIAO'`;
             }
-        }
-
-        if (search && search.trim() !== '') {
-            const s = `%${search.trim()}%`;
-            sql += ` AND (p.ma_phieu LIKE ? OR p.ten_khach LIKE ? OR p.so_dien_thoai LIKE ? OR p.ten_thiet_bi LIKE ?)`;
-            params.push(s, s, s, s);
         }
 
         if (techId) {
@@ -53,7 +59,21 @@ const phieuSuaModel = {
             params.push(denNgay);
         }
 
-        sql += ` ORDER BY p.id DESC LIMIT ?`;
+        // Ưu tiên hiển thị theo thứ tự trạng thái: Quá hạn 24h -> Thợ từ chối -> Chờ thợ nhận -> Đang kiểm tra -> Chờ đóng gói -> Chờ bàn giao -> Khác
+        sql += ` ORDER BY
+            CASE
+                WHEN p.trang_thai = 'CHO_KHACH_DUYET' AND p.thoi_diem_khach_duyet IS NULL AND TIMESTAMPDIFF(HOUR, p.thoi_diem_gui_bao_gia, NOW()) >= 24 THEN 1
+                WHEN p.trang_thai = 'THO_TU_CHOI_CHO_GIAO_LAI' THEN 2
+                WHEN p.trang_thai = 'CHO_THO_NHAN' THEN 3
+                WHEN p.trang_thai = 'DANG_KIEM_TRA' THEN 4
+                WHEN p.trang_thai = 'KHACH_TU_CHOI_CHO_DONG_GOI' THEN 5
+                WHEN p.trang_thai IN ('HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA') THEN 6
+                WHEN p.trang_thai = 'CHO_KHACH_DUYET' THEN 7
+                WHEN p.trang_thai = 'DANG_SUA_CHUA' THEN 8
+                ELSE 9
+            END ASC,
+            p.id DESC
+            LIMIT ?`;
         params.push(Number(limit));
 
         const [rows] = await pool.query(sql, params);
@@ -84,10 +104,13 @@ const phieuSuaModel = {
 
         const [items] = await pool.query(
             `SELECT ct.*, 
-                    lk.ten_linh_kien, lk.ma_linh_kien, lk.nhom_dich_vu, lk.la_dich_vu_khong_vat_tu,
+                    COALESCE(lk.ten_linh_kien, ct.ten_dich_vu_khac, 'Dịch vụ sửa chữa khác') as ten_linh_kien,
+                    COALESCE(lk.ma_linh_kien, 'DV-KHAC') as ma_linh_kien,
+                    COALESCE(lk.nhom_dich_vu, 'Dịch vụ khác') as nhom_dich_vu,
+                    COALESCE(lk.la_dich_vu_khong_vat_tu, 1) as la_dich_vu_khong_vat_tu,
                     s.ma_serial
              FROM chi_tiet_phieu_sua ct
-             JOIN linh_kien_dich_vu lk ON ct.linh_kien_id = lk.id
+             LEFT JOIN linh_kien_dich_vu lk ON ct.linh_kien_id = lk.id
              LEFT JOIN serial_linh_kien s ON ct.serial_linh_kien_id = s.id
              WHERE ct.phieu_sua_id = ?`,
             [ticket.id]
@@ -136,14 +159,14 @@ const phieuSuaModel = {
      */
     async createTicket({
         ten_khach, so_dien_thoai, ten_thiet_bi, imei_thiet_bi, mat_khau_man_hinh,
-        phu_kien_kem_theo, mo_ta_loi_ban_dau, anh_tiep_nhan = '', hen_tra_du_kien,
+        phu_kien_kem_theo, tinh_trang_ngoai_quan = null, sao_luu_du_lieu = 'RUI_RO',
+        mo_ta_loi_ban_dau, anh_tiep_nhan = '', hen_tra_du_kien,
         nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id, lich_hen_id = null
     }) {
         const conn = await pool.getConnection();
         try {
             await conn.beginTransaction();
 
-            // Kiểm tra xem thợ có bị quá tải không (>= maxMay)
             const [configs] = await conn.query('SELECT so_may_toi_da_moi_tho FROM cau_hinh_he_thong WHERE id = 1');
             const maxMay = configs[0] ? Number(configs[0].so_may_toi_da_moi_tho || 5) : 5;
 
@@ -162,29 +185,32 @@ const phieuSuaModel = {
                 throw new Error(`Kỹ thuật viên đã đạt giới hạn tối đa (${maxMay}/${maxMay} máy). Vui lòng phân công cho thợ khác!`);
             }
 
-            // Sinh mã phiếu SC{YEAR}-xxx an toàn không trùng lặp
-            const year = new Date().getFullYear();
-            const prefix = `SC${year}-`;
+            // Sinh mã phiếu SC{YYYY}-{DD}{MM}{3 số thứ tự tăng dần mỗi ngày}
+            const vnDateStr = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' });
+            const [dd, mm, yyyy] = vnDateStr.split('/');
+            const dayPrefix = `SC${yyyy}-${dd}${mm}`;
             const [maxRow] = await conn.query(
-                `SELECT MAX(CAST(SUBSTRING_INDEX(ma_phieu, '-', -1) AS UNSIGNED)) as max_seq
+                `SELECT MAX(CAST(RIGHT(ma_phieu, 3) AS UNSIGNED)) as max_seq
                  FROM phieu_sua_chua
                  WHERE ma_phieu LIKE ? FOR UPDATE`,
-                [`${prefix}%`]
+                [`${dayPrefix}%`]
             );
             const nextSeq = Number(maxRow[0].max_seq || 0) + 1;
-            const ma_phieu = `${prefix}${String(nextSeq).padStart(3, '0')}`;
+            const ma_phieu = `${dayPrefix}${String(nextSeq).padStart(3, '0')}`;
 
             const [res] = await conn.query(
                 `INSERT INTO phieu_sua_chua (
                     ma_phieu, loai_phieu, lich_hen_id, ten_khach, so_dien_thoai,
                     ten_thiet_bi, imei_thiet_bi, mat_khau_man_hinh, phu_kien_kem_theo,
+                    tinh_trang_ngoai_quan, sao_luu_du_lieu,
                     mo_ta_loi_ban_dau, anh_tiep_nhan, hen_tra_du_kien,
                     nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id, trang_thai
-                ) VALUES (?, 'SUA_CHUA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CHO_THO_NHAN')`,
+                ) VALUES (?, 'SUA_CHUA', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'CHO_THO_NHAN')`,
                 [
                     ma_phieu, lich_hen_id || null, ten_khach, so_dien_thoai,
                     ten_thiet_bi, imei_thiet_bi || null, mat_khau_man_hinh || null,
-                    phu_kien_kem_theo || null, mo_ta_loi_ban_dau, anh_tiep_nhan || null,
+                    phu_kien_kem_theo || null, tinh_trang_ngoai_quan || null, sao_luu_du_lieu || 'RUI_RO',
+                    mo_ta_loi_ban_dau, anh_tiep_nhan || null,
                     hen_tra_du_kien, nhan_vien_tiep_nhan_id, nhan_vien_kiem_tra_id
                 ]
             );
@@ -301,13 +327,18 @@ const phieuSuaModel = {
                 throw new Error('Không có hạng mục nào được khách đồng ý sửa chữa!');
             }
 
-            // Giữ chỗ kho (kiểm tra đủ tồn khả dụng)
-            await khoModel.reserveStock(items, conn);
+            // Giữ chỗ các linh kiện vật lý (bỏ qua dịch vụ "Khác" có linh_kien_id = null)
+            const physicalItems = items.filter(it => it.linh_kien_id);
+            if (physicalItems.length > 0) {
+                await khoModel.reserveStock(physicalItems, conn);
+            }
 
             // Chuyển trạng thái sang DANG_SUA_CHUA
             await conn.query(
                 `UPDATE phieu_sua_chua 
-                 SET nhan_vien_sua_chua_id = ?, trang_thai = 'DANG_SUA_CHUA' 
+                 SET nhan_vien_sua_chua_id = ?,
+                     trang_thai = 'DANG_SUA_CHUA',
+                     thoi_diem_khach_duyet = COALESCE(thoi_diem_khach_duyet, NOW())
                  WHERE id = ?`,
                 [thợ_id, ticketId]
             );
@@ -383,18 +414,26 @@ const phieuSuaModel = {
      * Lễ tân xử lý cảnh báo quá 24h: xác nhận sửa hộ khách
      */
     async xacNhanSuaHoKhach(ticketId, selectedItemIds) {
-        const [ticket] = await pool.query('SELECT ma_phieu FROM phieu_sua_chua WHERE id = ?', [ticketId]);
+        const [ticket] = await pool.query('SELECT id, ma_phieu FROM phieu_sua_chua WHERE id = ?', [ticketId]);
         if (ticket.length === 0) throw new Error('Không tìm thấy phiếu');
+
+        let finalIds = Array.isArray(selectedItemIds) ? selectedItemIds.filter(Boolean) : [];
+        if (finalIds.length === 0) {
+            const [agreedRows] = await pool.query('SELECT id FROM chi_tiet_phieu_sua WHERE phieu_sua_id = ? AND khach_dong_y = 1', [ticketId]);
+            if (agreedRows.length > 0) finalIds = agreedRows.map(r => r.id);
+            else {
+                const [allRows] = await pool.query('SELECT id FROM chi_tiet_phieu_sua WHERE phieu_sua_id = ?', [ticketId]);
+                finalIds = allRows.map(r => r.id);
+            }
+        }
+
         const khachHangModel = require('./khachHangModel');
         return await khachHangModel.handleQuoteResponse(ticket[0].ma_phieu, {
             action: 'DONG_Y',
-            selectedItemIds
+            selectedItemIds: finalIds
         });
     },
 
-    /**
-     * Lễ tân xử lý cảnh báo quá 24h: khách từ chối sửa qua điện thoại
-     */
     async chuyenDongGoiTraKhach(ticketId) {
         const [ticket] = await pool.query('SELECT ma_phieu FROM phieu_sua_chua WHERE id = ?', [ticketId]);
         if (ticket.length === 0) throw new Error('Không tìm thấy phiếu');
@@ -405,21 +444,27 @@ const phieuSuaModel = {
     },
 
     /**
-     * Lịch hẹn: Lấy danh sách lịch hẹn
+     * Lịch hẹn: Hỗ trợ tìm kiếm chính xác 100% theo mã lịch hẹn hoặc SĐT;
+     * mặc định ẩn các lịch DA_LAP_PHIEU / DA_HUY của ngày cũ và xếp đúng thứ tự trạng thái
      */
     async getAllAppointments({ status = '', search = '' } = {}) {
         let sql = 'SELECT * FROM lich_hen WHERE 1=1';
         const params = [];
-        if (status) {
-            sql += ' AND trang_thai = ?';
-            params.push(status);
+        const cleanSearch = (search || '').trim();
+
+        if (cleanSearch !== '') {
+            sql += ' AND (UPPER(ma_lich_hen) = UPPER(?) OR so_dien_thoai = ?)';
+            params.push(cleanSearch, cleanSearch.replace(/\s+/g, ''));
+        } else {
+            if (status) {
+                sql += ' AND trang_thai = ?';
+                params.push(status);
+            }
+            // Những lịch đã lập phiếu hoặc đã hủy hết ngày sẽ không hiển thị
+            sql += " AND NOT (trang_thai IN ('DA_LAP_PHIEU', 'DA_HUY') AND ngay_hen < CURDATE())";
         }
-        if (search) {
-            sql += ' AND (ma_lich_hen LIKE ? OR ten_khach LIKE ? OR so_dien_thoai LIKE ?)';
-            const s = `%${search.trim()}%`;
-            params.push(s, s, s);
-        }
-        sql += ' ORDER BY ngay_hen DESC, khung_gio ASC';
+
+        sql += ` ORDER BY FIELD(trang_thai, 'CHO_XAC_NHAN', 'DA_XAC_NHAN', 'DA_LAP_PHIEU', 'DA_HUY') ASC, ngay_hen ASC, khung_gio ASC`;
         const [rows] = await pool.query(sql, params);
         return rows;
     },

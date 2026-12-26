@@ -291,115 +291,85 @@
                                         <% }) %>
                                     </div>
 
-                                    <!-- B. THÂN THẺ: TRÁI LÀ ẢNH NGOẠI QUAN + PHẢI LÀ 3 Ô THÔNG TIN TÁCH MỤC RÕ RÀNG -->
-                                    <div class="p-5 grid grid-cols-1 lg:grid-cols-12 gap-5">
-                                        <!-- Cột trái (4/12): Thư viện ảnh chụp ngoại quan máy lúc tiếp nhận -->
-                                        <div class="lg:col-span-4 flex flex-col gap-2.5">
-                                            <div class="flex items-center justify-between text-[10.5px] font-extrabold uppercase tracking-wider text-slate-400">
-                                                <span class="flex items-center gap-1.5"><i class="fa-solid fa-camera text-brand-500"></i>Ảnh ngoại quan lúc nhận</span>
-                                                <span class="text-brand-600 dark:text-sky-400 font-bold normal-case"><%= rawPhotos.length %> ảnh</span>
+                                    <!-- B. THÂN THẺ: THÔNG TIN KỸ THUẬT THIẾT BỊ + ẢNH NGOẠI QUAN THU NHỎ (KHÔNG HIỆN THÔNG TIN KHÁCH & LỄ TÂN) -->
+                                    <div class="p-5 flex flex-col gap-4">
+                                        <!-- Hàng trên: Thông số máy + Truy cập PIN + Ảnh ngoại quan thu nhỏ -->
+                                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 text-xs">
+                                            <!-- Ô 1: Thiết bị & IMEI -->
+                                            <div class="lg:col-span-4 p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
+                                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-sky-400 flex items-center gap-1.5">
+                                                    <i class="fa-solid fa-mobile-screen-button"></i>
+                                                    <span>Thông tin thiết bị</span>
+                                                </div>
+                                                <div class="font-black text-sm text-slate-900 dark:text-white"><%= ticket.ten_thiet_bi %></div>
+                                                <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px]">
+                                                    <span class="text-slate-400">IMEI / SN:</span>
+                                                    <span class="font-mono font-bold text-slate-700 dark:text-slate-200"><%= ticket.imei_thiet_bi || 'Không ghi nhận' %></span>
+                                                </div>
                                             </div>
 
-                                            <!-- Ảnh chính lớn -->
-                                            <button type="button" onclick="openKtPhotoLightbox(<%= ticket.id %>, 0)"
-                                                class="group relative w-full aspect-[4/3] rounded-2xl overflow-hidden border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 cursor-pointer">
-                                                <img src="<%= rawPhotos[0] %>" alt="Ảnh máy <%= ticket.ten_thiet_bi %>" loading="lazy"
-                                                    onerror="this.onerror=null;this.src='/images/services/thay-man-hinh.jpg';"
-                                                    class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
-                                                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent"></div>
-                                                <span class="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/90 dark:bg-slate-900/90 text-slate-800 dark:text-white flex items-center justify-center text-xs shadow opacity-90 group-hover:scale-110 transition">
-                                                    <i class="fa-solid fa-magnifying-glass-plus"></i>
-                                                </span>
-                                                <div class="absolute bottom-2 left-2.5 right-2.5 text-left text-white">
-                                                    <div class="text-[11px] font-bold leading-tight truncate"><%= ticket.ten_thiet_bi %></div>
-                                                    <div class="text-[10px] text-slate-200/90"><%= photoLabels[0] %></div>
+                                            <!-- Ô 2: Truy cập máy & Phụ kiện -->
+                                            <div class="lg:col-span-4 p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-1.5">
+                                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
+                                                    <i class="fa-solid fa-key"></i>
+                                                    <span>Truy cập &amp; Phụ kiện</span>
                                                 </div>
-                                            </button>
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <span class="text-slate-500 dark:text-slate-400">Mật khẩu / PIN:</span>
+                                                    <span class="px-2 py-0.5 rounded-lg bg-amber-100/80 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-mono font-black text-xs border border-amber-200/70 dark:border-amber-800">
+                                                        <%= ticket.mat_khau_man_hinh || 'Không khóa' %>
+                                                    </span>
+                                                </div>
+                                                <div class="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300 pt-1 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px]">
+                                                    <span class="text-slate-400">Phụ kiện kèm:</span>
+                                                    <span class="font-semibold text-slate-800 dark:text-slate-100 truncate"><%= ticket.phu_kien_kem_theo || 'Không có' %></span>
+                                                </div>
+                                            </div>
 
-                                            <!-- Hàng thumbnail góc chụp phụ -->
-                                            <% if (rawPhotos.length > 1) { %>
-                                                <div class="grid grid-cols-3 gap-2">
-                                                    <% rawPhotos.slice(0, 3).forEach((src, pIdx) => { %>
+                                            <!-- Ô 3: Ảnh ngoại quan thu nhỏ (bấm để phóng to) -->
+                                            <div class="lg:col-span-4 p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800">
+                                                <div class="flex items-center justify-between text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-2">
+                                                    <span class="flex items-center gap-1"><i class="fa-solid fa-camera text-brand-500"></i>Ảnh ngoại quan (<%= rawPhotos.length %>)</span>
+                                                    <span class="text-[9.5px] font-normal normal-case">Bấm để phóng to</span>
+                                                </div>
+                                                <div class="flex items-center gap-2 overflow-x-auto">
+                                                    <% rawPhotos.slice(0, 4).forEach((src, pIdx) => { %>
                                                         <button type="button" onclick="openKtPhotoLightbox(<%= ticket.id %>, <%= pIdx %>)"
-                                                            class="group relative aspect-[4/3] rounded-xl overflow-hidden border <%= pIdx === 0 ? 'border-brand-500 ring-1 ring-brand-400/50' : 'border-slate-200 dark:border-slate-700 hover:border-brand-400' %> bg-slate-100 dark:bg-slate-800 cursor-pointer"
+                                                            class="group relative w-14 h-14 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-brand-500 bg-slate-100 dark:bg-slate-800 flex-shrink-0 cursor-pointer"
                                                             title="Xem <%= photoLabels[pIdx] || ('Ảnh ' + (pIdx + 1)) %>">
-                                                            <img src="<%= src %>" alt="Góc <%= pIdx + 1 %>" loading="lazy"
+                                                            <img src="<%= src %>" alt="Ảnh <%= pIdx + 1 %>" loading="lazy"
                                                                 onerror="this.onerror=null;this.src='/images/services/thay-man-hinh.jpg';"
-                                                                class="w-full h-full object-cover group-hover:scale-105 transition">
-                                                            <span class="absolute bottom-0.5 right-1 px-1 rounded bg-slate-950/70 text-white text-[9px] font-bold"><%= pIdx + 1 %></span>
+                                                                class="w-full h-full object-cover group-hover:scale-110 transition">
                                                         </button>
                                                     <% }) %>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Mô tả lỗi & Kết luận chẩn đoán -->
+                                        <div class="p-3.5 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 text-xs space-y-2">
+                                            <div>
+                                                <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5 mb-1">
+                                                    <i class="fa-solid fa-stethoscope"></i>
+                                                    <span>Tình trạng lỗi cần kiểm tra / sửa chữa</span>
+                                                </div>
+                                                <p class="text-slate-800 dark:text-slate-100 font-semibold leading-relaxed"><%= ticket.mo_ta_loi_ban_dau %></p>
+                                                <% if (ticket.tinh_trang_ngoai_quan) { %>
+                                                    <p class="text-[11px] text-slate-500 mt-1">Ngoại quan: <%= ticket.tinh_trang_ngoai_quan %></p>
+                                                <% } %>
+                                            </div>
+                                            <% if (ticket.ket_luan_kiem_tra) { %>
+                                                <div class="pt-2 border-t border-rose-200/60 dark:border-rose-900/50">
+                                                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-700 dark:text-sky-400 block mb-0.5">
+                                                        <i class="fa-solid fa-clipboard-check mr-1"></i>Kết luận chẩn đoán kỹ thuật:
+                                                    </span>
+                                                    <p class="text-slate-700 dark:text-slate-200 font-medium leading-relaxed"><%= ticket.ket_luan_kiem_tra %></p>
                                                 </div>
                                             <% } %>
                                         </div>
 
-                                        <!-- Cột phải (8/12): Chi tiết chia thành 3 ô tách bạch + khu vực thao tác -->
-                                        <div class="lg:col-span-8 flex flex-col justify-between gap-4">
-                                            <!-- 2 ô trên: Thiết bị & Khách hàng | Mật khẩu PIN & Tiếp nhận -->
-                                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                                                <!-- Ô 1: Thiết bị & Khách hàng -->
-                                                <div class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-2">
-                                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-brand-600 dark:text-sky-400 flex items-center gap-1.5">
-                                                        <i class="fa-solid fa-mobile-screen-button"></i>
-                                                        <span>Thiết bị &amp; Khách hàng</span>
-                                                    </div>
-                                                    <div class="font-black text-sm text-slate-900 dark:text-white"><%= ticket.ten_thiet_bi %></div>
-                                                    <div class="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
-                                                        <span class="truncate"><i class="fa-regular fa-user mr-1 text-slate-400"></i><%= ticket.ten_khach %></span>
-                                                        <a href="tel:<%= ticket.so_dien_thoai %>" class="font-mono font-bold text-brand-600 dark:text-sky-400 hover:underline whitespace-nowrap">
-                                                            <i class="fa-solid fa-phone text-[10px] mr-0.5"></i><%= ticket.so_dien_thoai %>
-                                                        </a>
-                                                    </div>
-                                                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px]">
-                                                        <span class="text-slate-400">IMEI / SN:</span>
-                                                        <span class="font-mono font-bold text-slate-700 dark:text-slate-200"><%= ticket.imei_thiet_bi || 'Không ghi nhận' %></span>
-                                                    </div>
-                                                </div>
-
-                                                <!-- Ô 2: Truy cập máy & Bàn giao -->
-                                                <div class="p-3.5 rounded-2xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-800 space-y-2">
-                                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
-                                                        <i class="fa-solid fa-key"></i>
-                                                        <span>Truy cập &amp; Bàn giao quầy</span>
-                                                    </div>
-                                                    <div class="flex items-center justify-between gap-2">
-                                                        <span class="text-slate-500 dark:text-slate-400">Mật khẩu / PIN:</span>
-                                                        <span class="px-2.5 py-0.5 rounded-lg bg-amber-100/80 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 font-mono font-black text-xs border border-amber-200/70 dark:border-amber-800">
-                                                            <%= ticket.mat_khau_man_hinh || 'Không khóa' %>
-                                                        </span>
-                                                    </div>
-                                                    <div class="flex items-center justify-between gap-2 text-slate-600 dark:text-slate-300">
-                                                        <span class="text-slate-500 dark:text-slate-400">Phụ kiện kèm:</span>
-                                                        <span class="font-semibold text-slate-800 dark:text-slate-100 truncate"><%= ticket.phu_kien_kem_theo || 'Không có' %></span>
-                                                    </div>
-                                                    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70 dark:border-slate-700/70 text-[11px]">
-                                                        <span class="text-slate-400">Lễ tân nhận:</span>
-                                                        <span class="font-semibold text-slate-700 dark:text-slate-200"><%= ticket.ten_nv_tiep_nhan || 'Quầy Lễ tân' %> • <%= new Date(ticket.ngay_tao).toLocaleDateString('vi-VN') %></span>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <!-- Ô 3: Mô tả lỗi & Kết luận chẩn đoán -->
-                                            <div class="p-3.5 rounded-2xl bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200/70 dark:border-rose-900/50 text-xs space-y-2">
-                                                <div>
-                                                    <div class="text-[10px] font-extrabold uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5 mb-1">
-                                                        <i class="fa-solid fa-stethoscope"></i>
-                                                        <span>Tình trạng lỗi quầy ghi nhận</span>
-                                                    </div>
-                                                    <p class="text-slate-800 dark:text-slate-100 font-semibold leading-relaxed"><%= ticket.mo_ta_loi_ban_dau %></p>
-                                                </div>
-                                                <% if (ticket.ket_luan_kiem_tra) { %>
-                                                    <div class="pt-2 border-t border-rose-200/60 dark:border-rose-900/50">
-                                                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-brand-700 dark:text-sky-400 block mb-0.5">
-                                                            <i class="fa-solid fa-clipboard-check mr-1"></i>Kết luận chẩn đoán kỹ thuật:
-                                                        </span>
-                                                        <p class="text-slate-700 dark:text-slate-200 font-medium leading-relaxed"><%= ticket.ket_luan_kiem_tra %></p>
-                                                    </div>
-                                                <% } %>
-                                            </div>
-
-                                            <!-- C. KHU VỰC THAO TÁC CỦA THỢ THEO TỪNG GIAI ĐOẠN -->
-                                            <div>
+                                        <!-- C. KHU VỰC THAO TÁC CỦA THỢ THEO TỪNG GIAI ĐOẠN -->
+                                        <div>
                                                 <% if (ticket.trang_thai === 'CHO_THO_NHAN') { %>
                                                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-amber-50/80 dark:bg-amber-950/30 p-4 rounded-2xl border border-amber-200 dark:border-amber-800/70">
                                                         <div class="text-xs text-amber-900 dark:text-amber-200">
@@ -533,10 +503,11 @@
 
                                                         <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
                                                             <span class="text-[11px] text-slate-500 dark:text-slate-400">Gắn mã Serial xong bấm hoàn tất để trừ kho thực tế &amp; trả máy về quầy.</span>
-                                                            <form action="/ky-thuat/phieu/<%= ticket.id %>/hoan-tat" method="POST" class="inline">
+                                                            <form action="/ky-thuat/phieu/<%= ticket.id %>/hoan-tat" method="POST" class="inline"
+                                                                onsubmit="return window.confirmFormSubmit(event, this, 'Xác nhận hoàn tất sửa chữa', 'Xác nhận đã sửa xong, test máy ổn định và xuất trừ kho linh kiện cho phiếu <%= ticket.ma_phieu %>?', 'success', 'Hoàn tất sửa chữa');">
                                                                 <input type="hidden" name="action" value="SUA_XONG">
                                                                 <input type="hidden" name="serial_assignments" id="serial-assignments-<%= ticket.id %>" value="{}">
-                                                                <button type="submit" onclick="return confirm('Xác nhận đã sửa chữa xong, test máy ổn định và trừ kho thật?');"
+                                                                <button type="submit"
                                                                     class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition inline-flex items-center gap-2 cursor-pointer">
                                                                     <i class="fa-solid fa-circle-check"></i>
                                                                     <span>Hoàn Tất Sửa Chữa</span>
@@ -550,7 +521,8 @@
                                                         <div class="text-xs text-slate-700 dark:text-slate-200">
                                                             <strong>Khách hàng từ chối sửa:</strong> Lắp lại máy nguyên trạng như ảnh tiếp nhận và bàn giao về quầy lễ tân.
                                                         </div>
-                                                        <form action="/ky-thuat/phieu/<%= ticket.id %>/hoan-tat" method="POST">
+                                                        <form action="/ky-thuat/phieu/<%= ticket.id %>/hoan-tat" method="POST"
+                                                            onsubmit="return window.confirmFormSubmit(event, this, 'Xác nhận hoàn tất đóng gói', 'Xác nhận đã lắp lại nguyên trạng máy cho phiếu <%= ticket.ma_phieu %> và chuyển về quầy lễ tân?', 'primary', 'Hoàn tất đóng gói');">
                                                             <input type="hidden" name="action" value="DONG_GOI_XONG">
                                                             <button type="submit"
                                                                 class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs shadow-sm transition flex-shrink-0 cursor-pointer">
@@ -561,7 +533,6 @@
                                                 <% } %>
                                             </div>
                                         </div>
-                                    </div>
                                 </article>
                             <% }) %>
                         </div>
@@ -647,29 +618,46 @@
 
             <div>
                 <div class="flex items-center justify-between mb-2">
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase">Chọn linh kiện / dịch vụ từ kho</label>
+                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 uppercase">Chọn linh kiện / dịch vụ (hoặc chọn "Khác" để tự nhập lỗi &amp; giá)</label>
                     <button type="button" onclick="addQuoteRow()" class="text-xs font-bold text-brand-600 dark:text-sky-400 hover:underline cursor-pointer">
                         + Thêm mục khác
                     </button>
                 </div>
 
-                <div id="quoteRowsContainer" class="space-y-2">
-                    <div class="flex items-center gap-2 quote-row">
-                        <select name="linh_kien_ids[]" required onchange="handleSelectPart(this)"
-                            class="flex-1 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-                            <option value="">-- Chọn linh kiện / dịch vụ --</option>
-                            <% partsList.forEach(p => { %>
-                                <option value="<%= p.id %>" data-lk="<%= p.gia_ban_linh_kien %>" data-cong="<%= p.tien_cong %>">
-                                    <%= p.ten_linh_kien %> (<%= p.nhom_dich_vu %> - <%= Number(p.gia_ban_linh_kien + p.tien_cong).toLocaleString('vi-VN') %>đ)
-                                </option>
-                            <% }) %>
-                        </select>
-                        <input type="number" name="so_luongs[]" value="1" min="1" oninput="updateQuoteEstimatedTotal()" class="w-16 px-2 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-center bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 row-qty">
-                        <input type="hidden" name="don_gia_lks[]" class="row-lk" value="0">
-                        <input type="hidden" name="don_gia_congs[]" class="row-cong" value="0">
-                        <button type="button" onclick="removeQuoteRow(this)" class="p-2 text-rose-500 hover:text-rose-700 cursor-pointer" title="Xóa dòng này">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
+                <!-- Ô tìm kiếm nhanh linh kiện trong modal báo giá -->
+                <div class="relative mb-2.5">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="quotePartSearchInput" oninput="filterQuotePartOptions(this.value)"
+                        placeholder="Tìm nhanh tên linh kiện, dòng máy hoặc mã kho..."
+                        class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                </div>
+
+                <div id="quoteRowsContainer" class="space-y-2.5">
+                    <div class="quote-row p-2.5 rounded-xl bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200/80 dark:border-slate-700 space-y-2">
+                        <div class="flex items-center gap-2">
+                            <select name="linh_kien_ids[]" required onchange="handleSelectPart(this)"
+                                class="part-select flex-1 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+                                <option value="">-- Chọn linh kiện / dịch vụ --</option>
+                                <option value="OTHER" data-lk="0" data-cong="0">✦ Khác (Không thay linh kiện — tự nhập lỗi &amp; giá)</option>
+                                <% partsList.forEach(p => { %>
+                                    <option value="<%= p.id %>" data-lk="<%= p.gia_ban_linh_kien %>" data-cong="<%= p.tien_cong %>">
+                                        <%= p.ten_linh_kien %> (<%= p.nhom_dich_vu %> - <%= Number(p.gia_ban_linh_kien + p.tien_cong).toLocaleString('vi-VN') %>đ)
+                                    </option>
+                                <% }) %>
+                            </select>
+                            <input type="number" name="so_luongs[]" value="1" min="1" oninput="updateQuoteEstimatedTotal()" class="w-16 px-2 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-center bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 row-qty">
+                            <input type="hidden" name="don_gia_lks[]" class="row-lk" value="0">
+                            <input type="hidden" name="don_gia_congs[]" class="row-cong" value="0">
+                            <button type="button" onclick="removeQuoteRow(this)" class="p-2 text-rose-500 hover:text-rose-700 cursor-pointer" title="Xóa dòng này">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                        <div class="custom-service-fields hidden grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+                            <input type="text" name="ten_dich_vu_khacs[]" placeholder="Nhập lỗi / công việc cần sửa..."
+                                class="sm:col-span-2 px-3 py-1.5 rounded-lg border border-amber-300 bg-white dark:bg-slate-900 text-xs row-custom-name">
+                            <input type="number" name="gia_khacs[]" value="0" min="0" step="10000" oninput="updateQuoteEstimatedTotal()" placeholder="Chi phí (VNĐ)"
+                                class="px-3 py-1.5 rounded-lg border border-amber-300 bg-white dark:bg-slate-900 text-xs font-bold row-custom-price">
+                        </div>
                     </div>
                 </div>
 
@@ -912,14 +900,33 @@
         document.getElementById('quoteModal').classList.add('hidden');
     }
 
+    function filterQuotePartOptions(query) {
+        const q = (query || '').trim().toLowerCase();
+        document.querySelectorAll('#quoteRowsContainer .part-select').forEach(sel => {
+            Array.from(sel.options).forEach((opt, idx) => {
+                if (idx <= 1 || opt.selected) {
+                    opt.hidden = false;
+                    return;
+                }
+                opt.hidden = q !== '' && !opt.textContent.toLowerCase().includes(q);
+            });
+        });
+    }
+
     function updateQuoteEstimatedTotal() {
         const rows = document.querySelectorAll('#quoteRowsContainer .quote-row');
         let total = 0;
         rows.forEach(row => {
-            const lk = Number(row.querySelector('.row-lk')?.value || 0);
-            const cong = Number(row.querySelector('.row-cong')?.value || 0);
+            const selVal = row.querySelector('.part-select')?.value;
             const qty = Math.max(1, Number(row.querySelector('.row-qty')?.value || 1));
-            total += (lk + cong) * qty;
+            if (selVal === 'OTHER') {
+                const customP = Math.max(0, Number(row.querySelector('.row-custom-price')?.value || 0));
+                total += customP * qty;
+            } else {
+                const lk = Number(row.querySelector('.row-lk')?.value || 0);
+                const cong = Number(row.querySelector('.row-cong')?.value || 0);
+                total += (lk + cong) * qty;
+            }
         });
         const el = document.getElementById('quoteEstimatedTotal');
         if (el) el.innerText = total.toLocaleString('vi-VN') + 'đ';
@@ -928,8 +935,19 @@
     function handleSelectPart(select) {
         const selected = select.options[select.selectedIndex];
         const row = select.closest('.quote-row');
-        row.querySelector('.row-lk').value = selected.getAttribute('data-lk') || 0;
-        row.querySelector('.row-cong').value = selected.getAttribute('data-cong') || 0;
+        const customBox = row.querySelector('.custom-service-fields');
+        const customName = row.querySelector('.row-custom-name');
+        if (select.value === 'OTHER') {
+            if (customBox) customBox.classList.remove('hidden');
+            if (customName) customName.required = true;
+            row.querySelector('.row-lk').value = 0;
+            row.querySelector('.row-cong').value = 0;
+        } else {
+            if (customBox) customBox.classList.add('hidden');
+            if (customName) customName.required = false;
+            row.querySelector('.row-lk').value = selected.getAttribute('data-lk') || 0;
+            row.querySelector('.row-cong').value = selected.getAttribute('data-cong') || 0;
+        }
         updateQuoteEstimatedTotal();
     }
 
@@ -941,6 +959,12 @@
         newRow.querySelector('.row-qty').value = 1;
         newRow.querySelector('.row-lk').value = 0;
         newRow.querySelector('.row-cong').value = 0;
+        const cb = newRow.querySelector('.custom-service-fields');
+        if (cb) cb.classList.add('hidden');
+        const cn = newRow.querySelector('.row-custom-name');
+        if (cn) { cn.value = ''; cn.required = false; }
+        const cp = newRow.querySelector('.row-custom-price');
+        if (cp) cp.value = 0;
         container.appendChild(newRow);
         updateQuoteEstimatedTotal();
     }

@@ -78,9 +78,28 @@
         <% if (tab === 'lich-hen') { %>
             <!-- TAB: QUẢN LÝ LỊCH HẸN TRỰC TUYẾN -->
             <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-                <div class="p-5 border-b border-slate-100 flex items-center justify-between">
-                    <h3 class="font-bold text-slate-800 text-sm">Danh sách lịch hẹn từ Website</h3>
-                    <span class="text-xs text-slate-400">Gọi điện xác nhận để chính thức giữ suất kỹ thuật trực ca</span>
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm">Danh sách lịch hẹn từ Website</h3>
+                        <span class="text-xs text-slate-400">Ưu tiên: Chờ gọi xác nhận → Đã xác nhận → Đã lập phiếu → Đã hủy (tự ẩn lịch cũ đã xử lý)</span>
+                    </div>
+                    <form method="GET" action="/le-tan/dashboard" class="flex items-center space-x-2 w-full sm:w-auto sm:min-w-[340px]">
+                        <input type="hidden" name="tab" value="lich-hen">
+                        <div class="relative flex-1">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                            </span>
+                            <input type="text" name="appt_search" value="<%= typeof apptSearch !== 'undefined' ? apptSearch : '' %>"
+                                placeholder="Nhập chính xác Mã lịch hẹn hoặc SĐT..."
+                                class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-1 focus:ring-purple-500">
+                        </div>
+                        <button type="submit" class="px-4 py-2 bg-purple-700 text-white font-bold text-xs rounded-xl hover:bg-purple-800 transition cursor-pointer">
+                            Tra cứu
+                        </button>
+                        <% if (typeof apptSearch !== 'undefined' && apptSearch) { %>
+                            <a href="/le-tan/dashboard?tab=lich-hen" class="px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-50">Xóa</a>
+                        <% } %>
+                    </form>
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left text-xs">
@@ -88,7 +107,7 @@
                             <tr>
                                 <th class="py-3 px-4">Mã Lịch Hẹn</th>
                                 <th class="py-3 px-4">Khách Hàng</th>
-                                <th class="py-3 px-4">Thiết Bị & Lỗi</th>
+                                <th class="py-3 px-4">Thiết Bị &amp; Lỗi</th>
                                 <th class="py-3 px-4">Khung Giờ Hẹn</th>
                                 <th class="py-3 px-4 text-center">Trạng Thái</th>
                                 <th class="py-3 px-4 text-right">Thao Tác</th>
@@ -97,10 +116,19 @@
                         <tbody class="divide-y divide-slate-100">
                             <% if (appointments.length === 0) { %>
                                 <tr>
-                                    <td colspan="6" class="py-8 text-center text-slate-400">Không có lịch hẹn nào</td>
+                                    <td colspan="6" class="py-8 text-center text-slate-400">Không tìm thấy lịch hẹn phù hợp</td>
                                 </tr>
                             <% } %>
-                            <% appointments.forEach(app => { %>
+                            <%
+                                const nowVn = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Ho_Chi_Minh' }));
+                                const todayIso = `${nowVn.getFullYear()}-${String(nowVn.getMonth() + 1).padStart(2, '0')}-${String(nowVn.getDate()).padStart(2, '0')}`;
+                                const nowMin = nowVn.getHours() * 60 + nowVn.getMinutes();
+                            %>
+                            <% appointments.forEach(app => {
+                                const apptDateStr = app.ngay_hen ? (app.ngay_hen.toISOString ? app.ngay_hen.toISOString().slice(0, 10) : String(app.ngay_hen).slice(0, 10)) : '';
+                                const endHour = app.khung_gio && app.khung_gio.includes('-') ? Number(app.khung_gio.split('-')[1].split(':')[0]) : 23;
+                                const isSlotOverdue = apptDateStr < todayIso || (apptDateStr === todayIso && nowMin >= endHour * 60);
+                            %>
                                 <tr class="hover:bg-slate-50/80">
                                     <td class="py-3.5 px-4 font-mono font-bold text-brand-600"><%= app.ma_lich_hen %></td>
                                     <td class="py-3.5 px-4">
@@ -112,7 +140,10 @@
                                         <div class="text-slate-400 truncate max-w-xs"><%= app.mo_ta_loi %></div>
                                     </td>
                                     <td class="py-3.5 px-4 font-semibold text-slate-700">
-                                        <%= app.khung_gio %> ngày <%= app.ngay_hen ? (app.ngay_hen.toISOString ? app.ngay_hen.toISOString().slice(0, 10) : app.ngay_hen) : '' %>
+                                        <div><%= app.khung_gio %> ngày <%= apptDateStr %></div>
+                                        <% if (isSlotOverdue && ['CHO_XAC_NHAN', 'DA_XAC_NHAN'].includes(app.trang_thai)) { %>
+                                            <span class="text-[10px] font-bold text-rose-600">Đã quá khung giờ hẹn</span>
+                                        <% } %>
                                     </td>
                                     <td class="py-3.5 px-4 text-center">
                                         <% if (app.trang_thai === 'CHO_XAC_NHAN') { %>
@@ -125,26 +156,35 @@
                                             <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600">Đã hủy</span>
                                         <% } %>
                                     </td>
-                                    <td class="py-3.5 px-4 text-right space-x-1">
+                                    <td class="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
                                         <% if (app.trang_thai === 'CHO_XAC_NHAN') { %>
                                             <form action="/le-tan/lich-hen/<%= app.id %>/xac-nhan" method="POST" class="inline">
                                                 <input type="hidden" name="action" value="DA_XAC_NHAN">
-                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-700">
+                                                <button type="submit" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] hover:bg-emerald-700 cursor-pointer">
                                                     Xác nhận
                                                 </button>
                                             </form>
-                                            <form action="/le-tan/lich-hen/<%= app.id %>/xac-nhan" method="POST" class="inline">
+                                            <form action="/le-tan/lich-hen/<%= app.id %>/xac-nhan" method="POST" class="inline"
+                                                onsubmit="return window.confirmFormSubmit(event, this, 'Xác nhận hủy lịch hẹn', 'Hủy lịch hẹn <%= app.ma_lich_hen %> của khách <%= app.ten_khach %>? Khung giờ sẽ được nhả trống.', 'danger', 'Xác nhận hủy');">
                                                 <input type="hidden" name="action" value="DA_HUY">
-                                                <button type="submit" onclick="return confirm('Hủy lịch hẹn này? Khung giờ sẽ được nhả trống.');"
-                                                    class="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 text-[11px] hover:bg-slate-100">
+                                                <button type="submit"
+                                                    class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 text-[11px] font-bold hover:bg-rose-50 cursor-pointer">
                                                     Hủy
                                                 </button>
                                             </form>
                                         <% } else if (app.trang_thai === 'DA_XAC_NHAN') { %>
                                             <a href="/le-tan/tao-phieu?lich_hen_id=<%= app.id %>"
                                                 class="px-3 py-1 rounded-lg bg-brand-600 text-white font-bold text-[11px] hover:bg-brand-700 inline-block shadow-sm">
-                                                Lập phiếu từ lịch hẹn
+                                                Lập phiếu
                                             </a>
+                                            <form action="/le-tan/lich-hen/<%= app.id %>/xac-nhan" method="POST" class="inline"
+                                                onsubmit="return window.confirmFormSubmit(event, this, 'Hủy lịch hẹn đã quá giờ / khách không tới', 'Xác nhận hủy lịch hẹn <%= app.ma_lich_hen %> của khách <%= app.ten_khach %>?', 'danger', 'Xác nhận hủy');">
+                                                <input type="hidden" name="action" value="DA_HUY">
+                                                <button type="submit"
+                                                    class="px-2.5 py-1 rounded-lg border border-rose-200 bg-rose-50/70 text-rose-600 font-bold text-[11px] hover:bg-rose-100 cursor-pointer">
+                                                    Hủy
+                                                </button>
+                                            </form>
                                         <% } %>
                                     </td>
                                 </tr>
@@ -154,26 +194,29 @@
                 </div>
             </div>
         <% } else { %>
-            <!-- TAB: DANH SÁCH PHIẾU SỬA CHỮA (Bao gồm cảnh báo 24h & Chờ trả máy) -->
+            <!-- TAB: DANH SÁCH PHIẾU SỬA CHỮA -->
             <div class="bg-white rounded-3xl border border-slate-100 shadow-sm overflow-hidden">
-                <!-- Thanh tìm kiếm & lọc phiếu -->
+                <!-- Thanh tìm kiếm chính xác 100% theo mã phiếu hoặc SĐT -->
                 <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <form method="GET" action="/le-tan/dashboard" class="flex-1 flex items-center space-x-2 max-w-md">
+                    <form method="GET" action="/le-tan/dashboard" class="flex-1 flex items-center space-x-2 max-w-lg">
                         <input type="hidden" name="tab" value="<%= tab %>">
                         <div class="relative flex-1">
                             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 text-xs">
                                 <i class="fa-solid fa-magnifying-glass"></i>
                             </span>
                             <input type="text" name="search" value="<%= search %>"
-                                placeholder="Tìm theo mã phiếu, SĐT, tên khách, thiết bị..."
+                                placeholder="Nhập chính xác 100% Mã phiếu (SC...) hoặc SĐT khách..."
                                 class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500">
                         </div>
-                        <button type="submit" class="px-4 py-2 bg-slate-800 text-white font-bold text-xs rounded-xl hover:bg-slate-900 transition">
-                            Tìm
+                        <button type="submit" class="px-4 py-2 bg-slate-800 text-white font-bold text-xs rounded-xl hover:bg-slate-900 transition cursor-pointer">
+                            Tra cứu
                         </button>
+                        <% if (search) { %>
+                            <a href="/le-tan/dashboard?tab=<%= tab %>" class="px-3 py-2 border border-slate-200 rounded-xl text-xs font-semibold text-slate-500 hover:bg-slate-50">Xóa</a>
+                        <% } %>
                     </form>
                     <div class="text-xs text-slate-400">
-                        Hiển thị <strong><%= tickets.length %></strong> phiếu
+                        <%= search ? 'Kết quả tra cứu chính xác:' : 'Phiếu đang xử lý:' %> <strong><%= tickets.length %></strong> phiếu
                     </div>
                 </div>
 
@@ -281,9 +324,12 @@
                                     </td>
 
                                     <td class="py-4 px-4 text-center whitespace-nowrap">
+                                        <% const isBienNhan = ['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA', 'DA_BAN_GIAO'].includes(p.trang_thai); %>
                                         <a href="/le-tan/in-phieu/<%= p.id %>" target="_blank"
-                                            class="w-8 h-8 rounded-xl border border-slate-200 bg-white hover:border-brand-400 text-slate-500 hover:text-brand-600 transition inline-flex items-center justify-center" title="In biên nhận kèm QR">
+                                            class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:border-brand-400 text-slate-600 hover:text-brand-600 transition inline-flex items-center gap-1 text-[11px] font-bold"
+                                            title="<%= isBienNhan ? 'In Biên nhận sửa chữa (1 tờ A4)' : 'In Phiếu tiếp nhận (1 tờ A4)' %>">
                                             <i class="fa-solid fa-print text-xs"></i>
+                                            <span><%= isBienNhan ? 'Biên nhận' : 'Tiếp nhận' %></span>
                                         </a>
                                     </td>
 
@@ -313,7 +359,8 @@
                                                     <i class="fa-solid fa-phone text-[11px]"></i>
                                                 </button>
                                             <% } else if (['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA'].includes(p.trang_thai)) { %>
-                                                <form action="/le-tan/phieu/<%= p.id %>/ban-giao" method="POST" onsubmit='return confirm("Xác nhận đã thu tiền <%= Number(p.tong_thanh_toan).toLocaleString("vi-VN") %>đ và bàn giao máy cho khách?");'>
+                                                <form action="/le-tan/phieu/<%= p.id %>/ban-giao" method="POST"
+                                                    onsubmit="return window.confirmFormSubmit(event, this, 'Xác nhận thu tiền & bàn giao máy', 'Xác nhận đã thu <%= Number(p.tong_thanh_toan || 0).toLocaleString('vi-VN') %>đ cho phiếu <%= p.ma_phieu %> và bàn giao thiết bị cho khách hàng <%= p.ten_khach %>?', 'success', 'Xác nhận bàn giao');">
                                                     <button type="submit"
                                                         class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] shadow-xs cursor-pointer transition">
                                                         Thu tiền &amp; Bàn giao
@@ -484,7 +531,10 @@
 
     async function checkOldTicketWarranty() {
         const code = document.getElementById('rmaOldTicketInput').value.trim();
-        if (!code) return alert('Vui lòng nhập mã phiếu');
+        if (!code) {
+            window.openAppAlert({ title: 'Thiếu mã phiếu / Serial', message: 'Vui lòng nhập mã phiếu sửa gốc hoặc mã Serial linh kiện cần kiểm tra.', variant: 'warning' });
+            return;
+        }
 
         try {
             const res = await fetch(`/le-tan/api/tra-cuu-bao-hanh?ma_phieu=${encodeURIComponent(code)}`);
@@ -532,7 +582,7 @@
         return el ? JSON.parse(el.textContent || '[]') : [];
     }
 
-    function openCall24hModal(ticketId) {
+    async function openCall24hModal(ticketId) {
         const p = getLeTanTickets().find(x => Number(x.id) === Number(ticketId));
         if (!p) return;
         document.getElementById('c24Code').textContent = p.ma_phieu;
@@ -542,7 +592,64 @@
         document.getElementById('c24Hours').textContent = `Đã chờ duyệt ${p.so_gio_cho_duyet || 0} giờ • Báo giá: ${Number(p.tong_thanh_toan || 0).toLocaleString('vi-VN')}đ`;
         document.getElementById('c24ConfirmForm').action = `/le-tan/phieu/${p.id}/xac-nhan-sua-ho`;
         document.getElementById('c24RejectForm').action = `/le-tan/phieu/${p.id}/chuyen-dong-goi`;
+
+        const itemsBox = document.getElementById('c24ItemsList');
+        const totalEl = document.getElementById('c24SelectedTotal');
+        itemsBox.innerHTML = '<div class="py-3 text-center text-slate-400 text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang tải chi tiết báo giá...</div>';
+        totalEl.textContent = Number(p.tong_thanh_toan || 0).toLocaleString('vi-VN') + 'đ';
         document.getElementById('call24hModal').classList.remove('hidden');
+
+        try {
+            const res = await fetch(`/le-tan/api/phieu/${p.id}`);
+            const data = await res.json();
+            if (data.success && data.ticket && Array.isArray(data.ticket.items) && data.ticket.items.length > 0) {
+                itemsBox.innerHTML = data.ticket.items.map(it => {
+                    const price = (Number(it.don_gia_linh_kien || 0) + Number(it.don_gia_tien_cong || 0)) * Number(it.so_luong || 1);
+                    const checked = it.khach_dong_y ? 'checked' : '';
+                    return `
+                        <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:border-brand-400 cursor-pointer text-xs">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <input type="checkbox" name="selected_items" value="${it.id}" data-price="${price}" ${checked}
+                                    onchange="recalcC24Total()" class="c24-item-cb rounded text-emerald-600 focus:ring-emerald-500">
+                                <div class="min-w-0">
+                                    <div class="font-bold text-slate-800 truncate">${it.ten_linh_kien}</div>
+                                    <div class="text-[10.5px] text-slate-400">SL: ${it.so_luong} • BH ${it.thoi_han_bao_hanh_thang || 0} tháng</div>
+                                </div>
+                            </div>
+                            <span class="font-mono font-bold text-slate-800 whitespace-nowrap">${price.toLocaleString('vi-VN')}đ</span>
+                        </label>
+                    `;
+                }).join('');
+                recalcC24Total();
+            } else {
+                itemsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-amber-50 text-amber-700 text-xs">Phiếu chưa có hạng mục báo giá chi tiết.</div>';
+            }
+        } catch (err) {
+            itemsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-rose-50 text-rose-600 text-xs">Không tải được chi tiết hạng mục.</div>';
+        }
+    }
+
+    function recalcC24Total() {
+        let sum = 0;
+        document.querySelectorAll('.c24-item-cb:checked').forEach(cb => {
+            sum += Number(cb.getAttribute('data-price') || 0);
+        });
+        const totalEl = document.getElementById('c24SelectedTotal');
+        if (totalEl) totalEl.textContent = sum.toLocaleString('vi-VN') + 'đ';
+    }
+
+    function validateC24Confirm(event, form) {
+        const cbs = document.querySelectorAll('.c24-item-cb');
+        if (cbs.length > 0 && document.querySelectorAll('.c24-item-cb:checked').length === 0) {
+            event.preventDefault();
+            window.openAppAlert({
+                title: 'Chưa chọn hạng mục sửa',
+                message: 'Vui lòng tích chọn ít nhất 1 hạng mục khách đồng ý sửa, hoặc chọn "Khách từ chối — Chuyển thợ đóng gói".',
+                variant: 'warning'
+            });
+            return false;
+        }
+        return true;
     }
     function closeCall24hModal() {
         document.getElementById('call24hModal').classList.add('hidden');
@@ -617,13 +724,21 @@
         </div>
 
         <div class="space-y-2.5">
-            <form id="c24ConfirmForm" method="POST" action="">
+            <form id="c24ConfirmForm" method="POST" action="" onsubmit="return validateC24Confirm(event, this);" class="space-y-2.5">
+                <div>
+                    <div class="flex items-center justify-between text-[11px] text-slate-500 mb-1.5">
+                        <span class="font-bold uppercase tracking-wider text-[10px]">Tích chọn hạng mục khách đồng ý:</span>
+                        <span>Tổng duyệt: <strong id="c24SelectedTotal" class="font-mono text-emerald-700">0đ</strong></span>
+                    </div>
+                    <div id="c24ItemsList" class="space-y-1.5 max-h-48 overflow-y-auto pr-0.5"></div>
+                </div>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm transition cursor-pointer flex items-center justify-center gap-2">
                     <i class="fa-solid fa-circle-check"></i>
                     <span>Khách đồng ý — Xác nhận duyệt báo giá hộ</span>
                 </button>
             </form>
-            <form id="c24RejectForm" method="POST" action="" onsubmit="return confirm('Xác nhận khách từ chối sửa và chuyển kỹ thuật viên đóng gói trả máy?');">
+            <form id="c24RejectForm" method="POST" action=""
+                onsubmit="return window.confirmFormSubmit(event, this, 'Xác nhận khách từ chối sửa', 'Chuyển thiết bị sang kỹ thuật viên đóng gói trả khách?', 'danger', 'Xác nhận chuyển đóng gói');">
                 <button type="submit" class="w-full py-2.5 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs transition cursor-pointer flex items-center justify-center gap-2">
                     <i class="fa-solid fa-box-archive"></i>
                     <span>Khách từ chối — Chuyển thợ đóng gói trả máy</span>
