@@ -129,7 +129,17 @@
                 pendingAction = null;
             };
 
-            window.confirmFormSubmit = function (event, form, title, message, variant, confirmText) {
+            window.confirmFormSubmit = function (event, formOrOpts, title, message, variant, confirmText) {
+                let form = formOrOpts;
+                if (!(form instanceof HTMLFormElement)) {
+                    const opts = formOrOpts && typeof formOrOpts === 'object' ? formOrOpts : {};
+                    form = event && event.target ? event.target : null;
+                    title = opts.title || title;
+                    message = opts.message || message;
+                    variant = opts.variant || opts.tone || variant;
+                    confirmText = opts.confirmText || confirmText;
+                }
+                if (!form) return true;
                 if (form.dataset.confirmed === '1') {
                     form.dataset.confirmed = '';
                     return true;

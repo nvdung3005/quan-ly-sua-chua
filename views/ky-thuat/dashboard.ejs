@@ -731,16 +731,20 @@
                 </div>
             </div>
 
-            <div id="rmaNsxSection" class="space-y-3 p-3 rounded-xl bg-purple-50/30 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-800/60">
-                <div>
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Linh kiện mới xuất kho thay thế 0đ:</label>
-                    <select name="linh_kien_id" class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
-                        <option value="">-- Chọn linh kiện kho --</option>
-                        <% partsList.forEach(p => { %>
-                            <option value="<%= p.id %>"><%= p.ten_linh_kien %></option>
-                        <% }) %>
-                    </select>
-                </div>
+            <div>
+                <label id="rmaPartLabel" class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1">Linh kiện mới xuất kho thay thế 0đ: <span class="text-rose-500">*</span></label>
+                <select name="linh_kien_id" id="rmaPartSelect" required onchange="handleRmaPartChange(this)"
+                    class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+                    <option value="">-- Chọn linh kiện / dịch vụ kho --</option>
+                    <% partsList.forEach(p => { %>
+                        <option value="<%= p.id %>" data-lk="<%= p.gia_ban_linh_kien || 0 %>" data-cong="<%= p.tien_cong || 0 %>"><%= p.ten_linh_kien %></option>
+                    <% }) %>
+                </select>
+            </div>
+
+            <div id="rmaNsxSection" class="p-3 rounded-xl bg-purple-50/30 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-800/60 text-xs text-purple-800 dark:text-purple-200">
+                <i class="fa-solid fa-circle-info mr-1"></i>
+                Hệ thống sẽ xuất 1 linh kiện mới từ kho với chi phí 0đ và kế thừa hạn bảo hành của phiếu gốc.
             </div>
 
             <div id="rmaUserSection" class="hidden space-y-3 p-3 rounded-xl bg-rose-50/30 dark:bg-rose-950/30 border border-rose-100 dark:border-rose-800/60">
@@ -1041,13 +1045,32 @@
     function closeRmaConclusionModal() {
         document.getElementById('rmaConclusionModal').classList.add('hidden');
     }
+    function handleRmaPartChange(select) {
+        const typeEl = document.querySelector('#rmaConclusionForm input[name="ket_luan_loai"]:checked');
+        if (!typeEl || typeEl.value !== 'LOI_NGUOI_DUNG') return;
+        const opt = select.options[select.selectedIndex];
+        const lkInput = document.querySelector('#rmaUserSection input[name="don_gia_lk"]');
+        const congInput = document.querySelector('#rmaUserSection input[name="don_gia_cong"]');
+        if (opt && opt.value) {
+            if (lkInput) lkInput.value = opt.getAttribute('data-lk') || 0;
+            if (congInput) congInput.value = opt.getAttribute('data-cong') || 0;
+        } else {
+            if (lkInput) lkInput.value = 0;
+            if (congInput) congInput.value = 0;
+        }
+    }
     function toggleRmaType(val) {
+        const lbl = document.getElementById('rmaPartLabel');
         if (val === 'LOI_NSX') {
+            if (lbl) lbl.innerHTML = 'Linh kiện mới xuất kho thay thế 0đ: <span class="text-rose-500">*</span>';
             document.getElementById('rmaNsxSection').classList.remove('hidden');
             document.getElementById('rmaUserSection').classList.add('hidden');
         } else {
+            if (lbl) lbl.innerHTML = 'Linh kiện / dịch vụ cần báo giá tính phí: <span class="text-rose-500">*</span>';
             document.getElementById('rmaNsxSection').classList.add('hidden');
             document.getElementById('rmaUserSection').classList.remove('hidden');
+            const partSel = document.getElementById('rmaPartSelect');
+            if (partSel) handleRmaPartChange(partSel);
         }
     }
 

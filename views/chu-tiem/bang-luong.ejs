@@ -333,7 +333,7 @@
 
             listEl.innerHTML = records.map(rec => {
                 const d = rec.ngay_lam ? new Date(rec.ngay_lam).toLocaleDateString('vi-VN') : '';
-                const loginTime = rec.thoi_diem_dang_nhap ? new Date(rec.thoi_diem_dang_nhap).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '--:--';
+                const loginTime = (rec.gio_dang_nhap || rec.thoi_diem_dang_nhap) ? new Date(rec.gio_dang_nhap || rec.thoi_diem_dang_nhap).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '--:--';
                 const badgeCls = rec.trang_thai === 'DA_XAC_NHAN'
                     ? 'bg-emerald-100 text-emerald-800'
                     : (rec.trang_thai === 'TU_CHOI' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800');

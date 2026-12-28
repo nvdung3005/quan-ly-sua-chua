@@ -238,7 +238,7 @@
                                 </span>
                                 <% if (s.trang_thai === 'TRONG_KHO') { %>
                                     <form method="POST" action="/chu-tiem/kho/serial/<%= s.id %>/status" class="inline"
-                                        onsubmit="return window.confirmFormSubmit(event, { title: 'Đánh dấu Lỗi NSX', message: 'Xác nhận chuyển mã Serial <%= s.ma_serial %> sang trạng thái Lỗi NSX?', confirmText: 'Xác nhận', tone: 'danger' })">
+                                        onsubmit="return window.confirmFormSubmit(event, this, 'Đánh dấu Lỗi NSX', 'Xác nhận chuyển mã Serial <%= s.ma_serial %> sang trạng thái Lỗi NSX?', 'danger', 'Xác nhận');">
                                         <input type="hidden" name="trang_thai" value="LOI_NSX">
                                         <button type="submit" title="Đánh dấu Lỗi NSX" class="px-1.5 py-0.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[10px] font-bold cursor-pointer">
                                             Lỗi
@@ -246,7 +246,7 @@
                                     </form>
                                 <% } else if (s.trang_thai === 'LOI_NSX') { %>
                                     <form method="POST" action="/chu-tiem/kho/serial/<%= s.id %>/status" class="inline"
-                                        onsubmit="return window.confirmFormSubmit(event, { title: 'Khôi phục về kho', message: 'Chuyển mã Serial <%= s.ma_serial %> về lại trạng thái Trong kho?', confirmText: 'Khôi phục', tone: 'success' })">
+                                        onsubmit="return window.confirmFormSubmit(event, this, 'Khôi phục về kho', 'Chuyển mã Serial <%= s.ma_serial %> về lại trạng thái Trong kho?', 'success', 'Khôi phục');">
                                         <input type="hidden" name="trang_thai" value="TRONG_KHO">
                                         <button type="submit" title="Khôi phục về kho" class="px-1.5 py-0.5 rounded-lg border border-emerald-200 text-emerald-600 hover:bg-emerald-50 text-[10px] font-bold cursor-pointer">
                                             Về kho

@@ -217,7 +217,7 @@
                                             <i class="fa-solid fa-pen-to-square text-[11px]"></i>
                                         </button>
                                         <form action="/chu-tiem/nhan-su/<%= u.id %>/toggle" method="POST" class="inline"
-                                            onsubmit="return window.confirmFormSubmit(event, { title: '<%= u.trang_thai === 'HOAT_DONG' ? 'Khóa tài khoản' : 'Mở khóa tài khoản' %>', message: '<%= u.trang_thai === 'HOAT_DONG' ? 'Xác nhận tạm khóa tài khoản ' + u.ho_ten + '?' : 'Xác nhận mở khóa hoạt động lại cho ' + u.ho_ten + '?' %>', confirmText: '<%= u.trang_thai === 'HOAT_DONG' ? 'Tạm khóa' : 'Mở khóa' %>', tone: '<%= u.trang_thai === 'HOAT_DONG' ? 'danger' : 'success' %>' });">
+                                            onsubmit="return window.confirmFormSubmit(event, this, '<%= u.trang_thai === 'HOAT_DONG' ? 'Khóa tài khoản' : 'Mở khóa tài khoản' %>', '<%= u.trang_thai === 'HOAT_DONG' ? 'Xác nhận tạm khóa tài khoản ' + u.ho_ten + '?' : 'Xác nhận mở khóa hoạt động lại cho ' + u.ho_ten + '?' %>', '<%= u.trang_thai === 'HOAT_DONG' ? 'danger' : 'success' %>', '<%= u.trang_thai === 'HOAT_DONG' ? 'Tạm khóa' : 'Mở khóa' %>');">
                                             <button type="submit" title="<%= u.trang_thai === 'HOAT_DONG' ? 'Khóa tài khoản' : 'Mở khóa tài khoản' %>"
                                                 class="w-7 h-7 rounded-lg border flex items-center justify-center transition cursor-pointer
                                                 <%= u.trang_thai === 'HOAT_DONG'
@@ -418,7 +418,7 @@
                 <p class="text-amber-700 mt-0.5">Đưa mật khẩu về <strong class="font-mono">password</strong> và bắt buộc nhân viên đổi mật khẩu mới khi đăng nhập lần tới.</p>
             </div>
             <form id="resetPasswordForm" method="POST" action="" class="flex-shrink-0"
-                onsubmit="return window.confirmFormSubmit(event, { title: 'Reset mật khẩu mặc định', message: 'Xác nhận đặt lại mật khẩu tài khoản này về mặc định (password)? Nhân viên sẽ phải đổi mật khẩu ở lần đăng nhập tiếp theo.', confirmText: 'Reset mật khẩu', tone: 'warning' });">
+                onsubmit="return window.confirmFormSubmit(event, this, 'Reset mật khẩu mặc định', 'Xác nhận đặt lại mật khẩu tài khoản này về mặc định (password)? Nhân viên sẽ phải đổi mật khẩu ở lần đăng nhập tiếp theo.', 'warning', 'Reset mật khẩu');">
                 <button type="submit" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-xs shadow-xs cursor-pointer whitespace-nowrap">
                     <i class="fa-solid fa-rotate-left mr-1"></i>Reset về mặc định
                 </button>
