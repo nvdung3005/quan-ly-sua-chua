@@ -428,11 +428,19 @@ const chuTiemController = {
     async handleToggleUser(req, res) {
         try {
             const { id } = req.params;
+            const targetId = Number(id);
             // Ngăn quản lý tự khóa tài khoản đang đăng nhập
-            if (Number(id) === Number(req.session.user.id)) {
+            if (targetId === Number(req.session.user.id)) {
                 throw new Error('Bạn không thể tự khóa tài khoản của chính mình!');
             }
-            await taiKhoanModel.toggleUserStatus(Number(id));
+            const targetUser = await taiKhoanModel.findById(targetId);
+            if (!targetUser) {
+                throw new Error('Không tìm thấy tài khoản nhân sự!');
+            }
+            if (targetUser.vai_tro === 'CHU_CUA_HANG') {
+                throw new Error('Không thể khóa hoặc vô hiệu hóa tài khoản Quản lý!');
+            }
+            await taiKhoanModel.toggleUserStatus(targetId);
             res.redirect('/chu-tiem/nhan-su?success=' + encodeURIComponent('Đã thay đổi trạng thái tài khoản'));
         } catch (error) {
             console.error('Lỗi đổi trạng thái:', error);

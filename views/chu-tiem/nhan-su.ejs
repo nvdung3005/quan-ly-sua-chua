@@ -216,16 +216,23 @@
                                             class="w-7 h-7 rounded-lg border border-purple-200 bg-purple-50/80 text-purple-600 hover:bg-purple-600 hover:text-white flex items-center justify-center transition cursor-pointer">
                                             <i class="fa-solid fa-pen-to-square text-[11px]"></i>
                                         </button>
-                                        <form action="/chu-tiem/nhan-su/<%= u.id %>/toggle" method="POST" class="inline"
-                                            onsubmit="return window.confirmFormSubmit(event, this, '<%= u.trang_thai === 'HOAT_DONG' ? 'Khóa tài khoản' : 'Mở khóa tài khoản' %>', '<%= u.trang_thai === 'HOAT_DONG' ? 'Xác nhận tạm khóa tài khoản ' + u.ho_ten + '?' : 'Xác nhận mở khóa hoạt động lại cho ' + u.ho_ten + '?' %>', '<%= u.trang_thai === 'HOAT_DONG' ? 'danger' : 'success' %>', '<%= u.trang_thai === 'HOAT_DONG' ? 'Tạm khóa' : 'Mở khóa' %>');">
-                                            <button type="submit" title="<%= u.trang_thai === 'HOAT_DONG' ? 'Khóa tài khoản' : 'Mở khóa tài khoản' %>"
-                                                class="w-7 h-7 rounded-lg border flex items-center justify-center transition cursor-pointer
-                                                <%= u.trang_thai === 'HOAT_DONG'
-                                                    ? 'border-rose-200 bg-rose-50/80 text-rose-600 hover:bg-rose-600 hover:text-white'
-                                                    : 'border-emerald-200 bg-emerald-50/80 text-emerald-600 hover:bg-emerald-600 hover:text-white' %>">
-                                                <i class="fa-solid <%= u.trang_thai === 'HOAT_DONG' ? 'fa-lock' : 'fa-lock-open' %> text-[11px]"></i>
-                                            </button>
-                                        </form>
+                                        <% if (u.vai_tro === 'CHU_CUA_HANG') { %>
+                                            <span title="Tài khoản Quản lý được bảo vệ, không thể khóa hoặc xóa"
+                                                class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 text-slate-300 flex items-center justify-center cursor-not-allowed">
+                                                <i class="fa-solid fa-shield-halved text-[11px]"></i>
+                                            </span>
+                                        <% } else { %>
+                                            <form action="/chu-tiem/nhan-su/<%= u.id %>/toggle" method="POST" class="inline"
+                                                onsubmit="return window.confirmFormSubmit(event, this, '<%= u.trang_thai === 'HOAT_DONG' ? 'Khóa tài khoản' : 'Mở khóa tài khoản' %>', '<%= u.trang_thai === 'HOAT_DONG' ? 'Xác nhận tạm khóa tài khoản ' + u.ho_ten + '?' : 'Xác nhận mở khóa hoạt động lại cho ' + u.ho_ten + '?' %>', '<%= u.trang_thai === 'HOAT_DONG' ? 'danger' : 'success' %>', '<%= u.trang_thai === 'HOAT_DONG' ? 'Tạm khóa' : 'Mở khóa' %>');">
+                                                <button type="submit" title="<%= u.trang_thai === 'HOAT_DONG' ? 'Khóa tài khoản' : 'Mở khóa tài khoản' %>"
+                                                    class="w-7 h-7 rounded-lg border flex items-center justify-center transition cursor-pointer
+                                                    <%= u.trang_thai === 'HOAT_DONG'
+                                                        ? 'border-rose-200 bg-rose-50/80 text-rose-600 hover:bg-rose-600 hover:text-white'
+                                                        : 'border-emerald-200 bg-emerald-50/80 text-emerald-600 hover:bg-emerald-600 hover:text-white' %>">
+                                                    <i class="fa-solid <%= u.trang_thai === 'HOAT_DONG' ? 'fa-lock' : 'fa-lock-open' %> text-[11px]"></i>
+                                                </button>
+                                            </form>
+                                        <% } %>
                                     </div>
                                 </td>
                             </tr>
