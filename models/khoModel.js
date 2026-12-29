@@ -117,8 +117,12 @@ const khoModel = {
      * Nhập kho thêm số lượng & cập nhật giá nhập (chỉ áp dụng cho vật tư, không ghi đè Serial đã tồn tại)
      */
     async nhapKho({ linh_kien_id, so_luong_nhap, gia_nhap_don_vi, nha_cung_cap, nguoi_nhap_id, serial_list = [] }) {
+        const partId = Number(linh_kien_id);
         const qty = Number(so_luong_nhap);
         const unitPrice = Number(gia_nhap_don_vi);
+        if (!Number.isInteger(partId) || partId <= 0) {
+            throw new Error('Vui lòng chọn linh kiện hợp lệ cần nhập kho');
+        }
         if (!Number.isInteger(qty) || qty < 1) {
             throw new Error('Số lượng nhập phải là số nguyên dương lớn hơn 0');
         }

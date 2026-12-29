@@ -368,7 +368,7 @@
             </button>
         </div>
 
-        <form method="POST" action="/chu-tiem/kho/nhap" class="space-y-4">
+        <form id="nhapKhoForm" method="POST" action="/chu-tiem/kho/nhap" onsubmit="return validateNhapKhoForm(event)" class="space-y-4">
             <%
                 const physicalList = (typeof allPhysicalItems !== 'undefined' && allPhysicalItems.length > 0)
                     ? allPhysicalItems
@@ -390,6 +390,9 @@
                         </option>
                     <% }) %>
                 </select>
+                <p id="nkNoMatchHint" class="hidden mt-1.5 text-[11px] font-semibold text-rose-600">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i>Không tìm thấy linh kiện phù hợp — hãy xóa bớt từ khóa tìm kiếm.
+                </p>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -542,22 +545,50 @@
         document.getElementById('nhapKhoModal').classList.remove('hidden');
     }
 
+    function normalizeSearchText(str) {
+        return String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase().trim();
+    }
+
     function filterNhapKhoParts() {
-        const q = (document.getElementById('nkPartSearchInput')?.value || '').trim().toLowerCase();
+        const q = normalizeSearchText(document.getElementById('nkPartSearchInput')?.value || '');
         const sel = document.getElementById('nk_linh_kien_id');
+        const hint = document.getElementById('nkNoMatchHint');
         if (!sel) return;
         let firstVisible = null;
         Array.from(sel.options).forEach(opt => {
-            const hay = opt.getAttribute('data-search') || opt.text.toLowerCase();
+            const hay = normalizeSearchText(opt.getAttribute('data-search') || opt.text);
             const match = !q || hay.includes(q);
             opt.hidden = !match;
             opt.disabled = !match;
             if (match && !firstVisible) firstVisible = opt;
         });
-        if (sel.selectedOptions[0]?.hidden && firstVisible) {
-            sel.value = firstVisible.value;
-            syncNhapKhoDefaultPrice();
+        if (!firstVisible) {
+            sel.value = '';
+            if (hint) hint.classList.remove('hidden');
+        } else {
+            if (hint) hint.classList.add('hidden');
+            if (!sel.selectedOptions[0] || sel.selectedOptions[0].hidden || sel.selectedOptions[0].disabled) {
+                sel.value = firstVisible.value;
+                syncNhapKhoDefaultPrice();
+            }
         }
+    }
+
+    function validateNhapKhoForm(e) {
+        const sel = document.getElementById('nk_linh_kien_id');
+        const selectedOpt = sel?.selectedOptions?.[0];
+        if (!sel || !sel.value || !selectedOpt || selectedOpt.disabled || selectedOpt.hidden) {
+            e.preventDefault();
+            if (window.openAppAlert) {
+                window.openAppAlert({
+                    title: 'Chưa chọn linh kiện hợp lệ',
+                    message: 'Không có linh kiện nào khớp với từ khóa đang lọc. Vui lòng xóa bớt từ khóa tìm kiếm và chọn lại linh kiện cần nhập kho.',
+                    tone: 'warning'
+                });
+            }
+            return false;
+        }
+        return true;
     }
 
     function syncNhapKhoDefaultPrice() {

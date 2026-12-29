@@ -222,10 +222,16 @@ const chuTiemController = {
                 serialList = danh_sach_serial.split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean);
             }
 
+            // Kiểm tra linh kiện được chọn hợp lệ trước khi chạy transaction
+            const partId = Number(linh_kien_id);
+            if (!Number.isInteger(partId) || partId <= 0) {
+                throw new Error('Vui lòng chọn linh kiện hợp lệ cần nhập kho!');
+            }
+
             // Gọi model chạy transaction nhập kho (tự rollback nếu trùng Serial hoặc lỗi DB)
             const qty = Number(so_luong_nhap);
             await khoModel.nhapKho({
-                linh_kien_id: Number(linh_kien_id),
+                linh_kien_id: partId,
                 so_luong_nhap: qty,
                 gia_nhap_don_vi: toNonNegativeNumber(gia_nhap_don_vi, 0),
                 nha_cung_cap: nha_cung_cap ? nha_cung_cap.trim() : null,
