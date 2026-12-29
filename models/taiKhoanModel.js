@@ -172,31 +172,52 @@ const taiKhoanModel = {
         return rows;
     },
 
-    // Cập nhật trạng thái duyệt công (DA_XAC_NHAN / CHO_XAC_NHAN / TU_CHOI) & tiền phạt cho 1 dòng chấm công
-    async updateAttendanceRecord(id, { trang_thai, tien_phat = 0, ly_do_phat = null, nguoi_xac_nhan_id }) {
+    // Cập nhật thưởng & phạt cho 1 dòng ghi nhận
+    async updateAttendanceRecord(id, { trang_thai = 'DA_XAC_NHAN', tien_thuong = 0, ly_do_thuong = null, tien_phat = 0, ly_do_phat = null, nguoi_xac_nhan_id }) {
         const [res] = await pool.query(
             `UPDATE cham_cong
              SET trang_thai = ?,
+                 tien_thuong = ?,
+                 ly_do_thuong = ?,
                  tien_phat = ?,
                  ly_do_phat = ?,
                  nguoi_xac_nhan_id = ?
              WHERE id = ?`,
-            [trang_thai, Math.max(0, Number(tien_phat) || 0), ly_do_phat ? ly_do_phat.trim() : null, Number(nguoi_xac_nhan_id), Number(id)]
+            [
+                trang_thai,
+                Math.max(0, Number(tien_thuong) || 0),
+                ly_do_thuong ? ly_do_thuong.trim() : null,
+                Math.max(0, Number(tien_phat) || 0),
+                ly_do_phat ? ly_do_phat.trim() : null,
+                Number(nguoi_xac_nhan_id),
+                Number(id)
+            ]
         );
         return res.affectedRows > 0;
     },
 
-    // Thêm mới hoặc ghi đè ngày công thủ công (ON DUPLICATE KEY UPDATE theo cặp nguoi_dung_id + ngay_lam)
-    async upsertManualAttendance({ nguoi_dung_id, ngay_lam, trang_thai = 'DA_XAC_NHAN', tien_phat = 0, ly_do_phat = null, nguoi_xac_nhan_id }) {
+    // Thêm mới hoặc ghi đè bản ghi thưởng / phạt theo ngày (ON DUPLICATE KEY UPDATE theo cặp nguoi_dung_id + ngay_lam)
+    async upsertManualAttendance({ nguoi_dung_id, ngay_lam, trang_thai = 'DA_XAC_NHAN', tien_thuong = 0, ly_do_thuong = null, tien_phat = 0, ly_do_phat = null, nguoi_xac_nhan_id }) {
         const [res] = await pool.query(
-            `INSERT INTO cham_cong (nguoi_dung_id, ngay_lam, gio_dang_nhap, trang_thai, tien_phat, ly_do_phat, nguoi_xac_nhan_id)
-             VALUES (?, ?, NOW(), ?, ?, ?, ?)
+            `INSERT INTO cham_cong (nguoi_dung_id, ngay_lam, gio_dang_nhap, trang_thai, tien_thuong, ly_do_thuong, tien_phat, ly_do_phat, nguoi_xac_nhan_id)
+             VALUES (?, ?, NOW(), ?, ?, ?, ?, ?, ?)
              ON DUPLICATE KEY UPDATE
                 trang_thai = VALUES(trang_thai),
+                tien_thuong = VALUES(tien_thuong),
+                ly_do_thuong = VALUES(ly_do_thuong),
                 tien_phat = VALUES(tien_phat),
                 ly_do_phat = VALUES(ly_do_phat),
                 nguoi_xac_nhan_id = VALUES(nguoi_xac_nhan_id)`,
-            [Number(nguoi_dung_id), ngay_lam, trang_thai, Math.max(0, Number(tien_phat) || 0), ly_do_phat ? ly_do_phat.trim() : null, Number(nguoi_xac_nhan_id)]
+            [
+                Number(nguoi_dung_id),
+                ngay_lam,
+                trang_thai,
+                Math.max(0, Number(tien_thuong) || 0),
+                ly_do_thuong ? ly_do_thuong.trim() : null,
+                Math.max(0, Number(tien_phat) || 0),
+                ly_do_phat ? ly_do_phat.trim() : null,
+                Number(nguoi_xac_nhan_id)
+            ]
         );
         return res.affectedRows > 0;
     },
@@ -228,12 +249,12 @@ const taiKhoanModel = {
     },
 
     /**
-     * Tính lương theo tháng/năm (mới):
-     * - Lễ tân & Quản lý: Lương cơ bản + (Ngày công xác nhận × 200.000đ) - Tiền phạt/bị trừ (KHÔNG hoa hồng đơn)
-     * - Kỹ thuật viên: Lương cơ bản + (Ngày công xác nhận × 200.000đ) + (% Hoa hồng × Tổng tiền công sửa chữa của người trực tiếp sửa) - Tiền phạt/bị trừ
+     * Tính lương theo tháng/năm:
+     * - Lễ tân & Quản lý: Lương cơ bản + Thưởng - Phạt (KHÔNG hoa hồng đơn, KHÔNG tính ngày công)
+     * - Kỹ thuật viên: Lương cơ bản + (% Hoa hồng × Tổng tiền công sửa chữa) + Thưởng - Phạt
      */
     async calculateMonthlyPayroll(month, year) {
-        const [users, [kyThuatStats], [attendanceStats]] = await Promise.all([
+        const [users, [kyThuatStats], [bonusPenaltyStats]] = await Promise.all([
             this.getAllUsers(),
             pool.query(
                 `SELECT nhan_vien_sua_chua_id as user_id, COUNT(*) as count, COALESCE(SUM(tong_tien_cong), 0) as tong_cong
@@ -248,8 +269,7 @@ const taiKhoanModel = {
             ),
             pool.query(
                 `SELECT nguoi_dung_id as user_id,
-                        SUM(CASE WHEN trang_thai = 'DA_XAC_NHAN' THEN 1 ELSE 0 END) as so_ngay_cong,
-                        SUM(CASE WHEN trang_thai = 'CHO_XAC_NHAN' THEN 1 ELSE 0 END) as so_ngay_cho_duyet,
+                        COALESCE(SUM(CASE WHEN trang_thai != 'TU_CHOI' THEN tien_thuong ELSE 0 END), 0) as tong_tien_thuong,
                         COALESCE(SUM(CASE WHEN trang_thai != 'TU_CHOI' THEN tien_phat ELSE 0 END), 0) as tong_tien_phat
                  FROM cham_cong
                  WHERE MONTH(ngay_lam) = ? AND YEAR(ngay_lam) = ?
@@ -259,9 +279,8 @@ const taiKhoanModel = {
         ]);
 
         const kyThuatMap = new Map(kyThuatStats.map(r => [Number(r.user_id), { count: Number(r.count || 0), tong_cong: Number(r.tong_cong || 0) }]));
-        const attMap = new Map(attendanceStats.map(r => [Number(r.user_id), {
-            so_ngay_cong: Number(r.so_ngay_cong || 0),
-            so_ngay_cho_duyet: Number(r.so_ngay_cho_duyet || 0),
+        const bpMap = new Map(bonusPenaltyStats.map(r => [Number(r.user_id), {
+            tong_tien_thuong: Number(r.tong_tien_thuong || 0),
             tong_tien_phat: Number(r.tong_tien_phat || 0)
         }]));
 
@@ -278,27 +297,28 @@ const taiKhoanModel = {
                 tienHoaHong = Math.round((tongTienCong * Number(u.phan_tram_hoa_hong || 0)) / 100);
             }
 
-            const att = attMap.get(Number(u.id)) || { so_ngay_cong: 0, so_ngay_cho_duyet: 0, tong_tien_phat: 0 };
-            const tienNgayCong = att.so_ngay_cong * DAILY_WORK_RATE;
-            const tienPhat = att.tong_tien_phat;
+            const bp = bpMap.get(Number(u.id)) || { tong_tien_thuong: 0, tong_tien_phat: 0 };
+            const tienThuong = bp.tong_tien_thuong;
+            const tienPhat = bp.tong_tien_phat;
 
-            if (u.trang_thai === 'KHOA' && donThanhCong === 0 && att.so_ngay_cong === 0 && att.so_ngay_cho_duyet === 0) {
+            if (u.trang_thai === 'KHOA' && donThanhCong === 0 && tienThuong === 0 && tienPhat === 0) {
                 continue;
             }
 
             const luongCoBan = u.trang_thai === 'HOAT_DONG' ? Number(u.luong_co_ban || 0) : 0;
-            const tongLuong = Math.max(0, luongCoBan + tienNgayCong + tienHoaHong - tienPhat);
+            const tongLuong = Math.max(0, luongCoBan + tienHoaHong + tienThuong - tienPhat);
 
             payroll.push({
                 ...u,
                 luong_co_ban: luongCoBan,
-                so_ngay_cong: att.so_ngay_cong,
-                so_ngay_cho_duyet: att.so_ngay_cho_duyet,
-                tien_ngay_cong: tienNgayCong,
+                so_ngay_cong: 0,
+                so_ngay_cho_duyet: 0,
+                tien_ngay_cong: 0,
                 don_thanh_cong: donThanhCong,
                 tong_tien_cong: tongTienCong,
                 tien_hoa_hong: tienHoaHong,
                 tien_thuong_don: 0,
+                tien_thuong: tienThuong,
                 tien_phat: tienPhat,
                 tong_luong: tongLuong
             });

@@ -5,48 +5,6 @@
 
     <!-- Bàn làm việc Kỹ thuật viên -->
     <main class="flex-1 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
-        <!-- 1. HERO BANNER PHÒNG KỸ THUẬT & CHỈ SỐ TẢI MÁY -->
-        <div class="relative rounded-3xl overflow-hidden mb-6 border border-slate-200/80 dark:border-slate-800 shadow-lg">
-            <img src="/images/banners/cleanroom-lab.jpg" alt="Phòng kỹ thuật FastFix"
-                class="absolute inset-0 w-full h-full object-cover object-center">
-            <div class="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-900/85 to-indigo-950/75"></div>
-
-            <div class="relative z-10 p-6 sm:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                <div class="text-white max-w-2xl">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-sky-200 text-[11px] font-bold mb-2.5">
-                        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span>Phòng sạch chuẩn ESD • Kỹ thuật viên: <%= user ? user.ho_ten : 'Kỹ thuật viên' %></span>
-                    </div>
-                    <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">Bàn Làm Việc Kỹ Thuật Viên</h1>
-                    <p class="text-xs sm:text-sm text-slate-300 mt-1.5 leading-relaxed">
-                        Quản lý trực quan theo từng nhóm công việc: đối chiếu ảnh chụp ngoại quan, chẩn đoán báo giá, gắn mã Serial linh kiện &amp; kiểm định QC trước khi trả quầy.
-                    </p>
-                </div>
-
-                <!-- Thẻ chỉ số Đang phụ trách: X / 5 máy dạng kính mờ -->
-                <div class="bg-white/10 backdrop-blur-md px-5 py-4 rounded-2xl border border-white/15 shadow-lg flex items-center gap-4 min-w-[250px] text-white">
-                    <div class="flex-1">
-                        <div class="flex items-center justify-between text-[10px] uppercase font-extrabold tracking-wider text-slate-300 mb-1">
-                            <span>Đang giữ máy vật lý</span>
-                            <span class="<%= loadInfo.count >= loadInfo.max ? 'text-rose-300' : 'text-sky-300' %>"><%= Math.min(100, Math.round((loadInfo.count / Math.max(1, loadInfo.max)) * 100)) %>%</span>
-                        </div>
-                        <div class="text-xl font-black leading-none">
-                            <span class="<%= loadInfo.count >= loadInfo.max ? 'text-rose-300' : 'text-sky-300' %>"><%= loadInfo.count %></span>
-                            <span class="text-slate-300 text-xs font-semibold"> / <%= loadInfo.max %> máy</span>
-                        </div>
-                        <div class="w-full h-1.5 bg-white/15 rounded-full overflow-hidden mt-2.5">
-                            <div class="h-full rounded-full transition-all <%= loadInfo.count >= loadInfo.max ? 'bg-rose-400' : 'bg-gradient-to-r from-sky-400 to-brand-500' %>"
-                                style="width: <%= Math.min(100, Math.round((loadInfo.count / Math.max(1, loadInfo.max)) * 100)) %>%"></div>
-                        </div>
-                    </div>
-                    <div class="w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg flex-shrink-0
-                        <%= loadInfo.count >= loadInfo.max ? 'bg-rose-500/25 text-rose-200 ring-2 ring-rose-400/70' : 'bg-sky-500/25 text-sky-200 border border-sky-400/30' %>">
-                        <i class="fa-solid fa-mobile-screen"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
         <%- include('../partials/alert') %>
 
         <%

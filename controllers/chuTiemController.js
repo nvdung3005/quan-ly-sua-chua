@@ -476,7 +476,7 @@ const chuTiemController = {
             const totalFund = payroll.reduce((sum, p) => sum + p.tong_luong, 0);
 
             res.render('chu-tiem/bang-luong', {
-                title: `Bảng lương, Chấm công & Hoa hồng Tháng ${month}/${year}`,
+                title: `Bảng lương & Hoa hồng Tháng ${month}/${year}`,
                 payroll,
                 totalFund,
                 selectedMonth: month,
@@ -517,44 +517,42 @@ const chuTiemController = {
     async handleUpdateAttendance(req, res) {
         try {
             const { id } = req.params;
-            const { trang_thai, tien_phat, ly_do_phat, month, year } = req.body;
-            // Kiểm tra trạng thái xác nhận phải thuộc 3 giá trị hợp lệ
-            if (!['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'TU_CHOI'].includes(trang_thai)) {
-                throw new Error('Trạng thái xác nhận công không hợp lệ');
-            }
+            const { trang_thai, tien_thuong, ly_do_thuong, tien_phat, ly_do_phat, month, year } = req.body;
+            const safeStatus = ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'TU_CHOI'].includes(trang_thai) ? trang_thai : 'DA_XAC_NHAN';
             await taiKhoanModel.updateAttendanceRecord(Number(id), {
-                trang_thai,
+                trang_thai: safeStatus,
+                tien_thuong: toNonNegativeNumber(tien_thuong, 0),
+                ly_do_thuong,
                 tien_phat: toNonNegativeNumber(tien_phat, 0),
                 ly_do_phat,
-                nguoi_xac_nhan_id: req.session.user.id // Lưu vết quản lý đã duyệt
+                nguoi_xac_nhan_id: req.session.user.id
             });
-            res.redirect(`/chu-tiem/bang-luong?month=${month || ''}&year=${year || ''}&success=` + encodeURIComponent('Đã cập nhật xác nhận ngày công & tiền phạt thành công!'));
+            res.redirect(`/chu-tiem/bang-luong?month=${month || ''}&year=${year || ''}&success=` + encodeURIComponent('Đã cập nhật khoản thưởng / phạt thành công!'));
         } catch (error) {
             res.redirect('/chu-tiem/bang-luong?error=' + encodeURIComponent(formatFriendlyError(error)));
         }
     },
 
     // ------------------------------------------------------------------------
-    // 17. THÊM / ĐIỀU CHỈNH CHẤM CÔNG THỦ CÔNG (POST /chu-tiem/cham-cong)
-    // Dùng khi nhân viên quên đăng nhập hoặc quản lý muốn thêm/ghi đè ngày công & phạt
+    // 17. THÊM / ĐIỀU CHỈNH THƯỞNG & PHẠT (POST /chu-tiem/cham-cong)
     // ------------------------------------------------------------------------
     async handleAddManualAttendance(req, res) {
         try {
-            const { nguoi_dung_id, ngay_lam, trang_thai, tien_phat, ly_do_phat, month, year } = req.body;
-            // Bắt buộc chọn nhân viên và ngày làm việc
+            const { nguoi_dung_id, ngay_lam, trang_thai, tien_thuong, ly_do_thuong, tien_phat, ly_do_phat, month, year } = req.body;
             if (!nguoi_dung_id || !ngay_lam) {
-                throw new Error('Vui lòng chọn nhân viên và ngày làm việc!');
+                throw new Error('Vui lòng chọn nhân viên và ngày ghi nhận!');
             }
-            // upsert: chưa có ngày đó thì thêm mới, có rồi thì cập nhật lại (ON DUPLICATE KEY UPDATE)
             await taiKhoanModel.upsertManualAttendance({
                 nguoi_dung_id: Number(nguoi_dung_id),
                 ngay_lam,
                 trang_thai: ['CHO_XAC_NHAN', 'DA_XAC_NHAN', 'TU_CHOI'].includes(trang_thai) ? trang_thai : 'DA_XAC_NHAN',
+                tien_thuong: toNonNegativeNumber(tien_thuong, 0),
+                ly_do_thuong,
                 tien_phat: toNonNegativeNumber(tien_phat, 0),
                 ly_do_phat,
                 nguoi_xac_nhan_id: req.session.user.id
             });
-            res.redirect(`/chu-tiem/bang-luong?month=${month || ''}&year=${year || ''}&success=` + encodeURIComponent('Đã lưu chấm công / tiền phạt cho nhân viên!'));
+            res.redirect(`/chu-tiem/bang-luong?month=${month || ''}&year=${year || ''}&success=` + encodeURIComponent('Đã lưu khoản thưởng / phạt cho nhân viên!'));
         } catch (error) {
             res.redirect('/chu-tiem/bang-luong?error=' + encodeURIComponent(formatFriendlyError(error)));
         }
@@ -584,13 +582,12 @@ const chuTiemController = {
                 'Số điện thoại': p.so_dien_thoai,
                 'Vị trí': roleMap[p.vai_tro] || p.vai_tro,
                 'Lương cơ bản (VNĐ)': Number(p.luong_co_ban || 0),
-                'Số ngày công': Number(p.so_ngay_cong || 0),
-                'Tiền ngày công (200k/công)': Number(p.tien_ngay_cong || 0),
                 'Đơn sửa hoàn tất': p.vai_tro === 'KY_THUAT' ? Number(p.don_thanh_cong || 0) : 0,
                 'Tiền công sửa chữa (VNĐ)': p.vai_tro === 'KY_THUAT' ? Number(p.tong_tien_cong || 0) : 0,
                 '% Hoa hồng': p.vai_tro === 'KY_THUAT' ? Number(p.phan_tram_hoa_hong || 0) : 0,
-                'Tiền hoa hồng (VNĐ)': Number(p.tien_hoa_hong || 0),
-                'Tiền phạt / Bị trừ (VNĐ)': Number(p.tien_phat || 0),
+                'Hoa hồng KT (VNĐ)': Number(p.tien_hoa_hong || 0),
+                'Thưởng (VNĐ)': Number(p.tien_thuong || 0),
+                'Phạt (VNĐ)': Number(p.tien_phat || 0),
                 'Tổng thực lĩnh (VNĐ)': Number(p.tong_luong || 0)
             }));
 
@@ -598,8 +595,8 @@ const chuTiemController = {
             const ws = XLSX.utils.json_to_sheet(rows);
             ws['!cols'] = [
                 { wch: 5 }, { wch: 22 }, { wch: 14 }, { wch: 14 }, { wch: 15 },
-                { wch: 18 }, { wch: 13 }, { wch: 22 }, { wch: 16 }, { wch: 22 },
-                { wch: 12 }, { wch: 18 }, { wch: 20 }, { wch: 20 }
+                { wch: 18 }, { wch: 16 }, { wch: 22 }, { wch: 12 }, { wch: 18 },
+                { wch: 16 }, { wch: 16 }, { wch: 20 }
             ];
 
             // Đóng gói vào workbook và xuất ra bộ đệm nhị phân (Buffer) định dạng .xlsx

@@ -190,11 +190,11 @@
 
                                 <td class="py-3.5 px-4 text-center whitespace-nowrap">
                                     <% if (u.vai_tro === 'KY_THUAT') { %>
-                                        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-brand-700 font-bold"><%= Number(u.phan_tram_hoa_hong || 0) %>% tiền công + 200k/ngày</span>
+                                        <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-brand-700 font-bold"><%= Number(u.phan_tram_hoa_hong || 0) %>% tiền công</span>
                                     <% } else if (u.vai_tro === 'LE_TAN') { %>
-                                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">Lương ngày công 200k/ngày</span>
+                                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold">Lương cơ bản + thưởng/phạt</span>
                                     <% } else { %>
-                                        <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-bold">Quản lý (+200k/ngày công)</span>
+                                        <span class="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 font-bold">Quản lý</span>
                                     <% } %>
                                 </td>
 
@@ -484,8 +484,8 @@
         document.getElementById('udPhone').textContent = u.so_dien_thoai || 'Chưa cập nhật';
         document.getElementById('udSalary').textContent = Number(u.luong_co_ban || 0).toLocaleString('vi-VN') + 'đ / tháng';
         document.getElementById('udBonus').textContent = u.vai_tro === 'KY_THUAT'
-            ? (Number(u.phan_tram_hoa_hong || 0) + '% tiền công sửa chữa + 200.000đ/ngày công')
-            : 'Lương cơ bản + 200.000đ/ngày công';
+            ? (Number(u.phan_tram_hoa_hong || 0) + '% tiền công sửa chữa + thưởng/phạt')
+            : 'Lương cơ bản + thưởng/phạt';
         const stEl = document.getElementById('udStatus');
         stEl.textContent = u.trang_thai === 'HOAT_DONG' ? 'Đang hoạt động' : 'Đang tạm khóa';
         stEl.className = 'font-bold ' + (u.trang_thai === 'HOAT_DONG' ? 'text-emerald-600' : 'text-rose-600');

@@ -228,7 +228,7 @@ CREATE TABLE phieu_nhap_kho (
 ) ENGINE=InnoDB;
 
 -- ==========================================================
--- 9. BẢNG CHẤM CÔNG HÀNG NGÀY & TIỀN PHẠT (200.000đ / ngày công)
+-- 9. BẢNG GHI NHẬN THƯỞNG & PHẠT NHÂN VIÊN
 -- ==========================================================
 CREATE TABLE cham_cong (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -236,6 +236,8 @@ CREATE TABLE cham_cong (
     ngay_lam DATE NOT NULL,
     gio_dang_nhap DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     trang_thai ENUM('CHO_XAC_NHAN', 'DA_XAC_NHAN', 'TU_CHOI') NOT NULL DEFAULT 'CHO_XAC_NHAN',
+    tien_thuong DECIMAL(12, 0) NOT NULL DEFAULT 0,
+    ly_do_thuong VARCHAR(255) NULL,
     tien_phat DECIMAL(12, 0) NOT NULL DEFAULT 0,
     ly_do_phat VARCHAR(255) NULL,
     nguoi_xac_nhan_id INT NULL,

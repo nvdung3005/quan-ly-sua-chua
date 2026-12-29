@@ -10,7 +10,6 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-6 border-b border-slate-200 mb-6 gap-4">
             <div>
                 <h1 class="text-2xl font-black text-slate-800 tracking-tight">Bàn Làm Việc Lễ Tân</h1>
-                <p class="text-xs text-slate-500 mt-0.5">Tiếp nhận máy, điều phối kỹ thuật, theo dõi báo giá quá 24h và thu tiền trả khách</p>
             </div>
             <div class="flex items-center space-x-3">
                 <button type="button" onclick="openRmaModal()"
@@ -30,48 +29,24 @@
 
         <!-- Thống kê thẻ chỉ số nhanh -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
-            <a href="/le-tan/dashboard?tab=tat-ca" class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:border-brand-500 transition">
+            <a href="/le-tan/dashboard?tab=tat-ca" class="p-4 rounded-2xl bg-white border shadow-sm hover:border-brand-500 transition <%= tab === 'tat-ca' ? 'border-brand-500 ring-2 ring-brand-500/20' : 'border-slate-100' %>">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tổng phiếu đang xử lý</div>
                 <div class="text-2xl font-black text-slate-800 mt-1"><%= counts.tatCa %></div>
             </a>
-            <a href="/le-tan/dashboard?tab=canh-bao-24h" class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:border-rose-500 transition <%= counts.canhBao24h > 0 ? 'ring-2 ring-rose-400 bg-rose-50/20' : '' %>">
+            <a href="/le-tan/dashboard?tab=canh-bao-24h" class="p-4 rounded-2xl bg-white border shadow-sm hover:border-rose-500 transition <%= tab === 'canh-bao-24h' ? 'border-rose-500 ring-2 ring-rose-400 bg-rose-50/30' : (counts.canhBao24h > 0 ? 'border-rose-200 ring-2 ring-rose-400/60 bg-rose-50/20' : 'border-slate-100') %>">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-rose-500 flex items-center justify-between">
                     <span>Quá 24h chưa duyệt</span>
                     <% if (counts.canhBao24h > 0) { %><span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span><% } %>
                 </div>
                 <div class="text-2xl font-black text-rose-600 mt-1"><%= counts.canhBao24h %></div>
             </a>
-            <a href="/le-tan/dashboard?tab=cho-tra-may" class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:border-emerald-500 transition">
+            <a href="/le-tan/dashboard?tab=cho-tra-may" class="p-4 rounded-2xl bg-white border shadow-sm hover:border-emerald-500 transition <%= tab === 'cho-tra-may' ? 'border-emerald-500 ring-2 ring-emerald-500/20' : 'border-slate-100' %>">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Chờ thu tiền & trả máy</div>
                 <div class="text-2xl font-black text-emerald-600 mt-1"><%= counts.choTraMay %></div>
             </a>
-            <a href="/le-tan/dashboard?tab=lich-hen" class="p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:border-blue-500 transition">
+            <a href="/le-tan/dashboard?tab=lich-hen" class="p-4 rounded-2xl bg-white border shadow-sm hover:border-blue-500 transition <%= tab === 'lich-hen' ? 'border-blue-500 ring-2 ring-blue-500/20' : 'border-slate-100' %>">
                 <div class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Lịch hẹn chờ gọi xác nhận</div>
                 <div class="text-2xl font-black text-brand-600 mt-1"><%= counts.lichHenCho %></div>
-            </a>
-        </div>
-
-        <!-- 5 Tabs điều hướng chức năng chính của Lễ tân -->
-        <div class="border-b border-slate-200 mb-6 flex overflow-x-auto gap-2">
-            <a href="/le-tan/dashboard?tab=tat-ca"
-                class="px-4 py-3 text-xs font-bold border-b-2 whitespace-nowrap transition <%= tab === 'tat-ca' ? 'border-brand-600 text-brand-600' : 'border-transparent text-slate-500 hover:text-slate-800' %>">
-                <i class="fa-solid fa-list mr-1"></i> Danh sách Phiếu Toàn Cửa Hàng
-            </a>
-            <a href="/le-tan/dashboard?tab=canh-bao-24h"
-                class="px-4 py-3 text-xs font-bold border-b-2 whitespace-nowrap transition flex items-center space-x-1 <%= tab === 'canh-bao-24h' ? 'border-rose-600 text-rose-600' : 'border-transparent text-slate-500 hover:text-rose-600' %>">
-                <i class="fa-solid fa-triangle-exclamation mr-1"></i>
-                <span>Cảnh báo quá 24h</span>
-                <% if (counts.canhBao24h > 0) { %>
-                    <span class="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-600 text-white font-extrabold"><%= counts.canhBao24h %></span>
-                <% } %>
-            </a>
-            <a href="/le-tan/dashboard?tab=cho-tra-may"
-                class="px-4 py-3 text-xs font-bold border-b-2 whitespace-nowrap transition <%= tab === 'cho-tra-may' ? 'border-emerald-600 text-emerald-600' : 'border-transparent text-slate-500 hover:text-slate-800' %>">
-                <i class="fa-solid fa-hand-holding-dollar mr-1"></i> Bàn giao máy & Thu tiền (<%= counts.choTraMay %>)
-            </a>
-            <a href="/le-tan/dashboard?tab=lich-hen"
-                class="px-4 py-3 text-xs font-bold border-b-2 whitespace-nowrap transition <%= tab === 'lich-hen' ? 'border-purple-600 text-purple-600' : 'border-transparent text-slate-500 hover:text-slate-800' %>">
-                <i class="fa-solid fa-calendar-days mr-1"></i> Lịch hẹn trực tuyến (<%= appointments.length %>)
             </a>
         </div>
 
