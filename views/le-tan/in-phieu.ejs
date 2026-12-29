@@ -153,10 +153,10 @@
                     <td><strong>Lỗi khách báo / Yêu cầu:</strong> <%= ticket.mo_ta_loi_ban_dau %></td>
                     <td>
                         <strong><%= isReceipt ? 'Tổng thanh toán:' : 'Báo giá dự kiến:' %></strong>
-                        <% if (ticket.la_bao_hanh_0d) { %>
+                        <% if (Number(ticket.la_bao_hanh_0d) === 1) { %>
                             <span class="font-bold text-emerald-700">0đ (Bảo hành)</span>
                         <% } else if (Number(ticket.tong_thanh_toan || 0) > 0) { %>
-                            <span class="font-bold"><%= Number(ticket.tong_thanh_toan).toLocaleString('vi-VN') %>đ</span>
+                            <span class="font-bold"><%= Number(ticket.tong_thanh_toan || 0).toLocaleString('vi-VN') %>đ</span>
                         <% } else { %>
                             <span class="text-slate-500">Báo giá sau khi kiểm tra</span>
                         <% } %>
@@ -194,7 +194,7 @@
                                     </td>
                                     <td class="text-center"><%= Number(it.thoi_han_bao_hanh_thang || 0) > 0 ? it.thoi_han_bao_hanh_thang : '-' %></td>
                                     <td class="text-right font-semibold">
-                                        <%= ticket.la_bao_hanh_0d ? '0đ' : rowTotal.toLocaleString('vi-VN') + 'đ' %>
+                                        <%= Number(ticket.la_bao_hanh_0d) === 1 ? '0đ' : rowTotal.toLocaleString('vi-VN') + 'đ' %>
                                     </td>
                                 </tr>
                             <% }) %>
@@ -203,7 +203,7 @@
                                 <td class="text-center">1</td>
                                 <td>Phí kiểm tra &amp; đóng gói trả máy (khách không sửa chữa)</td>
                                 <td class="text-center">-</td>
-                                <td class="text-right font-semibold"><%= Number(ticket.phi_kiem_tra).toLocaleString('vi-VN') %>đ</td>
+                                <td class="text-right font-semibold"><%= Number(ticket.phi_kiem_tra || 0).toLocaleString('vi-VN') %>đ</td>
                             </tr>
                         <% } else { %>
                             <tr>
@@ -216,7 +216,7 @@
                         <tr>
                             <td colspan="3" class="text-right font-extrabold bg-slate-50">Tổng cộng thanh toán (đã gồm công thay):</td>
                             <td class="text-right font-extrabold text-[14px] text-[#1e4976] bg-slate-50">
-                                <%= ticket.la_bao_hanh_0d ? '0đ' : Number(ticket.tong_thanh_toan || 0).toLocaleString('vi-VN') + 'đ' %>
+                                <%= Number(ticket.la_bao_hanh_0d) === 1 ? '0đ' : Number(ticket.tong_thanh_toan || 0).toLocaleString('vi-VN') + 'đ' %>
                             </td>
                         </tr>
                     </tbody>

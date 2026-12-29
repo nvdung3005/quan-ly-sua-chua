@@ -1,6 +1,19 @@
-const pool = require('../config/db');
-const khoModel = require('./khoModel');
+// ============================================================================
+// MODEL: khachHangModel.js
+// Nhiệm vụ: Xử lý toàn bộ truy vấn & nghiệp vụ phía Khách hàng:
+//   1. Tra cứu phiếu sửa chữa theo Mã phiếu HOẶC Mã Serial linh kiện
+//   2. Xác thực 4 số cuối số điện thoại để mở khóa xem chi tiết phiếu
+//   3. Xử lý duyệt / từ chối báo giá online (tự động điều phối thợ sửa & giữ chỗ kho)
+//   4. Kiểm tra tình trạng khung giờ đặt lịch (chặn khung giờ quá khứ theo giờ VN)
+//   5. Tạo lịch hẹn mới (kiểm tra SĐT VN, chặn đặt trùng, sinh mã LH{YYYY}-{DD}{MM}xxx)
+//   6. Lấy bảng giá ước tính chi phí công khai (hàng sẵn xếp trên, hết hàng xếp cuối)
+// ============================================================================
 
+const pool = require('../config/db');     // Pool kết nối MySQL
+const khoModel = require('./khoModel');   // Model giữ chỗ tồn kho khi khách đồng ý sửa
+
+// Hàm tiện ích: Lấy ngày/giờ hiện tại theo đúng múi giờ Việt Nam (Asia/Ho_Chi_Minh)
+// để so sánh ngày hẹn và chặn đặt các khung giờ đã trôi qua trong ngày
 function getVnNowParts() {
     const now = new Date();
     const vnStr = now.toLocaleString('en-GB', {
@@ -162,9 +175,9 @@ const khachHangModel = {
             }
 
             // Khách đồng ý sửa các mục đã chọn
-            const selectedIds = Array.isArray(selectedItemIds)
-                ? selectedItemIds.map(id => Number(id))
-                : [Number(selectedItemIds)].filter(Boolean);
+            const selectedIds = (Array.isArray(selectedItemIds) ? selectedItemIds : [selectedItemIds])
+                .map(id => Number(id))
+                .filter(id => Number.isInteger(id) && id > 0);
 
             if (selectedIds.length === 0) {
                 throw new Error('Vui lòng chọn ít nhất 1 hạng mục để tiến hành sửa chữa');
@@ -175,15 +188,15 @@ const khachHangModel = {
             const approvedItems = [];
 
             for (const item of items) {
-                const isSelected = selectedIds.includes(item.id) ? 1 : 0;
+                const isSelected = selectedIds.includes(Number(item.id)) ? 1 : 0;
                 await conn.query(
                     `UPDATE chi_tiet_phieu_sua SET khach_dong_y = ? WHERE id = ?`,
                     [isSelected, item.id]
                 );
 
                 if (isSelected) {
-                    tongLK += Number(item.don_gia_linh_kien) * Number(item.so_luong);
-                    tongCong += Number(item.don_gia_tien_cong) * Number(item.so_luong);
+                    tongLK += (Number(item.don_gia_linh_kien) || 0) * (Number(item.so_luong) || 1);
+                    tongCong += (Number(item.don_gia_tien_cong) || 0) * (Number(item.so_luong) || 1);
                     approvedItems.push(item);
                 }
             }
@@ -374,7 +387,7 @@ const khachHangModel = {
                  WHERE ngay_hen = ? AND khung_gio = ? AND trang_thai IN ('CHO_XAC_NHAN', 'DA_XAC_NHAN') FOR UPDATE`,
                 [ngay_hen, khung_gio]
             );
-            if (countRow[0].count >= maxSlots) {
+            if (Number(countRow[0].count || 0) >= maxSlots) {
                 throw new Error(`Khung giờ ${khung_gio} ngày ${ngay_hen} đã kín lịch hẹn. Vui lòng chọn khung giờ khác!`);
             }
 
@@ -413,7 +426,14 @@ const khachHangModel = {
             SELECT id, ma_linh_kien, ten_linh_kien, nhom_dich_vu, dong_may_tuong_thich,
                    la_dich_vu_khong_vat_tu, ton_thuc_te, dang_giu_cho,
                    (ton_thuc_te - dang_giu_cho) AS kha_dung,
-                   CASE WHEN la_dich_vu_khong_vat_tu = 1 OR (ton_thuc_te - dang_giu_cho) > 0 THEN 1 ELSE 0 END AS san_hang,
+                   CASE
+                       WHEN la_dich_vu_khong_vat_tu = 1 THEN 1
+                       WHEN (ton_thuc_te - dang_giu_cho) <= 0 THEN 0
+                       WHEN (SELECT COUNT(*) FROM serial_linh_kien s WHERE s.linh_kien_id = linh_kien_dich_vu.id AND s.trang_thai = 'LOI_NSX') > 0
+                            AND (SELECT COUNT(*) FROM serial_linh_kien s WHERE s.linh_kien_id = linh_kien_dich_vu.id AND s.trang_thai = 'TRONG_KHO') = 0
+                       THEN 0
+                       ELSE 1
+                   END AS san_hang,
                    gia_ban_linh_kien, tien_cong, 
                    (gia_ban_linh_kien + tien_cong) as gia_tron_goi,
                    thoi_han_bao_hanh_thang
@@ -435,4 +455,5 @@ const khachHangModel = {
     }
 };
 
+// Xuất khachHangModel cho khachHangController và phieuSuaModel sử dụng
 module.exports = khachHangModel;

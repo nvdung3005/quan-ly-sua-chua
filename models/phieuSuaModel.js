@@ -1,5 +1,17 @@
-const pool = require('../config/db');
-const khoModel = require('./khoModel');
+// ============================================================================
+// MODEL: phieuSuaModel.js
+// Nhiệm vụ: Quản lý vòng đời phiếu sửa chữa & lịch hẹn phía Lễ tân:
+//   1. Lấy danh sách phiếu (lọc theo trạng thái/tìm kiếm chính xác 100%, sắp xếp ưu tiên)
+//   2. Lấy chi tiết 1 phiếu kèm danh sách hạng mục báo giá & mã Serial
+//   3. Tính tải công việc thực tế (X/max máy đang giữ vật lý) của từng kỹ thuật viên
+//   4. Lập phiếu tiếp nhận mới (transaction: kiểm tra tải thợ + sinh mã SC{YYYY}-{DD}{MM}xxx)
+//   5. Điều phối lại thợ khi bị từ chối (giaoLaiThoKiemTra) & Giao sửa chữa (giaoSuaChua + giữ chỗ kho)
+//   6. Thu tiền, bàn giao máy & kích hoạt ngày hết hạn bảo hành (banGiaoThuTien)
+//   7. Xác nhận sửa hộ / từ chối hộ khách quá 24h & Quản lý danh sách lịch hẹn online
+// ============================================================================
+
+const pool = require('../config/db');   // Pool kết nối MySQL
+const khoModel = require('./khoModel'); // Model giữ chỗ tồn kho linh kiện
 
 const phieuSuaModel = {
     /**
@@ -74,7 +86,7 @@ const phieuSuaModel = {
             END ASC,
             p.id DESC
             LIMIT ?`;
-        params.push(Number(limit));
+        params.push(Number(limit) || 150);
 
         const [rows] = await pool.query(sql, params);
         return rows;
@@ -96,7 +108,7 @@ const phieuSuaModel = {
              LEFT JOIN nguoi_dung nv_kt ON p.nhan_vien_kiem_tra_id = nv_kt.id
              LEFT JOIN nguoi_dung nv_sc ON p.nhan_vien_sua_chua_id = nv_sc.id
              WHERE p.id = ?`,
-            [id]
+            [Number(id)]
         );
         if (rows.length === 0) return null;
 
@@ -417,7 +429,9 @@ const phieuSuaModel = {
         const [ticket] = await pool.query('SELECT id, ma_phieu FROM phieu_sua_chua WHERE id = ?', [ticketId]);
         if (ticket.length === 0) throw new Error('Không tìm thấy phiếu');
 
-        let finalIds = Array.isArray(selectedItemIds) ? selectedItemIds.filter(Boolean) : [];
+        let finalIds = Array.isArray(selectedItemIds)
+            ? selectedItemIds.map(Number).filter(id => Number.isInteger(id) && id > 0)
+            : [];
         if (finalIds.length === 0) {
             const [agreedRows] = await pool.query('SELECT id FROM chi_tiet_phieu_sua WHERE phieu_sua_id = ? AND khach_dong_y = 1', [ticketId]);
             if (agreedRows.length > 0) finalIds = agreedRows.map(r => r.id);
@@ -434,6 +448,7 @@ const phieuSuaModel = {
         });
     },
 
+    // Lễ tân chuyển phiếu sang thợ đóng gói trả máy khi gọi điện xác nhận khách từ chối sửa
     async chuyenDongGoiTraKhach(ticketId) {
         const [ticket] = await pool.query('SELECT ma_phieu FROM phieu_sua_chua WHERE id = ?', [ticketId]);
         if (ticket.length === 0) throw new Error('Không tìm thấy phiếu');
@@ -469,6 +484,7 @@ const phieuSuaModel = {
         return rows;
     },
 
+    // Cập nhật trạng thái lịch hẹn (DA_XAC_NHAN / DA_HUY / DA_LAP_PHIEU)
     async updateAppointmentStatus(id, newStatus) {
         const [res] = await pool.query(
             'UPDATE lich_hen SET trang_thai = ? WHERE id = ?',
@@ -478,4 +494,5 @@ const phieuSuaModel = {
     }
 };
 
+// Xuất phieuSuaModel cho leTanController và kyThuatController sử dụng
 module.exports = phieuSuaModel;

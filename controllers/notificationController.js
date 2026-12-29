@@ -1,5 +1,15 @@
-const db = require('../config/db');
+// ============================================================================
+// CONTROLLER: notificationController.js
+// Nhiệm vụ: Cung cấp API thông báo thời gian thực (GET /api/notifications) cho
+// biểu tượng chuông trên Header, cá nhân hóa nội dung cảnh báo theo 3 vai trò:
+//   - CHU_CUA_HANG: Tồn kho thấp, thợ từ chối, báo giá quá 24h, lịch hẹn, RMA
+//   - LE_TAN      : Gọi khách quá 24h, thợ từ chối cần giao lại, lịch hẹn mới, chờ trả máy
+//   - KY_THUAT    : Cảnh báo định mức máy đang giữ, phiếu mới, đang kiểm tra/sửa/đóng gói
+// ============================================================================
 
+const db = require('../config/db'); // Pool kết nối MySQL
+
+// Hàm tiện ích: Định dạng mốc thời gian tương đối ngắn gọn ("5 phút trước", "2 giờ trước", hoặc "dd/mm hh:mm")
 function formatShortTime(dt) {
     if (!dt) return '';
     try {
@@ -18,7 +28,13 @@ function formatShortTime(dt) {
 }
 
 const notificationController = {
+
+    // ------------------------------------------------------------------------
+    // API LẤY DANH SÁCH THÔNG BÁO PHÂN QUYỀN (GET /api/notifications)
+    // Trả về JSON gồm danh sách items (có priority: urgent/warning/info) và tổng số lượng
+    // ------------------------------------------------------------------------
     async getNotifications(req, res) {
+        // Yêu cầu phải đã đăng nhập (chỉ nhân sự nội bộ mới có chuông thông báo)
         if (!req.session || !req.session.user) {
             return res.status(401).json({ success: false, message: 'Chưa đăng nhập' });
         }
@@ -33,6 +49,9 @@ const notificationController = {
             let roleSub = 'Cập nhật thời gian thực';
             let footerActions = [];
 
+            // ================================================================
+            // NHÁNH 1: THÔNG BÁO CHO QUẢN LÝ / CHỦ CỬA HÀNG (CHU_CUA_HANG)
+            // ================================================================
             if (role === 'CHU_CUA_HANG') {
                 roleHeading = 'Trung tâm Cảnh báo Quản trị';
                 roleSub = 'Giám sát kho, tài chính & điều phối toàn cửa hàng';
@@ -41,12 +60,13 @@ const notificationController = {
                     { label: 'Kho cảnh báo', href: '/chu-tiem/kho?canh_bao=1', icon: 'fa-boxes-stacked' }
                 ];
 
+                // Chạy song song 5 truy vấn cảnh báo cho Quản lý
                 const [
-                    [lowStockRows],
-                    [rejectedRows],
-                    [overdueQuoteRows],
-                    [pendingApptRows],
-                    [rmaRows]
+                    [lowStockRows],     // Linh kiện sắp hết hàng (khả dụng <= mức cảnh báo)
+                    [rejectedRows],     // Phiếu kỹ thuật viên từ chối nhận
+                    [overdueQuoteRows], // Phiếu gửi báo giá >= 24h khách chưa duyệt
+                    [pendingApptRows],  // Tổng số lịch hẹn đang chờ xác nhận
+                    [rmaRows]           // Các phiếu bảo hành RMA gần nhất
                 ] = await Promise.all([
                     db.query(`
                         SELECT id, ma_linh_kien, ten_linh_kien, ton_thuc_te, dang_giu_cho, muc_canh_bao_het,
@@ -90,9 +110,9 @@ const notificationController = {
                 lowStockRows.forEach(lk => {
                     items.push({
                         id: `owner-lowstock-${lk.id}-${lk.kha_dung}`,
-                        priority: lk.kha_dung <= 1 ? 'urgent' : 'warning',
+                        priority: Number(lk.kha_dung || 0) <= 1 ? 'urgent' : 'warning',
                         icon: 'fa-triangle-exclamation',
-                        color: lk.kha_dung <= 1 ? 'rose' : 'amber',
+                        color: Number(lk.kha_dung || 0) <= 1 ? 'rose' : 'amber',
                         tag: 'Tồn kho thấp',
                         title: `${lk.ten_linh_kien} chỉ còn ${lk.kha_dung} khả dụng`,
                         desc: `Mã ${lk.ma_linh_kien} • Tồn thật: ${lk.ton_thuc_te}, giữ chỗ: ${lk.dang_giu_cho} (định mức ≤ ${lk.muc_canh_bao_het})`,
@@ -152,12 +172,15 @@ const notificationController = {
                         color: 'purple',
                         tag: 'Bảo hành RMA',
                         title: `Phiếu RMA ${r.ma_phieu} (${r.ten_thiet_bi})`,
-                        desc: r.la_bao_hanh_0d ? 'Đã duyệt đổi mới bảo hành 0đ (ghi nhận chi phí BH)' : `Thu phí lỗi người dùng: ${Number(r.tong_thanh_toan || 0).toLocaleString('vi-VN')}đ`,
+                        desc: Number(r.la_bao_hanh_0d) === 1 ? 'Đã duyệt đổi mới bảo hành 0đ (ghi nhận chi phí BH)' : `Thu phí lỗi người dùng: ${Number(r.tong_thanh_toan || 0).toLocaleString('vi-VN')}đ`,
                         time: formatShortTime(r.ngay_ban_giao),
                         href: '/chu-tiem/dashboard'
                     });
                 });
 
+            // ================================================================
+            // NHÁNH 2: THÔNG BÁO CHO LỄ TÂN QUẦY (LE_TAN)
+            // ================================================================
             } else if (role === 'LE_TAN') {
                 roleHeading = 'Thông báo Nghiệp vụ Lễ tân';
                 roleSub = 'Lịch hẹn mới, gọi khách 24h, điều phối & trả máy';
@@ -166,11 +189,12 @@ const notificationController = {
                     { label: '+ Tiếp nhận máy', href: '/le-tan/tao-phieu', icon: 'fa-plus-circle' }
                 ];
 
+                // Chạy song song 4 truy vấn nghiệp vụ quầy Lễ tân
                 const [
-                    [overdueQuoteRows],
-                    [rejectedRows],
-                    [pendingAppts],
-                    [readyReturnRows]
+                    [overdueQuoteRows], // Phiếu quá 24h cần gọi điện nhắc khách
+                    [rejectedRows],     // Phiếu thợ từ chối cần điều phối lại
+                    [pendingAppts],     // Lịch hẹn đặt online chờ gọi xác nhận
+                    [readyReturnRows]   // Máy sửa xong / đóng gói xong chờ thu tiền trả khách
                 ] = await Promise.all([
                     db.query(`
                         SELECT id, ma_phieu, ten_khach, so_dien_thoai, ten_thiet_bi, thoi_diem_gui_bao_gia
@@ -263,6 +287,9 @@ const notificationController = {
                     });
                 });
 
+            // ================================================================
+            // NHÁNH 3: THÔNG BÁO CHO KỸ THUẬT VIÊN (KY_THUAT) — lọc theo userId
+            // ================================================================
             } else if (role === 'KY_THUAT') {
                 roleHeading = 'Thông báo Bàn làm việc Kỹ thuật';
                 roleSub = `Cá nhân hóa cho ${user.ho_ten}`;
@@ -270,12 +297,13 @@ const notificationController = {
                     { label: 'Mở Bàn làm việc thợ', href: '/ky-thuat/dashboard', icon: 'fa-screwdriver-wrench' }
                 ];
 
+                // Chạy song song 5 truy vấn riêng cho kỹ thuật viên hiện tại
                 const [
-                    [newAssignedRows],
-                    [inspectingRows],
-                    [repairingRows],
-                    [packingRows],
-                    [cfgRows]
+                    [newAssignedRows], // Máy mới được giao, chờ thợ bấm Chấp nhận / Từ chối
+                    [inspectingRows],  // Máy đang kiểm tra chẩn đoán / thẩm định RMA
+                    [repairingRows],   // Máy khách đã duyệt báo giá, đang sửa chữa
+                    [packingRows],     // Máy khách từ chối sửa, chờ lắp lại đóng gói trả
+                    [cfgRows]          // Cấu hình số máy tối đa mỗi thợ
                 ] = await Promise.all([
                     db.query(`
                         SELECT id, ma_phieu, ten_thiet_bi, mo_ta_loi_ban_dau, ngay_tao, hen_tra_du_kien
@@ -305,6 +333,7 @@ const notificationController = {
                     db.query('SELECT so_may_toi_da_moi_tho FROM cau_hinh_he_thong WHERE id = 1')
                 ]);
 
+                // Tính tổng số máy đang giữ vật lý để cảnh báo khi gần chạm hoặc đạt trần định mức
                 const maxLoad = cfgRows[0] ? Number(cfgRows[0].so_may_toi_da_moi_tho) : 5;
                 const activeLoad = newAssignedRows.length + inspectingRows.length + repairingRows.length + packingRows.length;
 
@@ -384,6 +413,7 @@ const notificationController = {
                 });
             }
 
+            // Đếm số lượng thông báo mức độ khẩn cấp để hiển thị nổi bật trên chuông Header
             const urgentCount = items.filter(i => i.priority === 'urgent').length;
 
             return res.json({
@@ -404,4 +434,5 @@ const notificationController = {
     }
 };
 
+// Xuất notificationController cho file routes/authRoutes.js
 module.exports = notificationController;

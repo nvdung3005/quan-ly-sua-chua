@@ -243,7 +243,7 @@
                                 </tr>
                             <% } %>
                             <% tickets.forEach(p => { 
-                                const is24hOver = p.trang_thai === 'CHO_KHACH_DUYET' && !p.thoi_diem_khach_duyet && p.so_gio_cho_duyet >= 24;
+                                const is24hOver = p.trang_thai === 'CHO_KHACH_DUYET' && !p.thoi_diem_khach_duyet && p.so_gio_cho_duyet !== null && Number(p.so_gio_cho_duyet) >= 24;
                             %>
                                 <tr class="hover:bg-slate-50/80 transition <%= is24hOver ? 'bg-rose-50/40' : '' %>">
                                     <td class="py-4 px-4 font-mono font-black text-brand-600">

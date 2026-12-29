@@ -256,7 +256,7 @@
                                             <% if (isOverdueOrNear) { %>
                                                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-extrabold bg-rose-600 text-white text-[11px] shadow-xs">
                                                     <i class="fa-solid fa-triangle-exclamation text-[10px]"></i>
-                                                    <span><%= ticket.phut_con_lai_sla <= 0 ? 'Đã quá hạn SLA' : `Còn ${ticket.phut_con_lai_sla}p SLA` %></span>
+                                                    <span><%= Number(ticket.phut_con_lai_sla) <= 0 ? 'Đã quá hạn SLA' : `Còn ${ticket.phut_con_lai_sla}p SLA` %></span>
                                                 </span>
                                             <% } else { %>
                                                 <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 text-[11px]">
@@ -639,9 +639,26 @@
                                 class="part-select flex-1 px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
                                 <option value="">-- Chọn linh kiện / dịch vụ --</option>
                                 <option value="OTHER" data-lk="0" data-cong="0">✦ Khác (Không thay linh kiện — tự nhập lỗi &amp; giá)</option>
-                                <% partsList.forEach(p => { %>
-                                    <option value="<%= p.id %>" data-lk="<%= p.gia_ban_linh_kien %>" data-cong="<%= p.tien_cong %>">
-                                        <%= p.ten_linh_kien %> (<%= p.nhom_dich_vu %> - <%= Number(p.gia_ban_linh_kien + p.tien_cong).toLocaleString('vi-VN') %>đ)
+                                <% partsList.forEach(p => {
+                                    const isPhysical = Number(p.la_dich_vu_khong_vat_tu) === 0;
+                                    const khaDung = Number(p.kha_dung || 0);
+                                    const loiNsx = Number(p.serial_loi_nsx || 0);
+                                    const snTrongKho = Number(p.serial_trong_kho || 0);
+                                    const hetSerialLoi = isPhysical && loiNsx > 0 && snTrongKho === 0;
+                                    const isUnavailable = isPhysical && (khaDung <= 0 || hetSerialLoi);
+                                    const maxSellable = isPhysical ? (loiNsx > 0 ? Math.min(khaDung, snTrongKho) : khaDung) : '';
+                                    const stockTag = hetSerialLoi
+                                        ? '[Hết hàng - Serial lỗi NSX]'
+                                        : (isPhysical && khaDung <= 0
+                                            ? '[Hết hàng]'
+                                            : (isPhysical ? `[Còn ${maxSellable}]` : ''));
+                                %>
+                                    <option value="<%= p.id %>"
+                                        data-lk="<%= Number(p.gia_ban_linh_kien || 0) %>"
+                                        data-cong="<%= Number(p.tien_cong || 0) %>"
+                                        data-max="<%= maxSellable %>"
+                                        <%= isUnavailable ? 'disabled' : '' %>>
+                                        <%= p.ten_linh_kien %> (<%= p.nhom_dich_vu %> - <%= (Number(p.gia_ban_linh_kien || 0) + Number(p.tien_cong || 0)).toLocaleString('vi-VN') %>đ) <%= stockTag %>
                                     </option>
                                 <% }) %>
                             </select>
@@ -736,8 +753,25 @@
                 <select name="linh_kien_id" id="rmaPartSelect" required onchange="handleRmaPartChange(this)"
                     class="w-full px-3 py-2 border border-slate-200 dark:border-slate-700 rounded-xl text-xs bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
                     <option value="">-- Chọn linh kiện / dịch vụ kho --</option>
-                    <% partsList.forEach(p => { %>
-                        <option value="<%= p.id %>" data-lk="<%= p.gia_ban_linh_kien || 0 %>" data-cong="<%= p.tien_cong || 0 %>"><%= p.ten_linh_kien %></option>
+                    <% partsList.forEach(p => {
+                        const isPhysical = Number(p.la_dich_vu_khong_vat_tu) === 0;
+                        const khaDung = Number(p.kha_dung || 0);
+                        const loiNsx = Number(p.serial_loi_nsx || 0);
+                        const snTrongKho = Number(p.serial_trong_kho || 0);
+                        const hetSerialLoi = isPhysical && loiNsx > 0 && snTrongKho === 0;
+                        const isUnavailable = isPhysical && (khaDung <= 0 || hetSerialLoi);
+                        const maxSellable = isPhysical ? (loiNsx > 0 ? Math.min(khaDung, snTrongKho) : khaDung) : '';
+                        const stockTag = hetSerialLoi
+                            ? '[Hết hàng - Serial lỗi NSX]'
+                            : (isPhysical && khaDung <= 0
+                                ? '[Hết hàng]'
+                                : (isPhysical ? `[Còn ${maxSellable}]` : ''));
+                    %>
+                        <option value="<%= p.id %>"
+                            data-lk="<%= Number(p.gia_ban_linh_kien || 0) %>"
+                            data-cong="<%= Number(p.tien_cong || 0) %>"
+                            data-max="<%= maxSellable %>"
+                            <%= isUnavailable ? 'disabled' : '' %>><%= p.ten_linh_kien %> <%= stockTag %></option>
                     <% }) %>
                 </select>
             </div>
@@ -922,13 +956,13 @@
         let total = 0;
         rows.forEach(row => {
             const selVal = row.querySelector('.part-select')?.value;
-            const qty = Math.max(1, Number(row.querySelector('.row-qty')?.value || 1));
+            const qty = Math.max(1, Number(row.querySelector('.row-qty')?.value) || 1);
             if (selVal === 'OTHER') {
-                const customP = Math.max(0, Number(row.querySelector('.row-custom-price')?.value || 0));
+                const customP = Math.max(0, Number(row.querySelector('.row-custom-price')?.value) || 0);
                 total += customP * qty;
             } else {
-                const lk = Number(row.querySelector('.row-lk')?.value || 0);
-                const cong = Number(row.querySelector('.row-cong')?.value || 0);
+                const lk = Number(row.querySelector('.row-lk')?.value) || 0;
+                const cong = Number(row.querySelector('.row-cong')?.value) || 0;
                 total += (lk + cong) * qty;
             }
         });
@@ -941,16 +975,28 @@
         const row = select.closest('.quote-row');
         const customBox = row.querySelector('.custom-service-fields');
         const customName = row.querySelector('.row-custom-name');
+        const qtyInput = row.querySelector('.row-qty');
         if (select.value === 'OTHER') {
             if (customBox) customBox.classList.remove('hidden');
             if (customName) customName.required = true;
+            if (qtyInput) qtyInput.removeAttribute('max');
             row.querySelector('.row-lk').value = 0;
             row.querySelector('.row-cong').value = 0;
         } else {
             if (customBox) customBox.classList.add('hidden');
             if (customName) customName.required = false;
-            row.querySelector('.row-lk').value = selected.getAttribute('data-lk') || 0;
-            row.querySelector('.row-cong').value = selected.getAttribute('data-cong') || 0;
+            const rawMax = selected ? selected.getAttribute('data-max') : '';
+            const maxVal = rawMax !== null && rawMax !== '' ? Number(rawMax) : 0;
+            if (qtyInput) {
+                if (maxVal > 0) {
+                    qtyInput.max = String(maxVal);
+                    if (Number(qtyInput.value) > maxVal) qtyInput.value = String(maxVal);
+                } else {
+                    qtyInput.removeAttribute('max');
+                }
+            }
+            row.querySelector('.row-lk').value = selected ? (selected.getAttribute('data-lk') || 0) : 0;
+            row.querySelector('.row-cong').value = selected ? (selected.getAttribute('data-cong') || 0) : 0;
         }
         updateQuoteEstimatedTotal();
     }
@@ -960,7 +1006,9 @@
         const firstRow = container.querySelector('.quote-row');
         const newRow = firstRow.cloneNode(true);
         newRow.querySelector('select').selectedIndex = 0;
-        newRow.querySelector('.row-qty').value = 1;
+        const qtyInput = newRow.querySelector('.row-qty');
+        qtyInput.value = 1;
+        qtyInput.removeAttribute('max');
         newRow.querySelector('.row-lk').value = 0;
         newRow.querySelector('.row-cong').value = 0;
         const cb = newRow.querySelector('.custom-service-fields');

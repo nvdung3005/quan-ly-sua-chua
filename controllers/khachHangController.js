@@ -1,8 +1,19 @@
-const crypto = require('crypto');
-const svgCaptcha = require('svg-captcha');
-const khachHangModel = require('../models/khachHangModel');
-const baoHanhModel = require('../models/baoHanhModel');
+// ============================================================================
+// CONTROLLER: khachHangController.js
+// Nhiệm vụ: Xử lý toàn bộ các trang và API công khai dành cho Khách hàng:
+//   1. Trang chủ (/), Bảng giá ước tính (/uoc-tinh-chi-phi), Xem ảnh gốc (/xem-anh)
+//   2. API hỗ trợ: Captcha chống spam (/api/captcha), Trạng thái khung giờ (/api/slot-status),
+//      Tra cứu bảo hành công khai theo mã phiếu/Serial (/api/warranty-lookup)
+//   3. Đặt lịch hẹn trực tuyến (GET/POST /dat-lich)
+//   4. Tra cứu tiến độ phiếu (/tra-cuu/:maPhieu), xác thực 4 số cuối SĐT & duyệt báo giá online
+// ============================================================================
 
+const crypto = require('crypto');                            // Thư viện sinh token ngẫu nhiên bảo vệ phiên duyệt báo giá
+const svgCaptcha = require('svg-captcha');                   // Thư viện tạo ảnh mã Captcha SVG chống đặt lịch tự động (bot)
+const khachHangModel = require('../models/khachHangModel');  // Model xử lý tra cứu phiếu, duyệt báo giá, đặt lịch, bảng giá
+const baoHanhModel = require('../models/baoHanhModel');      // Model tra cứu hạn bảo hành theo mã phiếu / mã Serial
+
+// Bản đồ ánh xạ nhóm dịch vụ sang đường dẫn ảnh minh họa mặc định
 const serviceImageMap = {
     'Thay màn hình': '/images/services/thay-man-hinh.jpg',
     'Thay pin': '/images/services/thay-pin.jpg',
@@ -15,6 +26,7 @@ const serviceImageMap = {
     'Camera': '/images/services/camera.jpg'
 };
 
+// Hàm tiện ích: Chọn ảnh minh họa phù hợp dựa trên tên linh kiện hoặc nhóm dịch vụ
 function resolveItemImage(item) {
     const name = (item.ten_linh_kien || '').toLowerCase();
     const cat = item.nhom_dich_vu || '';
@@ -33,6 +45,11 @@ function resolveItemImage(item) {
 }
 
 const khachHangController = {
+
+    // ------------------------------------------------------------------------
+    // 1. HIỂN THỊ TRANG CHỦ (GET /)
+    // Lấy danh sách 6 nhóm dịch vụ chính + chọn 8 dịch vụ tiêu biểu đa dạng nhóm từ DB
+    // ------------------------------------------------------------------------
     async renderHome(req, res) {
         try {
             const categories = [
@@ -86,6 +103,7 @@ const khachHangController = {
                 }
             ];
 
+            // Lấy toàn bộ bảng giá và lọc ra 8 dịch vụ đại diện (ưu tiên mỗi nhóm 1 dịch vụ trước)
             const rawServices = await khachHangModel.getEstimatePricing('', '');
             const seenCats = new Set();
             const diverse = [];
@@ -116,6 +134,10 @@ const khachHangController = {
         }
     },
 
+    // ------------------------------------------------------------------------
+    // 2. HIỂN THỊ BẢNG GIÁ & ƯỚC TÍNH CHI PHÍ (GET /uoc-tinh-chi-phi)
+    // Đổ toàn bộ danh mục linh kiện/dịch vụ kèm cờ san_hang và ảnh minh họa để lọc tức thì trên giao diện
+    // ------------------------------------------------------------------------
     async renderEstimate(req, res) {
         try {
             const { device, category } = req.query;
@@ -140,6 +162,10 @@ const khachHangController = {
         }
     },
 
+    // ------------------------------------------------------------------------
+    // 3. TRANG XEM ẢNH GỐC THIẾT BỊ (GET /xem-anh)
+    // Chỉ cho phép đường dẫn nội bộ bắt đầu bằng '/' (chặn open-redirect / URL ngoài)
+    // ------------------------------------------------------------------------
     renderImageViewer(req, res) {
         const rawSrc = String(req.query.src || '').trim();
         const rawBack = String(req.query.back || '/').trim();
@@ -158,6 +184,10 @@ const khachHangController = {
         });
     },
 
+    // ------------------------------------------------------------------------
+    // 4. API TẠO MÃ CAPTCHA CHỐNG SPAM ĐẶT LỊCH (GET /api/captcha)
+    // Sinh ảnh SVG 4 ký tự và lưu chuỗi đáp án (chữ thường) vào req.session.captcha
+    // ------------------------------------------------------------------------
     getCaptcha(req, res) {
         const captcha = svgCaptcha.create({
             size: 4,
@@ -172,6 +202,10 @@ const khachHangController = {
         res.status(200).send(captcha.data);
     },
 
+    // ------------------------------------------------------------------------
+    // 5. API LẤY TRẠNG THÁI KHUNG GIỜ ĐẶT LỊCH THEO NGÀY (GET /api/slot-status)
+    // Trả về danh sách các khung giờ kèm số chỗ đã đặt, trạng thái quá giờ / đầy lịch
+    // ------------------------------------------------------------------------
     async getSlotStatusApi(req, res) {
         try {
             const todayVN = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
@@ -183,6 +217,10 @@ const khachHangController = {
         }
     },
 
+    // ------------------------------------------------------------------------
+    // 6. API TRA CỨU BẢO HÀNH CÔNG KHAI (GET /api/warranty-lookup?q=...)
+    // Cho phép tra theo Mã phiếu hoặc Mã Serial linh kiện; tự động che 6 số đầu SĐT để bảo mật
+    // ------------------------------------------------------------------------
     async apiPublicWarrantyLookup(req, res) {
         try {
             const q = (req.query.q || '').trim();
@@ -227,6 +265,10 @@ const khachHangController = {
         }
     },
 
+    // ------------------------------------------------------------------------
+    // 7. HIỂN THỊ TRANG ĐẶT LỊCH HẸN TRỰC TUYẾN (GET /dat-lich)
+    // Tải khung giờ còn trống của ngày hôm nay (giờ VN) và điền sẵn dòng máy/dịch vụ nếu có trên URL
+    // ------------------------------------------------------------------------
     async renderBooking(req, res) {
         try {
             const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
@@ -250,6 +292,10 @@ const khachHangController = {
         }
     },
 
+    // ------------------------------------------------------------------------
+    // 8. XỬ LÝ GỬI FORM ĐẶT LỊCH HẸN (POST /dat-lich)
+    // Kiểm tra Captcha (dùng 1 lần) -> Kiểm tra đủ trường -> Tạo lịch hẹn trong DB
+    // ------------------------------------------------------------------------
     async handleBooking(req, res) {
         const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' });
         try {
@@ -306,6 +352,11 @@ const khachHangController = {
         }
     },
 
+    // ------------------------------------------------------------------------
+    // 9. TRANG TRA CỨU TIẾN ĐỘ PHIẾU SỬA CHỮA (GET /tra-cuu/:maPhieu)
+    // Nếu chưa xác thực 4 số cuối SĐT -> chỉ trả thông tin trạng thái cơ bản (safeTicket)
+    // Nếu đã xác thực -> mở khóa 1 lần duy nhất và sinh quoteActionToken để duyệt báo giá
+    // ------------------------------------------------------------------------
     async renderTicketTracking(req, res) {
         try {
             const { maPhieu } = req.params;
@@ -361,6 +412,10 @@ const khachHangController = {
         }
     },
 
+    // ------------------------------------------------------------------------
+    // 10. API XÁC THỰC 4 SỐ CUỐI SĐT ĐỂ MỞ KHÓA PHIẾU (POST /tra-cuu/:maPhieu/xac-thuc)
+    // Giới hạn tối đa 5 lần nhập sai liên tiếp trên mỗi phiếu để chống dò số (brute-force)
+    // ------------------------------------------------------------------------
     async verifyPhoneAuth(req, res) {
         try {
             const { maPhieu } = req.params;
@@ -396,6 +451,10 @@ const khachHangController = {
         }
     },
 
+    // ------------------------------------------------------------------------
+    // 11. XỬ LÝ KHÁCH DUYỆT HOẶC TỪ CHỐI BÁO GIÁ ONLINE (POST /tra-cuu/:maPhieu/duyet-bao-gia)
+    // Kiểm tra unlock_token dùng 1 lần -> Gọi model cập nhật hạng mục & tự điều phối thợ sửa
+    // ------------------------------------------------------------------------
     async submitQuoteApproval(req, res) {
         try {
             const { maPhieu } = req.params;
@@ -438,4 +497,5 @@ const khachHangController = {
     }
 };
 
+// Xuất khachHangController cho file routes/khachHangRoutes.js
 module.exports = khachHangController;

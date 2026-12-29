@@ -387,9 +387,9 @@
         arr.sort((a, b) => {
             const availDiff = (b.san_hang ? 1 : 0) - (a.san_hang ? 1 : 0);
             if (availDiff !== 0) return availDiff;
-            if (state.sort === 'price_asc') return a.gia_tron_goi - b.gia_tron_goi;
-            if (state.sort === 'price_desc') return b.gia_tron_goi - a.gia_tron_goi;
-            if (state.sort === 'warranty_desc') return b.thoi_han_bao_hanh_thang - a.thoi_han_bao_hanh_thang;
+            if (state.sort === 'price_asc') return Number(a.gia_tron_goi || 0) - Number(b.gia_tron_goi || 0);
+            if (state.sort === 'price_desc') return Number(b.gia_tron_goi || 0) - Number(a.gia_tron_goi || 0);
+            if (state.sort === 'warranty_desc') return Number(b.thoi_han_bao_hanh_thang || 0) - Number(a.thoi_han_bao_hanh_thang || 0);
             return 0;
         });
         return arr;
@@ -618,8 +618,8 @@
             tableWrap.classList.remove('hidden');
             gridWrap.classList.add('hidden');
             document.getElementById('pricingTableBody').innerHTML = filtered.map(item => {
-                const bhBadge = item.thoi_han_bao_hanh_thang > 0
-                    ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/60 text-brand-700 dark:text-sky-300 border border-blue-200/80 dark:border-blue-800/70">${item.thoi_han_bao_hanh_thang} Tháng</span>`
+                const bhBadge = Number(item.thoi_han_bao_hanh_thang || 0) > 0
+                    ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-50 dark:bg-blue-950/60 text-brand-700 dark:text-sky-300 border border-blue-200/80 dark:border-blue-800/70">${Number(item.thoi_han_bao_hanh_thang || 0)} Tháng</span>`
                     : `<span class="text-xs text-slate-400">Không BH</span>`;
                 const stockBadge = item.san_hang
                     ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Sẵn hàng</span>`
@@ -662,8 +662,8 @@
             tableWrap.classList.add('hidden');
             gridWrap.classList.remove('hidden');
             gridWrap.innerHTML = filtered.map(item => {
-                const bhTag = item.thoi_han_bao_hanh_thang > 0
-                    ? `<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-brand-600/95 text-white text-[10px] font-bold shadow pointer-events-none">BH ${item.thoi_han_bao_hanh_thang}T</span>`
+                const bhTag = Number(item.thoi_han_bao_hanh_thang || 0) > 0
+                    ? `<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-brand-600/95 text-white text-[10px] font-bold shadow pointer-events-none">BH ${Number(item.thoi_han_bao_hanh_thang || 0)}T</span>`
                     : `<span class="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-slate-900/80 text-slate-200 text-[10px] font-semibold pointer-events-none">Không BH</span>`;
                 const bookingDevice = encodeURIComponent(item.dong_may_tuong_thich || '');
                 const bookingService = encodeURIComponent(item.ten_linh_kien || '');

@@ -81,7 +81,7 @@
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-slate-700">
                         <% items.forEach(item => { 
-                            const isLow = !item.la_dich_vu_khong_vat_tu && item.kha_dung <= item.muc_canh_bao_het;
+                            const isLow = !Number(item.la_dich_vu_khong_vat_tu) && Number(item.kha_dung || 0) <= Number(item.muc_canh_bao_het || 0);
                             const bhVal = Number(item.thoi_han_bao_hanh_thang || 0);
                         %>
                             <tr class="hover:bg-slate-50/80 transition <%= isLow ? 'bg-rose-50/30' : '' %>">
@@ -99,15 +99,15 @@
                                 </td>
 
                                 <td class="py-3.5 px-4 text-right font-medium text-slate-500">
-                                    <%= item.la_dich_vu_khong_vat_tu ? '-' : Number(item.gia_nhap).toLocaleString('vi-VN') + 'đ' %>
+                                    <%= Number(item.la_dich_vu_khong_vat_tu) === 1 ? '-' : Number(item.gia_nhap || 0).toLocaleString('vi-VN') + 'đ' %>
                                 </td>
 
                                 <td class="py-3.5 px-4 text-right font-semibold text-slate-700">
-                                    <%= item.la_dich_vu_khong_vat_tu ? '-' : Number(item.gia_ban_linh_kien).toLocaleString('vi-VN') + 'đ' %>
+                                    <%= Number(item.la_dich_vu_khong_vat_tu) === 1 ? '-' : Number(item.gia_ban_linh_kien || 0).toLocaleString('vi-VN') + 'đ' %>
                                 </td>
 
                                 <td class="py-3.5 px-4 text-right font-bold text-brand-600">
-                                    <%= Number(item.tien_cong).toLocaleString('vi-VN') %>đ
+                                    <%= Number(item.tien_cong || 0).toLocaleString('vi-VN') %>đ
                                 </td>
 
                                 <!-- 3 CỘT TỒN KHO -->
@@ -188,7 +188,7 @@
                                 </div>
                             </div>
                             <div class="text-right">
-                                <div class="font-black text-slate-700"><%= Number(rc.gia_nhap_don_vi).toLocaleString('vi-VN') %>đ</div>
+                                <div class="font-black text-slate-700"><%= Number(rc.gia_nhap_don_vi || 0).toLocaleString('vi-VN') %>đ</div>
                                 <span class="text-[10px] text-slate-400">Người nhập: <%= rc.nguoi_nhap %></span>
                             </div>
                         </div>
@@ -238,7 +238,7 @@
                                 </span>
                                 <% if (s.trang_thai === 'TRONG_KHO') { %>
                                     <form method="POST" action="/chu-tiem/kho/serial/<%= s.id %>/status" class="inline"
-                                        onsubmit="return window.confirmFormSubmit(event, this, 'Đánh dấu Lỗi NSX', 'Xác nhận chuyển mã Serial <%= s.ma_serial %> sang trạng thái Lỗi NSX?', 'danger', 'Xác nhận');">
+                                        onsubmit="return window.confirmFormSubmit(event, this, 'Đánh dấu Lỗi NSX', 'Xác nhận chuyển mã Serial <%= s.ma_serial %> sang trạng thái Lỗi NSX? Tồn kho thực tế sẽ tự động giảm 1 và KTV sẽ không thể lấy ra bán khi hết Serial khả dụng.', 'danger', 'Xác nhận');">
                                         <input type="hidden" name="trang_thai" value="LOI_NSX">
                                         <button type="submit" title="Đánh dấu Lỗi NSX" class="px-1.5 py-0.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-[10px] font-bold cursor-pointer">
                                             Lỗi
@@ -246,7 +246,7 @@
                                     </form>
                                 <% } else if (s.trang_thai === 'LOI_NSX') { %>
                                     <form method="POST" action="/chu-tiem/kho/serial/<%= s.id %>/status" class="inline"
-                                        onsubmit="return window.confirmFormSubmit(event, this, 'Khôi phục về kho', 'Chuyển mã Serial <%= s.ma_serial %> về lại trạng thái Trong kho?', 'success', 'Khôi phục');">
+                                        onsubmit="return window.confirmFormSubmit(event, this, 'Khôi phục về kho', 'Chuyển mã Serial <%= s.ma_serial %> về lại trạng thái Trong kho? Tồn kho thực tế sẽ tự động tăng 1.', 'success', 'Khôi phục');">
                                         <input type="hidden" name="trang_thai" value="TRONG_KHO">
                                         <button type="submit" title="Khôi phục về kho" class="px-1.5 py-0.5 rounded-lg border border-emerald-200 text-emerald-600 hover:bg-emerald-50 text-[10px] font-bold cursor-pointer">
                                             Về kho
@@ -520,7 +520,7 @@
         document.getElementById('im_giaban').value = Number(item.gia_ban_linh_kien || 0);
         document.getElementById('im_tiencong').value = Number(item.tien_cong || 0);
         document.getElementById('im_bh').value = Number(item.thoi_han_bao_hanh_thang || 0);
-        document.getElementById('im_cb').value = Number(item.muc_canh_bao_het || 3);
+        document.getElementById('im_cb').value = item.muc_canh_bao_het !== null && item.muc_canh_bao_het !== undefined ? Number(item.muc_canh_bao_het) : 3;
         document.getElementById('itemModal').classList.remove('hidden');
         if (focusFieldId) {
             const f = document.getElementById(focusFieldId);

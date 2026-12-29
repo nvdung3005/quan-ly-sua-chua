@@ -54,7 +54,7 @@
             <div>
                 <span class="text-xs uppercase tracking-widest text-purple-300 font-bold">Tổng Quỹ Lương Cần Chi Trả</span>
                 <div class="text-3xl sm:text-4xl font-black mt-1">
-                    <%= totalFund.toLocaleString('vi-VN') %>đ
+                    <%= Number(totalFund || 0).toLocaleString('vi-VN') %>đ
                 </div>
                 <div class="text-xs text-purple-200 mt-2">
                     Kỳ tính lương: <strong>Tháng <%= selectedMonth %> / Năm <%= selectedYear %></strong> • <strong><%= payroll.length %></strong> nhân sự
@@ -154,7 +154,7 @@
                                 </td>
 
                                 <td class="py-4 px-4 text-right font-medium text-slate-800 whitespace-nowrap">
-                                    <%= Number(p.luong_co_ban).toLocaleString('vi-VN') %>đ
+                                    <%= Number(p.luong_co_ban || 0).toLocaleString('vi-VN') %>đ
                                 </td>
 
                                 <td class="py-4 px-4 text-center whitespace-nowrap">
@@ -174,7 +174,7 @@
                                     <% if (p.vai_tro === 'KY_THUAT') { %>
                                         <span class="text-brand-600">+<%= Number(p.tien_hoa_hong || 0).toLocaleString('vi-VN') %>đ</span>
                                         <span class="block text-[10px] text-slate-400 font-normal">
-                                            (<%= p.phan_tram_hoa_hong %>% • <%= p.don_thanh_cong || 0 %> đơn)
+                                            (<%= Number(p.phan_tram_hoa_hong || 0) %>% • <%= Number(p.don_thanh_cong || 0) %> đơn)
                                         </span>
                                     <% } else { %>
                                         <span class="text-slate-300">-</span>
@@ -183,14 +183,14 @@
 
                                 <td class="py-4 px-4 text-right font-bold whitespace-nowrap">
                                     <% if (Number(p.tien_phat || 0) > 0) { %>
-                                        <span class="text-rose-600">-<%= Number(p.tien_phat).toLocaleString('vi-VN') %>đ</span>
+                                        <span class="text-rose-600">-<%= Number(p.tien_phat || 0).toLocaleString('vi-VN') %>đ</span>
                                     <% } else { %>
                                         <span class="text-slate-300">0đ</span>
                                     <% } %>
                                 </td>
 
                                 <td class="py-4 px-4 text-right font-black text-purple-700 text-sm whitespace-nowrap">
-                                    <%= Number(p.tong_luong).toLocaleString('vi-VN') %>đ
+                                    <%= Number(p.tong_luong || 0).toLocaleString('vi-VN') %>đ
                                 </td>
 
                                 <td class="py-4 px-4 text-center whitespace-nowrap">
