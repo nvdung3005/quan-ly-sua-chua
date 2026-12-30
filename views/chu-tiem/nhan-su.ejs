@@ -216,8 +216,13 @@
                                             class="w-7 h-7 rounded-lg border border-purple-200 bg-purple-50/80 text-purple-600 hover:bg-purple-600 hover:text-white flex items-center justify-center transition cursor-pointer">
                                             <i class="fa-solid fa-pen-to-square text-[11px]"></i>
                                         </button>
-                                        <% if (u.vai_tro === 'CHU_CUA_HANG') { %>
-                                            <span title="Tài khoản Quản lý được bảo vệ, không thể khóa hoặc xóa"
+                                        <%
+                                            const isOwner = user && user.ten_dang_nhap === 'chutiem1';
+                                            const isSelf = user && Number(user.id) === Number(u.id);
+                                            const canToggle = !isSelf && (isOwner || u.vai_tro !== 'CHU_CUA_HANG');
+                                        %>
+                                        <% if (!canToggle) { %>
+                                            <span title="<%= isSelf ? 'Không thể tự khóa tài khoản đang đăng nhập' : 'Tài khoản Quản lý được bảo vệ — chỉ Chủ tiệm mới có quyền khóa' %>"
                                                 class="w-7 h-7 rounded-lg border border-slate-200 bg-slate-50 text-slate-300 flex items-center justify-center cursor-not-allowed">
                                                 <i class="fa-solid fa-shield-halved text-[11px]"></i>
                                             </span>

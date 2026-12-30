@@ -437,8 +437,9 @@ const chuTiemController = {
             if (!targetUser) {
                 throw new Error('Không tìm thấy tài khoản nhân sự!');
             }
-            if (targetUser.vai_tro === 'CHU_CUA_HANG') {
-                throw new Error('Không thể khóa hoặc vô hiệu hóa tài khoản Quản lý!');
+            const isOwner = req.session.user.ten_dang_nhap === 'chutiem1';
+            if (targetUser.vai_tro === 'CHU_CUA_HANG' && !isOwner) {
+                throw new Error('Chỉ tài khoản Chủ tiệm (chutiem1) mới có quyền khóa tài khoản Quản lý!');
             }
             await taiKhoanModel.toggleUserStatus(targetId);
             res.redirect('/chu-tiem/nhan-su?success=' + encodeURIComponent('Đã thay đổi trạng thái tài khoản'));
