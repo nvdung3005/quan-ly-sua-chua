@@ -1,5 +1,17 @@
-const pool = require('../config/db');
-const khoModel = require('./khoModel');
+// ============================================================================
+// MODEL: baoHanhModel.js
+// Nhiệm vụ: Quản lý toàn bộ nghiệp vụ của Kỹ thuật viên & quy trình Bảo hành (RMA):
+//   1. Lấy danh sách máy kỹ thuật viên đang giữ (kèm cờ cảnh báo sắp trễ SLA <= 120 phút)
+//   2. Đếm số máy hiện tại đang giữ so với định mức tối đa (count / max)
+//   3. Phản hồi nhận việc (CHAP_NHAN -> DANG_KIEM_TRA | TU_CHOI -> THO_TU_CHOI_CHO_GIAO_LAI)
+//   4. Lập kết luận chẩn đoán & báo giá (hỗ trợ cả linh kiện kho và dịch vụ "Khác" tự nhập)
+//   5. Hoàn tất sửa chữa (gắn Serial, chống trùng Serial, trừ kho thực tế) & Đóng gói trả máy
+//   6. Tra cứu hạn bảo hành theo mã phiếu hoặc mã Serial linh kiện
+//   7. Tạo phiếu kiểm tra RMA (sinh mã BH{YYYY}-{DD}{MM}xxx) & Thẩm định RMA (0đ NSX vs tính phí)
+// ============================================================================
+
+const pool = require('../config/db');   // Pool kết nối MySQL
+const khoModel = require('./khoModel'); // Model trừ tồn kho thực tế và cập nhật trạng thái Serial
 
 const baoHanhModel = {
     /**
@@ -23,15 +35,19 @@ const baoHanhModel = {
 
         for (const t of rows) {
             const [items] = await pool.query(
-                `SELECT ct.*, lk.ten_linh_kien, lk.ma_linh_kien, lk.la_dich_vu_khong_vat_tu, s.ma_serial
+                `SELECT ct.*,
+                        COALESCE(lk.ten_linh_kien, ct.ten_dich_vu_khac, 'Dịch vụ sửa chữa khác') as ten_linh_kien,
+                        COALESCE(lk.ma_linh_kien, 'DV-KHAC') as ma_linh_kien,
+                        COALESCE(lk.la_dich_vu_khong_vat_tu, 1) as la_dich_vu_khong_vat_tu,
+                        s.ma_serial
                  FROM chi_tiet_phieu_sua ct
-                 JOIN linh_kien_dich_vu lk ON ct.linh_kien_id = lk.id
+                 LEFT JOIN linh_kien_dich_vu lk ON ct.linh_kien_id = lk.id
                  LEFT JOIN serial_linh_kien s ON ct.serial_linh_kien_id = s.id
                  WHERE ct.phieu_sua_id = ?`,
                 [t.id]
             );
             t.items = items;
-            t.sap_tre_sla = t.phut_con_lai_sla <= 120;
+            t.sap_tre_sla = t.phut_con_lai_sla !== null && t.phut_con_lai_sla !== undefined && Number(t.phut_con_lai_sla) <= 120;
         }
 
         return rows;
@@ -114,6 +130,28 @@ const baoHanhModel = {
                 throw new Error('Phiếu hiện không ở trạng thái Đang kiểm tra');
             }
 
+            // Cộng dồn số lượng theo từng linh_kien_id và khóa kiểm tra khả dụng + Serial trước khi xóa chi tiết cũ
+            const qtyByPart = new Map();
+            for (const item of items) {
+                if (item.is_custom) continue;
+                const lkId = Number(item.linh_kien_id);
+                const soLuong = Math.max(1, Number(item.so_luong) || 1);
+                qtyByPart.set(lkId, (qtyByPart.get(lkId) || 0) + soLuong);
+            }
+
+            const lockedPartsMap = new Map();
+            for (const [lkId, totalQty] of qtyByPart.entries()) {
+                const [lkRows] = await conn.query(
+                    'SELECT * FROM linh_kien_dich_vu WHERE id = ? FOR UPDATE',
+                    [lkId]
+                );
+                if (lkRows.length === 0) {
+                    throw new Error(`Không tìm thấy linh kiện/dịch vụ ID ${lkId}`);
+                }
+                await khoModel.assertPartSellable(conn, lkRows[0], totalQty, { checkKhaDung: true });
+                lockedPartsMap.set(lkId, lkRows[0]);
+            }
+
             // Xóa các chi tiết cũ nếu có
             await conn.query('DELETE FROM chi_tiet_phieu_sua WHERE phieu_sua_id = ?', [ticketId]);
 
@@ -121,17 +159,30 @@ const baoHanhModel = {
             let tongCong = 0;
 
             for (const item of items) {
-                const [lkInfo] = await conn.query('SELECT * FROM linh_kien_dich_vu WHERE id = ?', [item.linh_kien_id]);
-                if (lkInfo.length === 0) {
-                    throw new Error(`Không tìm thấy linh kiện/dịch vụ ID ${item.linh_kien_id}`);
+                if (item.is_custom) {
+                    // Dịch vụ "Khác" (không dùng linh kiện kho, kỹ thuật viên tự nhập lỗi và giá)
+                    const tenKhac = String(item.ten_dich_vu_khac || '').trim();
+                    const giaKhac = Math.max(0, Number(item.gia_khac) || 0);
+                    const soLuong = Math.max(1, Number(item.so_luong) || 1);
+                    if (!tenKhac) throw new Error('Vui lòng nhập mô tả công việc / lỗi cần sửa cho dịch vụ Khác!');
+
+                    await conn.query(
+                        `INSERT INTO chi_tiet_phieu_sua (
+                            phieu_sua_id, linh_kien_id, ten_dich_vu_khac, so_luong,
+                            don_gia_linh_kien, don_gia_tien_cong, gia_von_luc_xuat, khach_dong_y, thoi_han_bao_hanh_thang
+                        ) VALUES (?, NULL, ?, ?, 0, ?, 0, 1, 0)`,
+                        [ticketId, tenKhac, soLuong, giaKhac]
+                    );
+                    tongCong += giaKhac * soLuong;
+                    continue;
                 }
-                const lk = lkInfo[0];
-                // Lấy giá niêm yết chuẩn từ kho để tránh gian lận/sai lệch client
+
+                const lk = lockedPartsMap.get(Number(item.linh_kien_id));
                 const donGiaLK = Number(lk.gia_ban_linh_kien || 0);
                 const donGiaCong = Number(lk.tien_cong || 0);
                 const giaVon = Number(lk.gia_nhap || 0);
                 const bhThang = Number(lk.thoi_han_bao_hanh_thang || 0);
-                const soLuong = Math.max(1, Number(item.so_luong || 1));
+                const soLuong = Math.max(1, Number(item.so_luong) || 1);
 
                 await conn.query(
                     `INSERT INTO chi_tiet_phieu_sua (
@@ -153,6 +204,7 @@ const baoHanhModel = {
                  SET ket_luan_kiem_tra = ?,
                      trang_thai = 'CHO_KHACH_DUYET',
                      thoi_diem_gui_bao_gia = NOW(),
+                     thoi_diem_khach_duyet = NULL,
                      tong_tien_linh_kien = ?,
                      tong_tien_cong = ?,
                      tong_thanh_toan = ?
@@ -192,9 +244,9 @@ const baoHanhModel = {
             }
 
             const [items] = await conn.query(
-                `SELECT ct.*, lk.la_dich_vu_khong_vat_tu 
+                `SELECT ct.*, COALESCE(lk.la_dich_vu_khong_vat_tu, 1) as la_dich_vu_khong_vat_tu
                  FROM chi_tiet_phieu_sua ct
-                 JOIN linh_kien_dich_vu lk ON ct.linh_kien_id = lk.id
+                 LEFT JOIN linh_kien_dich_vu lk ON ct.linh_kien_id = lk.id
                  WHERE ct.phieu_sua_id = ? AND ct.khach_dong_y = 1`,
                 [ticketId]
             );
@@ -217,8 +269,11 @@ const baoHanhModel = {
                 }
             }
 
-            // Trừ tồn kho thật, giải phóng giữ chỗ và đánh dấu serial DA_SU_DUNG
-            await khoModel.deductStock(items, conn, true);
+            // Trừ tồn kho thật cho các linh kiện kho (bỏ qua dịch vụ "Khác" có linh_kien_id = null)
+            const stockItems = items.filter(it => it.linh_kien_id);
+            if (stockItems.length > 0) {
+                await khoModel.deductStock(stockItems, conn, true);
+            }
 
             // Chuyển trạng thái sang HOAN_TAT_CHO_TRA
             await conn.query(
@@ -257,25 +312,44 @@ const baoHanhModel = {
     },
 
     /**
-     * Kiểm tra hạn bảo hành của phiếu cũ qua mã phiếu
+     * Kiểm tra hạn bảo hành của phiếu cũ qua mã phiếu HOẶC mã Serial linh kiện
      */
     async checkWarrantyByTicketCode(ma_phieu) {
-        const [tickets] = await pool.query(
+        const q = (ma_phieu || '').trim().toUpperCase();
+        if (!q) return null;
+
+        let [tickets] = await pool.query(
             `SELECT * FROM phieu_sua_chua WHERE ma_phieu = ?`,
-            [ma_phieu.trim().toUpperCase()]
+            [q]
         );
+        if (tickets.length === 0) {
+            [tickets] = await pool.query(
+                `SELECT p.*
+                 FROM serial_linh_kien s
+                 JOIN chi_tiet_phieu_sua ct ON ct.serial_linh_kien_id = s.id
+                 JOIN phieu_sua_chua p ON ct.phieu_sua_id = p.id
+                 WHERE s.ma_serial = ?
+                 ORDER BY p.id DESC
+                 LIMIT 1`,
+                [q]
+            );
+        }
         if (tickets.length === 0) return null;
 
         const ticket = tickets[0];
         const [items] = await pool.query(
-            `SELECT ct.*, lk.ten_linh_kien, lk.ma_linh_kien, s.ma_serial,
+            `SELECT ct.*,
+                    COALESCE(lk.ten_linh_kien, ct.ten_dich_vu_khac, 'Dịch vụ sửa chữa khác') as ten_linh_kien,
+                    COALESCE(lk.ma_linh_kien, 'DV-KHAC') as ma_linh_kien,
+                    s.ma_serial,
+                    DATEDIFF(ct.ngay_het_han_bao_hanh, CURDATE()) as so_ngay_con_lai,
                     CASE 
                         WHEN ct.ngay_het_han_bao_hanh IS NULL THEN 0
                         WHEN CURDATE() <= ct.ngay_het_han_bao_hanh THEN 1
                         ELSE 0
                     END as con_bao_hanh
              FROM chi_tiet_phieu_sua ct
-             JOIN linh_kien_dich_vu lk ON ct.linh_kien_id = lk.id
+             LEFT JOIN linh_kien_dich_vu lk ON ct.linh_kien_id = lk.id
              LEFT JOIN serial_linh_kien s ON ct.serial_linh_kien_id = s.id
              WHERE ct.phieu_sua_id = ? AND ct.khach_dong_y = 1`,
             [ticket.id]
@@ -325,17 +399,18 @@ const baoHanhModel = {
                 throw new Error(`Kỹ thuật viên này đã nhận đủ tối đa ${maxMay}/${maxMay} máy. Vui lòng chọn kỹ thuật viên khác!`);
             }
 
-            // Sinh mã phiếu BH{YEAR}-xxx an toàn theo số thứ tự lớn nhất hiện có
-            const year = new Date().getFullYear();
-            const prefix = `BH${year}-`;
+            // Sinh mã phiếu BH{YYYY}-{DD}{MM}{3 số tăng dần trong ngày}
+            const vnDateStr = new Date().toLocaleDateString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' });
+            const [dd, mm, yyyy] = vnDateStr.split('/');
+            const dayPrefix = `BH${yyyy}-${dd}${mm}`;
             const [maxRow] = await conn.query(
-                `SELECT MAX(CAST(SUBSTRING_INDEX(ma_phieu, '-', -1) AS UNSIGNED)) as max_seq
+                `SELECT MAX(CAST(RIGHT(ma_phieu, 3) AS UNSIGNED)) as max_seq
                  FROM phieu_sua_chua
                  WHERE ma_phieu LIKE ? FOR UPDATE`,
-                [`${prefix}%`]
+                [`${dayPrefix}%`]
             );
             const nextSeq = Number(maxRow[0].max_seq || 0) + 1;
-            const ma_phieu = `${prefix}${String(nextSeq).padStart(3, '0')}`;
+            const ma_phieu = `${dayPrefix}${String(nextSeq).padStart(3, '0')}`;
 
             const [res] = await conn.query(
                 `INSERT INTO phieu_sua_chua (
@@ -389,7 +464,7 @@ const baoHanhModel = {
                 throw new Error('Bạn không phải kỹ thuật viên đang phụ trách phiếu RMA này');
             }
 
-            const [lkRows] = await conn.query('SELECT * FROM linh_kien_dich_vu WHERE id = ?', [linh_kien_id]);
+            const [lkRows] = await conn.query('SELECT * FROM linh_kien_dich_vu WHERE id = ? FOR UPDATE', [linh_kien_id]);
             if (lkRows.length === 0) {
                 throw new Error('Linh kiện được chọn không tồn tại trong kho!');
             }
@@ -446,11 +521,15 @@ const baoHanhModel = {
                 );
             } else {
                 // Nhánh 2: Lỗi người dùng (rơi vỡ, vào nước...) -> Chuyển sang báo giá tính phí
-                const donGiaLK = gia_lk !== '' && gia_lk !== undefined && Number(gia_lk) > 0
-                    ? Number(gia_lk)
+                await khoModel.assertPartSellable(conn, lk, 1, { checkKhaDung: true });
+
+                const parsedGiaLk = Number(gia_lk);
+                const donGiaLK = gia_lk !== '' && gia_lk !== undefined && Number.isFinite(parsedGiaLk) && parsedGiaLk > 0
+                    ? parsedGiaLk
                     : Number(lk.gia_ban_linh_kien || 0);
-                const donGiaCong = tien_cong !== '' && tien_cong !== undefined && Number(tien_cong) > 0
-                    ? Number(tien_cong)
+                const parsedCong = Number(tien_cong);
+                const donGiaCong = tien_cong !== '' && tien_cong !== undefined && Number.isFinite(parsedCong) && parsedCong > 0
+                    ? parsedCong
                     : Number(lk.tien_cong || 0);
                 const tongThanhToan = donGiaLK + donGiaCong;
 
@@ -490,4 +569,5 @@ const baoHanhModel = {
     }
 };
 
+// Xuất baoHanhModel cho kyThuatController, leTanController và khachHangController sử dụng
 module.exports = baoHanhModel;

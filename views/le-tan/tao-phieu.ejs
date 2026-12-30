@@ -103,6 +103,29 @@
                             </div>
                         </div>
 
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-4">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Tình trạng ngoại quan lúc nhận</label>
+                                <input type="text" name="tinh_trang_ngoai_quan"
+                                    value="<%= typeof formData !== 'undefined' && formData.tinh_trang_ngoai_quan ? formData.tinh_trang_ngoai_quan : '' %>"
+                                    placeholder="VD: Viền trầy nhẹ góc dưới, mặt lưng nguyên..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-600 mb-1">Tình trạng sao lưu dữ liệu</label>
+                                <div class="flex items-center gap-4 h-10 px-3 rounded-xl border border-slate-200 bg-slate-50/60 text-xs">
+                                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                        <input type="radio" name="sao_luu_du_lieu" value="CO_SAO_LUU" class="text-brand-600">
+                                        <span class="font-semibold text-slate-700">Có sao lưu</span>
+                                    </label>
+                                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                        <input type="radio" name="sao_luu_du_lieu" value="RUI_RO" checked class="text-brand-600">
+                                        <span class="font-semibold text-slate-700">Rủi ro (chưa sao lưu)</span>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
                         <div class="mt-4">
                             <label class="block text-xs font-bold text-slate-600 mb-1">Mô tả tình trạng lỗi ghi nhận tại quầy <span class="text-rose-500">*</span></label>
                             <textarea name="mo_ta_loi_ban_dau" rows="3" required

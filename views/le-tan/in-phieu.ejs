@@ -3,13 +3,47 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Biên Nhận Tiếp Nhận Sửa Chữa - <%= ticket.ma_phieu %></title>
+    <%
+        const isReceipt = ['HOAN_TAT_CHO_TRA', 'DA_DONG_GOI_CHO_TRA', 'DA_BAN_GIAO'].includes(ticket.trang_thai);
+        const isRma = ticket.loai_phieu === 'BAO_HANH_RMA';
+        const docTitle = isReceipt
+            ? (isRma ? 'BIÊN NHẬN BẢO HÀNH' : 'BIÊN NHẬN SỬA CHỮA')
+            : (isRma ? 'PHIẾU TIẾP NHẬN BẢO HÀNH' : 'PHIẾU TIẾP NHẬN SỬA CHỮA');
+        const fmtDate = (d) => {
+            if (!d) return '____/____/2026';
+            const dt = new Date(d);
+            const dd = String(dt.getDate()).padStart(2, '0');
+            const mm = String(dt.getMonth() + 1).padStart(2, '0');
+            return `${dd}/${mm}/${dt.getFullYear()}`;
+        };
+        const approvedItems = (ticket.items || []).filter(it => Number(it.khach_dong_y) === 1);
+    %>
+    <title><%= docTitle %> - <%= ticket.ma_phieu %></title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         @page {
             size: A4 portrait;
-            margin: 8mm;
+            margin: 10mm;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+            color: #111827;
+        }
+        .sheet-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .sheet-table th, .sheet-table td {
+            border: 1px solid #94a3b8;
+            padding: 7px 10px;
+            font-size: 13px;
+            vertical-align: top;
+        }
+        .sheet-table th {
+            background-color: #e8eef5;
+            color: #0f172a;
+            font-weight: 700;
         }
         @media print {
             * {
@@ -20,173 +54,200 @@
             .no-print { display: none !important; }
             html, body {
                 background: #ffffff !important;
-                min-height: 0 !important;
-                height: auto !important;
-                padding: 0 !important;
                 margin: 0 !important;
+                padding: 0 !important;
+                min-height: 0 !important;
             }
-            .print-container {
+            .print-sheet {
                 max-width: 100% !important;
                 width: 100% !important;
-                box-shadow: none !important;
-                border: 1px solid #cbd5e1 !important;
-                border-radius: 12px !important;
-                padding: 14px 18px !important;
+                border: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
                 margin: 0 !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
             }
-            .print-container .pb-6, .print-container .mb-6 {
-                padding-bottom: 10px !important;
-                margin-bottom: 10px !important;
-            }
-            .print-container .mb-8 {
-                margin-bottom: 10px !important;
-            }
-            .print-container .h-16 {
-                height: 44px !important;
-            }
         }
     </style>
 </head>
-<body class="bg-slate-100 py-8 px-4 flex flex-col items-center min-h-screen text-slate-800 font-sans">
+<body class="bg-slate-100 py-6 px-4 flex flex-col items-center min-h-screen">
 
-    <!-- Thanh công cụ điều khiển in (ẩn khi in) -->
-    <div class="max-w-2xl w-full mb-6 flex items-center justify-between no-print bg-white p-4 rounded-2xl shadow-sm border border-slate-200">
-        <a href="/le-tan/dashboard" class="text-xs font-bold text-slate-600 hover:text-brand-600 flex items-center space-x-1.5">
+    <!-- Thanh công cụ điều khiển (ẩn khi in) -->
+    <div class="max-w-[794px] w-full mb-5 flex items-center justify-between no-print bg-white p-3.5 rounded-2xl shadow-sm border border-slate-200">
+        <a href="/le-tan/dashboard" class="text-xs font-bold text-slate-600 hover:text-blue-700 inline-flex items-center gap-1.5">
             <i class="fa-solid fa-arrow-left"></i>
             <span>Về Bàn làm việc Lễ tân</span>
         </a>
-        <div class="flex items-center space-x-3">
-            <a href="/tra-cuu/<%= ticket.ma_phieu %>" target="_blank" class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
-                Xem trang tra cứu khách
+        <div class="flex items-center gap-2.5">
+            <a href="/tra-cuu/<%= ticket.ma_phieu %>" target="_blank"
+                class="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                Xem trang tra cứu
             </a>
-            <button onclick="window.print()" class="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md shadow-blue-500/20 transition flex items-center space-x-2">
+            <button type="button" onclick="window.print()"
+                class="px-5 py-2 rounded-xl bg-[#1e4976] hover:bg-[#16385c] text-white text-xs font-bold shadow-sm transition inline-flex items-center gap-2 cursor-pointer">
                 <i class="fa-solid fa-print"></i>
-                <span>In Biên Nhận Ngay</span>
+                <span>In <%= isReceipt ? 'Biên nhận' : 'Phiếu tiếp nhận' %> (1 tờ A4)</span>
             </button>
         </div>
     </div>
 
-    <!-- Tờ Biên Nhận (Khổ A5 tiêu chuẩn) -->
-    <div class="max-w-2xl w-full bg-white rounded-3xl p-8 sm:p-10 shadow-xl border border-slate-200 print-container">
-        <!-- Đầu phiếu -->
-        <div class="flex items-start justify-between pb-6 border-b-2 border-slate-800 mb-6">
+    <!-- MẪU PHIẾU 1 TỜ A4 CHUẨN THEO MẪU -->
+    <div class="print-sheet max-w-[794px] w-full bg-white rounded-2xl p-8 sm:p-10 shadow-xl border border-slate-200">
+        <!-- Đầu phiếu 2 cột + Mã QR -->
+        <div class="flex items-start justify-between gap-4 pb-4">
+            <div class="flex-1">
+                <div class="text-[20px] font-extrabold text-[#1e4976] leading-tight tracking-tight uppercase">
+                    FASTFIX — SỬA CHỮA<br>ĐT / LAPTOP
+                </div>
+                <div class="text-[12.5px] text-slate-700 mt-1.5 leading-snug">
+                    <div>ĐC: 123 Đường Công Nghệ, Quận 1, TP. Hồ Chí Minh</div>
+                    <div>Hotline/Zalo: 1900 6868 &nbsp;|&nbsp; MST: 0318268888</div>
+                </div>
+            </div>
+
+            <div class="flex items-start gap-3 flex-shrink-0">
+                <div class="text-right text-[13px] leading-relaxed">
+                    <div class="font-extrabold text-[14.5px] text-slate-900">
+                        Mã phiếu: <span class="font-mono text-[#1e4976]"><%= ticket.ma_phieu %></span>
+                    </div>
+                    <div>Ngày nhận: <strong><%= fmtDate(ticket.ngay_tao) %></strong></div>
+                    <div>Hẹn trả: <strong><%= fmtDate(ticket.hen_tra_du_kien) %></strong></div>
+                </div>
+                <div class="border border-slate-300 rounded-lg p-1 bg-white text-center flex-shrink-0">
+                    <img src="<%= qrCodeDataUrl %>" alt="QR tra cứu" class="w-[74px] h-[74px] object-contain block">
+                    <div class="text-[8.5px] font-bold text-slate-500 mt-0.5 leading-none">Quét tra cứu</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tiêu đề chính -->
+        <h1 class="text-center text-[21px] font-extrabold text-[#1e4976] tracking-wide uppercase mt-2 mb-4">
+            <%= docTitle %>
+        </h1>
+
+        <!-- Bảng thông tin 2 cột -->
+        <table class="sheet-table mb-5">
+            <tbody>
+                <tr>
+                    <td class="w-1/2"><strong>Khách hàng:</strong> <%= ticket.ten_khach %></td>
+                    <td class="w-1/2"><strong>SĐT:</strong> <span class="font-mono"><%= ticket.so_dien_thoai %></span></td>
+                </tr>
+                <tr>
+                    <td><strong>Thiết bị (Hãng/Model):</strong> <%= ticket.ten_thiet_bi %></td>
+                    <td><strong>IMEI / Serial:</strong> <span class="font-mono"><%= ticket.imei_thiet_bi || 'Không ghi nhận' %></span></td>
+                </tr>
+                <tr>
+                    <td><strong>Mật khẩu mở khóa / iCloud:</strong> <span class="font-mono"><%= ticket.mat_khau_man_hinh || 'Không có' %></span></td>
+                    <td><strong>Phụ kiện kèm theo:</strong> <%= ticket.phu_kien_kem_theo || 'Không có' %></td>
+                </tr>
+                <tr>
+                    <td><strong>Tình trạng ngoại quan lúc nhận:</strong> <%= ticket.tinh_trang_ngoai_quan || 'Nguyên trạng theo ảnh tiếp nhận' %></td>
+                    <td>
+                        <strong>Dữ liệu:</strong>
+                        <span class="ml-1">[<%= ticket.sao_luu_du_lieu === 'CO_SAO_LUU' ? '✓' : ' ' %>] Có sao lưu</span>
+                        <span class="ml-2">[<%= ticket.sao_luu_du_lieu !== 'CO_SAO_LUU' ? '✓' : ' ' %>] Rủi ro</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>Lỗi khách báo / Yêu cầu:</strong> <%= ticket.mo_ta_loi_ban_dau %></td>
+                    <td>
+                        <strong><%= isReceipt ? 'Tổng thanh toán:' : 'Báo giá dự kiến:' %></strong>
+                        <% if (Number(ticket.la_bao_hanh_0d) === 1) { %>
+                            <span class="font-bold text-emerald-700">0đ (Bảo hành)</span>
+                        <% } else if (Number(ticket.tong_thanh_toan || 0) > 0) { %>
+                            <span class="font-bold"><%= Number(ticket.tong_thanh_toan || 0).toLocaleString('vi-VN') %>đ</span>
+                        <% } else { %>
+                            <span class="text-slate-500">Báo giá sau khi kiểm tra</span>
+                        <% } %>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- Bảng Hạng mục linh kiện / Chi phí sửa chữa: CHỈ hiển thị trên BIÊN NHẬN SỬA CHỮA / BẢO HÀNH -->
+        <% if (isReceipt) { %>
+            <div class="mb-4">
+                <div class="font-bold text-[13.5px] text-slate-900 mb-2">Hạng mục linh kiện / Chi phí sửa chữa:</div>
+                <table class="sheet-table">
+                    <thead>
+                        <tr>
+                            <th class="w-12 text-center">STT</th>
+                            <th class="text-left">Linh kiện / Công việc</th>
+                            <th class="w-28 text-center">BH (tháng)</th>
+                            <th class="w-36 text-right">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <% if (approvedItems.length > 0) { %>
+                            <% approvedItems.forEach((it, idx) => {
+                                const unitTotal = Number(it.don_gia_linh_kien || 0) + Number(it.don_gia_tien_cong || 0);
+                                const rowTotal = unitTotal * Number(it.so_luong || 1);
+                            %>
+                                <tr>
+                                    <td class="text-center"><%= idx + 1 %></td>
+                                    <td>
+                                        <div class="font-semibold"><%= it.ten_linh_kien || it.ten_dich_vu_khac || 'Dịch vụ sửa chữa' %><%= Number(it.so_luong) > 1 ? (' (x' + it.so_luong + ')') : '' %></div>
+                                        <% if (it.ma_serial) { %>
+                                            <div class="text-[11px] font-mono text-slate-500">Serial: <%= it.ma_serial %></div>
+                                        <% } %>
+                                    </td>
+                                    <td class="text-center"><%= Number(it.thoi_han_bao_hanh_thang || 0) > 0 ? it.thoi_han_bao_hanh_thang : '-' %></td>
+                                    <td class="text-right font-semibold">
+                                        <%= Number(ticket.la_bao_hanh_0d) === 1 ? '0đ' : rowTotal.toLocaleString('vi-VN') + 'đ' %>
+                                    </td>
+                                </tr>
+                            <% }) %>
+                        <% } else if (Number(ticket.phi_kiem_tra || 0) > 0) { %>
+                            <tr>
+                                <td class="text-center">1</td>
+                                <td>Phí kiểm tra &amp; đóng gói trả máy (khách không sửa chữa)</td>
+                                <td class="text-center">-</td>
+                                <td class="text-right font-semibold"><%= Number(ticket.phi_kiem_tra || 0).toLocaleString('vi-VN') %>đ</td>
+                            </tr>
+                        <% } else { %>
+                            <tr>
+                                <td class="text-center">1</td>
+                                <td class="text-slate-500">Không phát sinh linh kiện thay thế</td>
+                                <td class="text-center">-</td>
+                                <td class="text-right font-semibold">0đ</td>
+                            </tr>
+                        <% } %>
+                        <tr>
+                            <td colspan="3" class="text-right font-extrabold bg-slate-50">Tổng cộng thanh toán (đã gồm công thay):</td>
+                            <td class="text-right font-extrabold text-[14px] text-[#1e4976] bg-slate-50">
+                                <%= Number(ticket.la_bao_hanh_0d) === 1 ? '0đ' : Number(ticket.tong_thanh_toan || 0).toLocaleString('vi-VN') + 'đ' %>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        <% } %>
+
+        <!-- 5 điều khoản lưu ý chuẩn theo mẫu -->
+        <p class="text-[12px] text-slate-700 leading-relaxed mb-7">
+            <strong>Lưu ý:</strong> (1) Vui lòng giữ phiếu khi nhận máy. (2) Cửa hàng không chịu trách nhiệm về dữ liệu cá nhân; khách nên sao lưu trước khi sửa. (3) Máy vô nước / rơi vỡ nặng có thể phát sinh lỗi ẩn sau khi tháo. (4) Sau 30 ngày kể từ ngày thông báo hoàn tất mà khách không nhận, cửa hàng miễn trách nhiệm lưu giữ. (5) Bảo hành không áp dụng với rơi vỡ, vô nước, rách tem.
+        </p>
+
+        <!-- 2 cột chữ ký -->
+        <div class="grid grid-cols-2 text-center text-[13.5px] pt-1">
             <div>
-                <div class="text-xl font-black text-slate-900 tracking-tight flex items-center space-x-2">
-                    <i class="fa-solid fa-screwdriver-wrench text-blue-600"></i>
-                    <span>FASTFIX SERVICE CENTER</span>
-                </div>
-                <div class="text-[11px] text-slate-500 mt-1 space-y-0.5">
-                    <div>Địa chỉ: 123 Đường Công Nghệ, Q.1, TP. Hồ Chí Minh</div>
-                    <div>Hotline hỗ trợ: 1900 6868 • Website: fastfix.vn</div>
-                </div>
-            </div>
-            <div class="text-right">
-                <span class="text-xs font-extrabold uppercase px-2.5 py-1 bg-slate-900 text-white rounded-lg">
-                    <%= ticket.loai_phieu === 'BAO_HANH_RMA' ? 'BIÊN NHẬN BẢO HÀNH' : 'BIÊN NHẬN SỬA CHỮA' %>
-                </span>
-                <div class="font-mono text-xl font-black text-blue-600 mt-2"><%= ticket.ma_phieu %></div>
-            </div>
-        </div>
-
-        <!-- Khung QR Code & Hướng dẫn tra cứu -->
-        <div class="bg-blue-50/70 rounded-2xl p-4 border border-blue-100 flex flex-col sm:flex-row items-center gap-4 mb-6">
-            <div class="bg-white p-2 rounded-xl border border-blue-200 shadow-sm flex-shrink-0">
-                <img src="<%= qrCodeDataUrl %>" alt="QR Code Tra Cứu" class="w-28 h-28 object-contain">
-            </div>
-            <div class="text-xs text-slate-700 leading-relaxed text-center sm:text-left">
-                <div class="font-black text-blue-900 text-sm mb-1 flex items-center justify-center sm:justify-start space-x-1.5">
-                    <i class="fa-solid fa-qrcode text-blue-600"></i>
-                    <span>QUÉT QR HOẶC TRUY CẬP WEBSITE ĐỂ DUYỆT BÁO GIÁ</span>
-                </div>
-                <p class="text-[11px] text-slate-600 mb-2">
-                    Quý khách hướng camera điện thoại quét mã QR bên cạnh để theo dõi kết quả chẩn đoán kỹ thuật, xem ảnh chụp lúc nhận máy và trực tiếp <strong>Duyệt / Từ chối từng hạng mục báo giá</strong> online.
-                </p>
-                <div class="text-[11px] font-mono text-blue-800 bg-white/80 px-2 py-1 rounded inline-block">
-                    Mã khóa bảo mật: Nhập <strong>4 số cuối số điện thoại</strong> của quý khách
-                </div>
-            </div>
-        </div>
-
-        <!-- Thông tin chi tiết thiết bị & tiếp nhận -->
-        <div class="space-y-3 text-xs mb-6">
-            <div class="grid grid-cols-2 gap-4 pb-2 border-b border-slate-100">
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Khách hàng:</span>
-                    <span class="font-bold text-slate-900 text-sm"><%= ticket.ten_khach %></span>
-                </div>
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Số điện thoại:</span>
-                    <span class="font-bold text-slate-900 font-mono text-sm"><%= ticket.so_dien_thoai %></span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4 pb-2 border-b border-slate-100">
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Thiết bị:</span>
-                    <span class="font-bold text-slate-900"><%= ticket.ten_thiet_bi %></span>
-                </div>
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase font-bold">IMEI / Serial thiết bị:</span>
-                    <span class="font-mono text-slate-800"><%= ticket.imei_thiet_bi || 'Không ghi nhận' %></span>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4 pb-2 border-b border-slate-100">
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Phụ kiện nhận kèm:</span>
-                    <span class="text-slate-800"><%= ticket.phu_kien_kem_theo || 'Không có' %></span>
-                </div>
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Mật khẩu màn hình:</span>
-                    <span class="font-mono text-slate-800"><%= ticket.mat_khau_man_hinh || 'Không có' %></span>
-                </div>
-            </div>
-
-            <div class="pb-2 border-b border-slate-100">
-                <span class="text-slate-400 block text-[10px] uppercase font-bold mb-0.5">Tình trạng lỗi tiếp nhận ban đầu:</span>
-                <span class="text-slate-800 font-medium leading-relaxed"><%= ticket.mo_ta_loi_ban_dau %></span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-4 pt-1">
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Thời gian nhận máy:</span>
-                    <span class="font-semibold text-slate-800"><%= new Date(ticket.ngay_tao).toLocaleString('vi-VN') %></span>
-                </div>
-                <div>
-                    <span class="text-slate-400 block text-[10px] uppercase font-bold">Hẹn trả dự kiến:</span>
-                    <span class="font-bold text-blue-700"><%= new Date(ticket.hen_tra_du_kien).toLocaleString('vi-VN') %></span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Điều khoản & Chữ ký -->
-        <div class="pt-4 border-t border-slate-200 text-[10px] text-slate-400 space-y-1 mb-8 leading-relaxed">
-            <div>* Quý khách vui lòng kiểm tra kỹ ngoại quan và các phụ kiện đi kèm ghi trên biên nhận trước khi rời quầy.</div>
-            <div>* Cửa hàng không chịu trách nhiệm về dữ liệu cá nhân trong thiết bị; vui lòng sao lưu dữ liệu quan trọng trước khi sửa chữa.</div>
-            <div>* Thiết bị sau khi có thông báo hoàn tất vui lòng đến nhận trong vòng 30 ngày.</div>
-        </div>
-
-        <div class="grid grid-cols-2 text-center text-xs pt-2">
-            <div>
-                <div class="font-bold text-slate-800 uppercase">Khách Hàng</div>
-                <div class="text-[10px] text-slate-400 italic">(Ký và ghi rõ họ tên)</div>
+                <div class="font-extrabold text-slate-900">Khách hàng ký xác nhận</div>
+                <div class="text-[12px] italic text-slate-600">(Ký, ghi rõ họ tên)</div>
                 <div class="h-16"></div>
             </div>
             <div>
-                <div class="font-bold text-slate-800 uppercase">Đại Diện Cửa Hàng</div>
-                <div class="text-[10px] text-slate-400 italic">(Xác nhận đã tiếp nhận)</div>
+                <div class="font-extrabold text-slate-900">Kỹ thuật / Nhân viên nhận</div>
+                <div class="text-[12px] italic text-slate-600">(Ký, ghi rõ họ tên)</div>
                 <div class="h-16"></div>
             </div>
         </div>
     </div>
 
-    <!-- Tự động mở cửa sổ in nếu vừa tạo phiếu -->
     <% if (typeof created !== 'undefined' && created) { %>
         <script>
             window.addEventListener('DOMContentLoaded', () => {
-                setTimeout(() => { window.print(); }, 500);
+                setTimeout(() => { window.print(); }, 450);
             });
         </script>
     <% } %>

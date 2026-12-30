@@ -158,3 +158,4 @@ vite.config.ts.timestamp-*
 .env
 public/uploads/*
 !public/uploads/.gitkeep
+!public/uploads/sample-*.jpg

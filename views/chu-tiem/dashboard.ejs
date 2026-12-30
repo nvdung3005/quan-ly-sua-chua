@@ -40,7 +40,7 @@
                     <i class="fa-solid fa-arrow-trend-up text-emerald-500"></i>
                 </div>
                 <div class="text-xl font-black text-slate-900">
-                    <%= report.tongDoanhThu.toLocaleString('vi-VN') %>đ
+                    <%= Number(report.tongDoanhThu || 0).toLocaleString('vi-VN') %>đ
                 </div>
                 <div class="text-[11px] text-slate-400 mt-2">
                     Từ <strong><%= report.tongDonBanGiao %></strong> đơn bàn giao thành công
@@ -54,7 +54,7 @@
                     <i class="fa-solid fa-boxes-packing text-blue-500"></i>
                 </div>
                 <div class="text-xl font-black text-slate-900">
-                    <%= report.tongGiaVon.toLocaleString('vi-VN') %>đ
+                    <%= Number(report.tongGiaVon || 0).toLocaleString('vi-VN') %>đ
                 </div>
                 <div class="text-[11px] text-slate-400 mt-2">Chi phí nhập linh kiện đã xuất</div>
             </div>
@@ -66,7 +66,7 @@
                     <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
                 </div>
                 <div class="text-xl font-black text-rose-600">
-                    <%= report.chiPhiRMA.toLocaleString('vi-VN') %>đ
+                    <%= Number(report.chiPhiRMA || 0).toLocaleString('vi-VN') %>đ
                 </div>
                 <div class="text-[11px] text-slate-400 mt-2">Giá vốn vật tư đổi mới 0đ cho khách</div>
             </div>
@@ -78,9 +78,9 @@
                     <i class="fa-solid fa-users text-amber-500"></i>
                 </div>
                 <div class="text-xl font-black text-slate-900">
-                    <%= report.tongQuyLuong.toLocaleString('vi-VN') %>đ
+                    <%= Number(report.tongQuyLuong || 0).toLocaleString('vi-VN') %>đ
                 </div>
-                <div class="text-[11px] text-slate-400 mt-2">Lương cứng + hoa hồng + thưởng đơn</div>
+                <div class="text-[11px] text-slate-400 mt-2">Lương cứng + hoa hồng KT + thưởng − phạt</div>
             </div>
 
             <!-- 5. Lợi nhuận ròng -->
@@ -90,7 +90,7 @@
                     <i class="fa-solid fa-coins text-amber-300"></i>
                 </div>
                 <div class="text-xl font-black text-white">
-                    <%= report.loiNhuanRong.toLocaleString('vi-VN') %>đ
+                    <%= Number(report.loiNhuanRong || 0).toLocaleString('vi-VN') %>đ
                 </div>
                 <div class="text-[11px] text-purple-200 mt-2">Sau khi trừ giá vốn, RMA & lương</div>
             </div>
@@ -251,7 +251,7 @@
                         beginAtZero: true,
                         ticks: {
                             callback: function(val) {
-                                return (val / 1000000).toLocaleString('vi-VN') + ' tr';
+                                return (Number(val || 0) / 1000000).toLocaleString('vi-VN') + ' tr';
                             }
                         }
                     }

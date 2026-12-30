@@ -24,7 +24,7 @@
             class="max-w-2xl mx-auto h-13 sm:h-14 bg-white rounded-full shadow-xl shadow-black/25 flex items-center gap-2 pl-4 sm:pl-5 pr-1.5 border border-white/20">
             <i class="fa-solid fa-magnifying-glass text-slate-400 text-sm flex-shrink-0"></i>
             <input type="text" id="maPhieuInput" autocomplete="off"
-                placeholder="Nhập mã phiếu (VD: SC2026-001)"
+                placeholder="Nhập mã phiếu (VD: SC2026-2612001)"
                 class="flex-1 min-w-0 h-full bg-transparent text-slate-800 text-xs sm:text-sm font-medium placeholder:text-slate-400 focus:outline-none">
             <button type="button" onclick="openQrModal()" title="Quét mã QR bằng Camera"
                 class="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full text-slate-500 hover:text-brand-600 hover:bg-slate-100 transition" aria-label="Quét QR">
@@ -772,7 +772,7 @@
                 avatarBg: 'from-blue-600 to-indigo-600',
                 branch: 'CN Quận 1, TP.HCM',
                 date: '28/11/2026',
-                ticket: 'SC2026-020',
+                ticket: 'SC2026-1011001',
                 cat: 'Thay màn hình',
                 service: 'Thay màn hình OLED iPhone 13',
                 duration: '25 phút',
@@ -789,7 +789,7 @@
                 avatarBg: 'from-rose-500 to-pink-600',
                 branch: 'CN Cầu Giấy, Hà Nội',
                 date: '25/11/2026',
-                ticket: 'SC2026-021',
+                ticket: 'SC2026-1511001',
                 cat: 'Ép kính',
                 service: 'Ép kính iPhone 13 Pro & Thay pin',
                 duration: '40 phút',
@@ -806,7 +806,7 @@
                 avatarBg: 'from-emerald-500 to-teal-600',
                 branch: 'CN Quận 1, TP.HCM',
                 date: '20/11/2026',
-                ticket: 'BH2026-001',
+                ticket: 'BH2026-1212001',
                 cat: 'Bảo hành RMA',
                 service: 'Bảo hành đổi mới màn hình RMA 0đ',
                 duration: '20 phút',
@@ -823,7 +823,7 @@
                 avatarBg: 'from-amber-500 to-orange-600',
                 branch: 'CN Hải Châu, Đà Nẵng',
                 date: '18/11/2026',
-                ticket: 'SC2026-019',
+                ticket: 'SC2026-2512003',
                 cat: 'Thay pin',
                 service: 'Thay pin MacBook Pro M1 chính hãng',
                 duration: '30 phút',
@@ -840,7 +840,7 @@
                 avatarBg: 'from-violet-600 to-purple-600',
                 branch: 'CN Quận 10, TP.HCM',
                 date: '14/11/2026',
-                ticket: 'SC2026-017',
+                ticket: 'SC2026-2612009',
                 cat: 'Sửa Mainboard',
                 service: 'Sửa IC nguồn & Chạm chập Mainboard',
                 duration: 'Trong ngày',
@@ -857,7 +857,7 @@
                 avatarBg: 'from-sky-500 to-cyan-600',
                 branch: 'CN Đống Đa, Hà Nội',
                 date: '10/11/2026',
-                ticket: 'SC2026-015',
+                ticket: 'SC2026-2612008',
                 cat: 'Thay màn hình',
                 service: 'Thay màn hình Samsung S23 Ultra',
                 duration: '35 phút',
@@ -985,7 +985,7 @@
     </div>
     <div class="space-y-3">
         <% [
-            ['Làm sao biết máy của tôi đang được sửa đến đâu?','Nhập mã phiếu (VD: SC2026-007) hoặc quét QR trên biên nhận, sau đó nhập 4 số cuối số điện thoại để xem chi tiết.'],
+            ['Làm sao biết máy của tôi đang được sửa đến đâu?','Nhập mã phiếu (VD: SC2026-2412001) hoặc quét QR trên biên nhận, sau đó nhập 4 số cuối số điện thoại để xem chi tiết.'],
             ['Tôi có thể từ chối một phần báo giá không?','Có. Bạn tích chọn những hạng mục đồng ý sửa; các mục không chọn sẽ không bị tính tiền.'],
             ['Nếu từ chối sửa thì có mất phí không?','Cửa hàng chỉ thu phí kiểm tra theo niêm yết và lắp lại máy nguyên trạng trả bạn.'],
             ['Thời hạn bảo hành tính thế nào?','Tính từ ngày bàn giao máy, theo từng linh kiện (3 – 24 tháng). Bảo hành không áp dụng với lỗi rơi vỡ, vào nước.'],
@@ -1002,65 +1002,12 @@
     </div>
 </section>
 
-<!-- Trợ lý AI Chat (Biểu tượng nổi ở góc dưới bên phải) -->
-<div class="fixed bottom-6 right-6 z-50">
-    <!-- Nút tròn kích hoạt Chat -->
-    <button id="aiChatToggleBtn" onclick="toggleAiChat()"
-        class="w-14 h-14 rounded-full bg-gradient-to-tr from-brand-600 to-indigo-600 text-white flex items-center justify-center text-2xl shadow-2xl shadow-brand-600/50 hover:scale-105 active:scale-95 transition-all">
-        <i class="fa-solid fa-robot" id="chatIcon"></i>
-    </button>
-
-    <!-- Khung chat box nổi -->
-    <div id="aiChatBox" class="hidden absolute bottom-16 right-0 w-80 sm:w-96 bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col transition-all" style="height: 480px;">
-        <!-- Header Chat -->
-        <div class="bg-gradient-to-r from-brand-700 to-indigo-700 p-4 text-white flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="w-9 h-9 rounded-full bg-white/20 flex items-center justify-center text-lg">
-                    <i class="fa-solid fa-robot"></i>
-                </div>
-                <div>
-                    <h4 class="font-bold text-sm">Trợ lý Kỹ thuật FastFix</h4>
-                    <div class="flex items-center space-x-1 text-[11px] text-emerald-300">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                        <span>Trực tuyến tra cứu giá</span>
-                    </div>
-                </div>
-            </div>
-            <button onclick="toggleAiChat()" class="text-white/70 hover:text-white p-1">
-                <i class="fa-solid fa-xmark text-lg"></i>
-            </button>
-        </div>
-
-        <!-- Nội dung tin nhắn -->
-        <div id="aiChatMessages" class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50 text-xs">
-            <div class="flex items-start space-x-2">
-                <div class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px] flex-shrink-0">
-                    <i class="fa-solid fa-robot"></i>
-                </div>
-                <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-slate-700 leading-relaxed max-w-[85%]">
-                    Xin chào Quý khách! Em là trợ lý FastFix. Quý khách cần hỏi giá dịch vụ hoặc dòng máy nào (VD: thay màn iPhone 13, thay pin Samsung S23...)?
-                </div>
-            </div>
-        </div>
-
-        <!-- Ô nhập câu hỏi -->
-        <div class="p-3 bg-white border-t border-slate-100 flex items-center space-x-2">
-            <input type="text" id="aiChatInput" placeholder="Nhập câu hỏi (VD: giá thay pin iPhone 12)..."
-                onkeypress="if(event.key === 'Enter') sendAiChatMessage()"
-                class="flex-1 px-3 py-2 text-xs border border-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-brand-500">
-            <button onclick="sendAiChatMessage()" class="w-9 h-9 rounded-xl bg-brand-600 hover:bg-brand-700 text-white flex items-center justify-center text-xs transition">
-                <i class="fa-solid fa-paper-plane"></i>
-            </button>
-        </div>
-    </div>
-</div>
-
 <!-- Modal Quét Mã QR Bằng Camera -->
 <div id="qrScannerModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
         <div class="flex items-center justify-between mb-4">
-            <h3 class="font-bold text-slate-800 text-sm">Quét mã QR trên biên nhận</h3>
-            <button onclick="closeQrModal()" class="text-slate-400 hover:text-slate-600 p-1">
+            <h3 class="font-bold text-slate-800 dark:text-white text-sm">Quét mã QR trên biên nhận</h3>
+            <button onclick="closeQrModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
         </div>
@@ -1069,31 +1016,47 @@
     </div>
 </div>
 
-<!-- Modal Điểm tiếp nhận & Bảo hành -->
-<div id="warrantyModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl text-slate-700">
-        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
-            <div class="flex items-center space-x-2 text-brand-600 font-bold">
+<!-- Modal Tra Cứu Bảo Hành Điện Tử Theo Serial / Mã Phiếu -->
+<div id="warrantyModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) closeWarrantyInfoModal()">
+    <div class="bg-white dark:bg-slate-900 rounded-3xl max-w-lg w-full p-6 shadow-2xl text-slate-700 dark:text-slate-200 border border-slate-100 dark:border-slate-800 max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="flex items-center space-x-2 text-purple-600 dark:text-purple-400 font-extrabold text-sm sm:text-base">
                 <i class="fa-solid fa-shield-halved text-lg"></i>
-                <span>Chính sách Bảo hành FastFix</span>
+                <span>Tra Cứu Bảo Hành Điện Tử &amp; RMA 0đ</span>
             </div>
-            <button onclick="closeWarrantyInfoModal()" class="text-slate-400 hover:text-slate-600 p-1">
+            <button type="button" onclick="closeWarrantyInfoModal()" class="text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
         </div>
-        <div class="space-y-3 text-xs leading-relaxed">
-            <div class="p-3 rounded-xl bg-blue-50 text-brand-900 border border-blue-100">
-                <strong>Bảo hành 0đ nhà sản xuất:</strong> Nếu linh kiện gặp lỗi trong thời hạn cam kết và không có dấu hiệu rơi vỡ, vào nước, cửa hàng sẽ đổi mới 100% miễn phí.
+
+        <form onsubmit="event.preventDefault(); lookupPublicWarranty();" class="mb-4">
+            <label class="block text-xs font-bold text-slate-600 dark:text-slate-300 mb-1.5">
+                Nhập Mã Serial linh kiện hoặc Mã phiếu sửa chữa:
+            </label>
+            <div class="flex items-center gap-2">
+                <input type="text" id="publicWarrantyInput" placeholder="VD: SC2026-1011001 hoặc SN-IP13M-2026001"
+                    class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono font-bold uppercase focus:outline-none focus:ring-2 focus:ring-purple-500/35">
+                <button type="submit"
+                    class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow-sm transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <span>Kiểm tra</span>
+                </button>
             </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <strong>Địa chỉ tiếp nhận:</strong> 123 Đường Công Nghệ, Phường Bến Nghé, Quận 1, TP.HCM
+        </form>
+
+        <div id="publicWarrantyResult" class="hidden mb-4"></div>
+
+        <div class="space-y-2.5 text-xs leading-relaxed">
+            <div class="p-3 rounded-xl bg-purple-50/70 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 border border-purple-100 dark:border-purple-800/60">
+                <strong>Bảo hành 0đ nhà sản xuất:</strong> Nếu linh kiện gặp lỗi kỹ thuật trong thời hạn cam kết và không có dấu hiệu rơi vỡ, vào nước, cửa hàng đổi mới 100% miễn phí công &amp; vật tư.
             </div>
-            <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
-                <strong>Thời gian làm việc:</strong> 08:00 - 18:30 (Thứ 2 đến Chủ Nhật, làm việc xuyên trưa)
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <span><i class="fa-solid fa-location-dot text-brand-500 mr-1.5"></i>123 Đường Công Nghệ, Q.1, TP.HCM</span>
+                <span class="font-semibold text-emerald-600 dark:text-emerald-400 whitespace-nowrap">08:00 - 18:30</span>
             </div>
         </div>
-        <button onclick="closeWarrantyInfoModal()" class="w-full mt-5 py-2.5 rounded-xl bg-brand-600 text-white font-bold text-xs hover:bg-brand-700 transition">
-            Đã hiểu
+        <button type="button" onclick="closeWarrantyInfoModal()" class="w-full mt-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs transition cursor-pointer">
+            Đóng cửa sổ
         </button>
     </div>
 </div>
@@ -1107,89 +1070,10 @@
     function handleSearchTicket() {
         const code = document.getElementById('maPhieuInput').value.trim();
         if (!code) {
-            alert('Vui lòng nhập mã phiếu cần tra cứu');
+            window.openAppAlert({ title: 'Thiếu mã tra cứu', message: 'Vui lòng nhập mã phiếu cần tra cứu.', variant: 'warning' });
             return;
         }
         window.location.href = `/tra-cuu/${encodeURIComponent(code)}`;
-    }
-
-    // AI Chat widget
-    let chatOpen = false;
-    function toggleAiChat() {
-        const box = document.getElementById('aiChatBox');
-        chatOpen = !chatOpen;
-        if (chatOpen) {
-            box.classList.remove('hidden');
-            document.getElementById('aiChatInput').focus();
-        } else {
-            box.classList.add('hidden');
-        }
-    }
-
-    async function sendAiChatMessage() {
-        const input = document.getElementById('aiChatInput');
-        const text = input.value.trim();
-        if (!text) return;
-
-        const container = document.getElementById('aiChatMessages');
-
-        // Tin nhắn của user (dùng textContent chống DOM XSS)
-        const userDiv = document.createElement('div');
-        userDiv.className = 'flex items-start justify-end space-x-2';
-        const userBubble = document.createElement('div');
-        userBubble.className = 'bg-brand-600 text-white p-3 rounded-2xl rounded-tr-none shadow-sm leading-relaxed max-w-[85%]';
-        userBubble.textContent = text;
-        userDiv.appendChild(userBubble);
-        container.appendChild(userDiv);
-        input.value = '';
-        container.scrollTop = container.scrollHeight;
-
-        // Loading bot message
-        const botLoading = document.createElement('div');
-        botLoading.className = 'flex items-start space-x-2';
-        botLoading.innerHTML = `
-            <div class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px] flex-shrink-0">
-                <i class="fa-solid fa-robot"></i>
-            </div>
-            <div class="bg-white p-2.5 rounded-2xl rounded-tl-none border border-slate-100 text-slate-400">
-                <i class="fa-solid fa-ellipsis fa-bounce"></i>
-            </div>
-        `;
-        container.appendChild(botLoading);
-        container.scrollTop = container.scrollHeight;
-
-        try {
-            const res = await fetch('/api/ai-chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ message: text })
-            });
-            const data = await res.json();
-            container.removeChild(botLoading);
-
-            const botDiv = document.createElement('div');
-            botDiv.className = 'flex items-start space-x-2';
-            const formattedReply = data.reply.replace(/\n/g, '<br>').replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-            
-            let bookingBtn = '';
-            if (data.hasBookingLink) {
-                bookingBtn = `<div class="mt-2.5"><a href="/dat-lich" class="inline-block px-3 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold text-[11px] shadow-sm">Đặt lịch hẹn ngay &rarr;</a></div>`;
-            }
-
-            botDiv.innerHTML = `
-                <div class="w-6 h-6 rounded-full bg-brand-600 text-white flex items-center justify-center text-[10px] flex-shrink-0">
-                    <i class="fa-solid fa-robot"></i>
-                </div>
-                <div class="bg-white p-3 rounded-2xl rounded-tl-none shadow-sm border border-slate-100 text-slate-700 leading-relaxed max-w-[85%]">
-                    ${formattedReply}
-                    ${bookingBtn}
-                </div>
-            `;
-            container.appendChild(botDiv);
-            container.scrollTop = container.scrollHeight;
-        } catch (err) {
-            container.removeChild(botLoading);
-        }
     }
 
     // QR scanner
@@ -1203,7 +1087,6 @@
             { facingMode: "environment" },
             { fps: 10, qrbox: { width: 220, height: 220 } },
             (decodedText) => {
-                // Đọc được QR code (có thể là URL đầy đủ hoặc mã phiếu trực tiếp)
                 closeQrModal();
                 let code = decodedText;
                 if (code.includes('/tra-cuu/')) {
@@ -1215,8 +1098,8 @@
             (error) => {}
         ).catch(err => {
             console.error('Không mở được camera:', err);
-            alert('Không thể mở camera trên thiết bị hoặc chưa cấp quyền camera.');
             closeQrModal();
+            window.openAppAlert({ title: 'Không thể mở Camera', message: 'Thiết bị chưa có camera hoặc trình duyệt chưa được cấp quyền truy cập camera.', variant: 'warning' });
         });
     }
 
@@ -1229,9 +1112,76 @@
 
     function openWarrantyInfoModal() {
         document.getElementById('warrantyModal').classList.remove('hidden');
+        const inp = document.getElementById('publicWarrantyInput');
+        if (inp) setTimeout(() => inp.focus(), 50);
     }
     function closeWarrantyInfoModal() {
         document.getElementById('warrantyModal').classList.add('hidden');
+    }
+
+    function escWarrantyHtml(s) {
+        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    async function lookupPublicWarranty() {
+        const inp = document.getElementById('publicWarrantyInput');
+        const box = document.getElementById('publicWarrantyResult');
+        const q = (inp ? inp.value : '').trim();
+        if (!q) {
+            window.openAppAlert({ title: 'Thiếu thông tin', message: 'Vui lòng nhập Mã Serial linh kiện hoặc Mã phiếu cần kiểm tra.', variant: 'warning' });
+            return;
+        }
+        box.classList.remove('hidden');
+        box.innerHTML = '<div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800 text-center text-xs text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang kiểm tra dữ liệu bảo hành...</div>';
+
+        try {
+            const res = await fetch('/api/warranty-lookup?q=' + encodeURIComponent(q));
+            const data = await res.json();
+            if (!data.success) {
+                box.innerHTML = `<div class="p-3.5 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-semibold"><i class="fa-solid fa-circle-exclamation mr-1.5"></i>${escWarrantyHtml(data.message)}</div>`;
+                return;
+            }
+            const t = data.ticket;
+            const itemsHtml = (t.items && t.items.length > 0)
+                ? t.items.map(it => {
+                    const expStr = it.ngay_het_han_bao_hanh ? new Date(it.ngay_het_han_bao_hanh).toLocaleDateString('vi-VN') : 'Kích hoạt khi bàn giao';
+                    let badge = '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700">Chờ bàn giao</span>';
+                    if (it.ngay_het_han_bao_hanh) {
+                        badge = it.con_bao_hanh
+                            ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">Còn BH (${Math.max(0, it.so_ngay_con_lai)} ngày)</span>`
+                            : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800">Hết hạn BH</span>`;
+                    }
+                    return `
+                        <div class="p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-700 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 dark:text-slate-100 text-xs truncate">${escWarrantyHtml(it.ten_linh_kien)}</div>
+                                <div class="text-[10.5px] text-slate-500 font-mono mt-0.5">
+                                    Serial: <strong class="text-purple-700 dark:text-purple-300">${escWarrantyHtml(it.ma_serial || 'Theo phiếu')}</strong> • Hạn: ${expStr}
+                                </div>
+                            </div>
+                            <div class="flex-shrink-0">${badge}</div>
+                        </div>
+                    `;
+                }).join('')
+                : '<div class="text-xs text-slate-400 italic">Chưa có linh kiện phát sinh bảo hành trên phiếu này.</div>';
+
+            box.innerHTML = `
+                <div class="p-4 rounded-2xl bg-emerald-50/60 dark:bg-emerald-950/25 border border-emerald-200 dark:border-emerald-800/70 space-y-2.5 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <span class="font-mono font-black text-sm text-brand-700 dark:text-sky-400">${escWarrantyHtml(t.ma_phieu)}</span>
+                            <span class="text-slate-500 ml-1.5">• ${escWarrantyHtml(t.ten_thiet_bi)}</span>
+                        </div>
+                        <a href="/tra-cuu/${encodeURIComponent(t.ma_phieu)}" class="px-2.5 py-1 rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] transition">
+                            Chi tiết phiếu &rarr;
+                        </a>
+                    </div>
+                    <div class="space-y-1.5">${itemsHtml}</div>
+                </div>
+            `;
+        } catch (err) {
+            box.innerHTML = '<div class="p-3 rounded-2xl bg-rose-50 text-rose-600 text-xs">Lỗi kết nối khi tra cứu bảo hành.</div>';
+        }
     }
 </script>
 

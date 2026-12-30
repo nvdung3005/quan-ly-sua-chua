@@ -13,11 +13,12 @@ const bookingLimiter = rateLimit({
 });
 
 router.get('/', khachHangController.renderHome);
-router.post('/api/ai-chat', khachHangController.handleAiChat);
 router.get('/uoc-tinh-chi-phi', khachHangController.renderEstimate);
 
 router.get('/api/captcha', khachHangController.getCaptcha);
 router.get('/api/slot-status', khachHangController.getSlotStatusApi);
+router.get('/api/warranty-lookup', khachHangController.apiPublicWarrantyLookup);
+router.get('/xem-anh', khachHangController.renderImageViewer);
 
 router.get('/dat-lich', khachHangController.renderBooking);
 router.post('/dat-lich', bookingLimiter, khachHangController.handleBooking);
